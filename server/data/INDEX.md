@@ -8,8 +8,7 @@
 
 | 层 | 路径 | 内容 | 产出者 | 消费者 |
 |---|---|---|---|---|
-| **param** | `server/data/param/` | 冻结阈值组、材料参考值、试验标定值（当前空） | 冻结脚本手动生成 | `/api/solve` 内核、`design.html` 冻结组标识 |
-| **result** | `server/data/result/` | 三工况实算、阈值扫描、双维度偏差、边界区间 | `/api/solve`、`/api/design/sweep`、边界区间脚本 | `design.html` 核心发现区、V&V 报告 |
+| **param** | `server/data/param/` | 冻结阈值组、材料参考值、试验标定值（当前空） | 冻结脚本手动生成 | `/api/solve` 内核、`design.html` 冻结组标识 || **result** | `server/data/result/` | 三工况实算、阈值扫描、双维度偏差、边界区间 | `/api/solve`、`/api/design/sweep`、边界区间脚本 | `design.html` 核心发现区、V&V 报告 |
 | **evidence** | `server/data/evidence/` | 独立基准、AI 出错档案、局限章节、证据快照 | V&V 套件、AI 审计脚本 | V&V 报告、提交材料 |
 | **raw** | `server/data/raw/` | 原始 CSV（材料级/节点级/构件级试验数据） | 用户上传（`/api/data/ingest`） | `calibrate.js` 标定 |
 | **calibrated** | `server/data/calibrated/` | 标定后的参数值 | `calibrate.js` | 下一次冻结阈值组 |
@@ -31,6 +30,7 @@
 | `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
 | `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；截面库 2x2→bark_double 时 C-3 从 35.6 变 3553（所有截面 2x2/3x3/6x1/bark_single/bark_double 全不通过 C-3）。 |
 | `c3_critical.json` | **C-3 临界条件反解**：给定 σ_cr=π²E/(μL/r)²≥σ，算出每种截面「需把线性尺寸放大几倍」或「μ 要降到多少」才可能通过。结论：现成 5 种截面在 μ∈[0.5,2.0] 全部不通过，最接近的 3x3 仍需放大 2.6× 或 μ≤0.377（即计算长度缩到 38%）；现实路径是改箱形/圆管封闭截面提升 I，而非调阈值。 |
+| `c3_iteration_sequence.json` | **C-3 设计迭代序列（可回放）**：同一控制杆、同一工况，仅改截面 2x2(35.6 失稳)→3x3(7.02 失稳)→5×5箱 t0.4(1.81 失稳)→6×6箱 t0.5(0.85 通过)→10×10箱 t1.0(0.10 富余)。临界点在 5×5 与 6×6 箱形之间（λ≈150，I≈40mm⁴）。页面「C-3 设计迭代」面板逐步回放。 |
 
 ### evidence/ — 验证证据层
 

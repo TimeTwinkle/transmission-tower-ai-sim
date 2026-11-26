@@ -18,11 +18,22 @@ const MATERIAL_REFERENCE = {
 };
 
 const SECTIONS = {
-  '2x2':         { b_mm: 2.0,  h_mm: 2.0,  A_mm2: 4.0, I_min_mm4: 1.333333, source: 'word_19 竹杆 930×2×2.0' },
-  '3x3':         { b_mm: 3.0,  h_mm: 3.0,  A_mm2: 9.0, I_min_mm4: 6.75,     source: 'word_19 竹杆 930×3×3.0' },
-  '6x1':         { b_mm: 6.0,  h_mm: 1.0,  A_mm2: 6.0, I_min_mm4: 0.5,      source: 'word_19 竹杆 930×6×1.0' },
-  bark_single: { b_mm: 20.0, h_mm: 0.2,  A_mm2: 4.0, I_min_mm4: 0.013333, source: 'word_19 竹皮 0.20mm 单层；折算宽度 20mm 为建模假定（待标定）' },
-  bark_double: { b_mm: 20.0, h_mm: 0.35, A_mm2: 7.0, I_min_mm4: 0.071458, source: 'word_19 竹皮 0.35mm 双层；折算宽度 20mm 为建模假定（待标定）' },
+  '2x2':         { b_mm: 2.0,  h_mm: 2.0,  A_mm2: 4.0, I_min_mm4: 1.333333, family: 'solid', source: 'word_19 竹杆 930×2×2.0' },
+  '3x3':         { b_mm: 3.0,  h_mm: 3.0,  A_mm2: 9.0, I_min_mm4: 6.75,     family: 'solid', source: 'word_19 竹杆 930×3×3.0' },
+  '6x1':         { b_mm: 6.0,  h_mm: 1.0,  A_mm2: 6.0, I_min_mm4: 0.5,      family: 'solid', source: 'word_19 竹杆 930×6×1.0' },
+  bark_single: { b_mm: 20.0, h_mm: 0.2,  A_mm2: 4.0, I_min_mm4: 0.013333, family: 'sheet', source: 'word_19 竹皮 0.20mm 单层；折算宽度 20mm 为建模假定（待标定）' },
+  bark_double: { b_mm: 20.0, h_mm: 0.35, A_mm2: 7.0, I_min_mm4: 0.071458, family: 'sheet', source: 'word_19 竹皮 0.35mm 双层；折算宽度 20mm 为建模假定（待标定）' },
+
+  /* —— 封闭截面（箱形 / 圆管）：为回答「改截面能否通过 C-3」而补，几何与 I 由公式实算 ——
+   * 箱形：I = (b·h³ − (b−2t)(h−2t)³)/12，A = b·h − (b−2t)(h−2t)
+   * 圆管：I = π(d⁴ − (d−2t)⁴)/64，A = π(d² − (d−2t)²)/4
+   * 规格（外形与壁厚）为自设校核档位，来源标注 source_kind=modelling_assumption；
+   * 竹材压制箱形/圆管的真实壁厚公差与胶合效率需构件级试验标定，本档位仅用于展示"换截面→通过"的力学机制，不作为施工依据。
+   */
+  'box_5x5x0.4':  { b_mm: 5.0,  h_mm: 5.0,  t_mm: 0.4, A_mm2: 7.36,   I_min_mm4: 26.1525,  family: 'box',  source_kind: 'modelling_assumption', source: '自设校核档：箱形 5×5 壁厚 0.4mm（I=26.15mm⁴，A=7.36mm²），仅用于迭代演示' },
+  'box_6x6x0.5':  { b_mm: 6.0,  h_mm: 6.0,  t_mm: 0.5, A_mm2: 11.0,   I_min_mm4: 55.9167,  family: 'box',  source_kind: 'modelling_assumption', source: '自设校核档：箱形 6×6 壁厚 0.5mm（I=55.92mm⁴，A=11.0mm²），仅用于迭代演示' },
+  'box_10x10x1':  { b_mm: 10.0, h_mm: 10.0, t_mm: 1.0, A_mm2: 36.0,   I_min_mm4: 492.0,    family: 'box',  source_kind: 'modelling_assumption', source: '自设校核档：箱形 10×10 壁厚 1.0mm（I=492.0mm⁴，A=36.0mm²），仅用于迭代演示' },
+  'tube_10x1':    { b_mm: 10.0, h_mm: 10.0, t_mm: 1.0, A_mm2: 28.2743, I_min_mm4: 289.8119, family: 'tube', source_kind: 'modelling_assumption', source: '自设校核档：圆管 外径10 壁厚1.0mm（I=289.81mm⁴，A=28.27mm²），仅用于迭代演示' },
 };
 
 const G_MS2 = 9.80665;

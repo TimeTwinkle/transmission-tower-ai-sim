@@ -313,6 +313,27 @@ input[type=range]{accent-color:var(--brand)}
 .mc{font-family:var(--mono);font-size:8.5px;font-weight:800;padding:1px 3px;border-radius:4px;border:1px solid var(--line)}
 .mc.pass{color:#4ade9b;border-color:rgba(74,222,155,.5)}.mc.fail{color:#ff6b5a;border-color:rgba(255,107,90,.4)}
 .mch{font-size:8.5px;color:var(--ink3)}
+.seq-rail{display:flex;gap:4px;align-items:stretch;margin-bottom:8px}
+.seq-node{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 5px;background:#0b0f14;transition:.18s;cursor:pointer;text-align:center}
+.seq-node.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset;background:rgba(80,140,200,.10)}
+.seq-node .sn-s{font-family:var(--mono);font-size:9px;font-weight:800;color:var(--ink2)}
+.seq-node .sn-r{font-family:var(--mono);font-size:12px;font-weight:800;margin-top:2px}
+.seq-node.pass .sn-r{color:#4ade9b}.seq-node.fail .sn-r{color:#ff6b5a}
+.seq-node .sn-bar{height:3px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
+.seq-node .sn-bar i{display:block;height:100%}
+.seq-ctrl{display:flex;gap:6px;align-items:center;margin:8px 0}
+.seqbtn{flex:0 0 auto;padding:5px 9px;font-size:10.5px}
+.seqpos{font-family:var(--mono);font-size:10px;color:var(--ink2);flex:1;text-align:center}
+.seq-detail{border:1px solid var(--line);border-radius:8px;padding:8px 9px;background:#0b0f14;font-size:10.5px;line-height:1.65}
+.seq-detail .st{font-weight:800;color:var(--ink);margin-bottom:3px}
+.seq-detail .eq2{font-family:var(--mono);font-size:10px;color:var(--ink2);margin-top:4px}
+.mapped-h{font-size:10px;font-weight:800;color:var(--ink2);margin-top:8px;border-top:1px dashed var(--line);padding-top:7px}
+.mapped-list{margin-top:4px;max-height:150px;overflow:auto}
+.mrow{display:grid;grid-template-columns:1fr 62px 34px;gap:6px;font-size:9.5px;padding:2px 0;border-bottom:1px dotted var(--line)}
+.mrow .mk{color:var(--ink3);font-family:var(--mono)}
+.mrow .mv{font-family:var(--mono);color:var(--ink);text-align:right}
+.mrow .ms{font-weight:800;text-align:right}
+.mapped-miss{font-size:9px;color:#fb923c;margin-top:5px;line-height:1.5}
 .frozen-tag{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.5px;color:#ffd479;background:rgba(255,180,60,.10);border:1px solid rgba(255,180,60,.45);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .frozen-tag b{font-family:var(--mono);color:#ffe6b0}
 .cf{background:linear-gradient(180deg,rgba(255,120,80,.10),rgba(255,120,80,.02));border:1px solid rgba(255,120,80,.35);border-radius:10px;padding:10px 11px;margin-bottom:9px}
@@ -449,11 +470,15 @@ input[type=range]{accent-color:var(--brand)}
       <div class="prow"><label>分项系数 γ<sub>m</sub></label><input id="pGamma" type="number" min="1.0" max="2.5" step="0.1" value="1.5"><span class="ph" id="pGammaHint">1.5</span></div>
       <div class="prow"><label>长度系数 μ</label><input id="pMu" type="range" min="0.5" max="2.0" step="0.1" value="1.0"><span class="ph" id="pMuHint">1.0</span></div>
       <div class="prow"><label>截面</label><select id="pSection">
-        <option value="2x2">2x2（A=4mm²）</option>
-        <option value="3x3">3x3（A=9mm²）</option>
-        <option value="6x1">6x1（A=6mm²）</option>
-        <option value="bark_single">竹皮单层</option>
-        <option value="bark_double">竹皮双层</option>
+        <option value="2x2">2x2 竹杆（A=4 / I=1.33）</option>
+        <option value="3x3">3x3 竹杆（A=9 / I=6.75）</option>
+        <option value="6x1">6x1 竹杆（A=6 / I=0.5）</option>
+        <option value="bark_single">竹皮单层（I=0.013）</option>
+        <option value="bark_double">竹皮双层（I=0.071）</option>
+        <option value="box_5x5x0.4">5×5 箱形 t0.4（I=26.2）</option>
+        <option value="box_6x6x0.5">6×6 箱形 t0.5（I=55.9）</option>
+        <option value="box_10x10x1">10×10 箱形 t1.0（I=492）</option>
+        <option value="tube_10x1">圆管 φ10 t1.0（I=290）</option>
       </select></div>
       <div class="prow"><label>荷载工况</label><select id="pCase">
         <option value="level2_6kg_asym" selected>L2 · 6kg 不对称 4+2</option>
@@ -463,6 +488,7 @@ input[type=range]{accent-color:var(--brand)}
       <div class="prow"><label>E (GPa)</label><input id="pE" type="number" min="2" max="20" step="0.5" value="6"><span class="ph">参考值</span></div>
       <div id="liveSummary" class="live-summary"><div class="empty">— 调整任一参数即时重算</div></div>
       <div id="liveGrid" class="live-grid"></div>
+      <div id="mappedBox"></div>
     </div>
   </div>
 
@@ -477,6 +503,21 @@ input[type=range]{accent-color:var(--brand)}
       <div id="deviationBox"><div class="empty">— 未加载</div></div>
       <div class="lbl" style="font-size:10px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin:9px 0 5px">C-3 临界条件（哪个截面 / 哪个 μ 才可能通过）</div>
       <div id="c3CriticalBox"><div class="empty">— 未加载</div></div>
+    </div>
+  </div>
+
+  <!-- C-3 迭代路径 · 假通过 → 换截面 → 通过（可回放序列） -->
+  <div class="panel inspect" id="seqPanel">
+    <div class="panel-h">C-3 设计迭代 · 假通过 → 换截面 → 通过 <span class="live-dot" id="seqDot">回放</span></div>
+    <div class="inspect-body">
+      <div id="seqTrack"><div class="empty">读取迭代序列…</div></div>
+      <div class="seq-ctrl">
+        <button class="tbtn seqbtn" id="seqPrev">◀ 上一步</button>
+        <span class="seqpos" id="seqPos">1 / 5</span>
+        <button class="tbtn seqbtn" id="seqNext">下一步 ▶</button>
+        <button class="tbtn seqbtn" id="seqPlay">▶ 自动回放</button>
+      </div>
+      <div id="seqDetail"></div>
     </div>
   </div>
 
@@ -1105,6 +1146,7 @@ $('impFile').addEventListener('change',async e=>{
         const miss=(mp.missing||[]).map(x=>x.label).join('、')||'无';
         ocrLines.push('<div class="k" style="color:var(--brand2)">映射覆盖率 <b>'+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%</b>，缺失字段（用默认值占位，需人工确认）：'+esc(miss)+'</div>');
         ocrLines.push('<div class="k" style="color:var(--warn)">OCR 文字为机器识别草稿，所有数值须对照原件核对后才可进入计算。</div>');
+        if(window.applyMapped)window.applyMapped(mp);
         showImport('扫描件 OCR · '+esc(file.name),ocrLines);
         toast('OCR 完成并映射，覆盖 '+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%');e.target.value='';return;
       }
@@ -1130,6 +1172,7 @@ $('impFile').addEventListener('change',async e=>{
         const miss=(mp.missing||[]).map(x=>x.label+'（默认'+x.used_default+'）').join('、')||'无';
         lines.push('<div class="k" style="color:var(--brand2)">→ 内核映射：覆盖率 <b>'+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%</b>（'+((mp.coverage&&mp.coverage.extracted)||0)+'/'+((mp.coverage&&mp.coverage.total)||0)+' 项来自计算书）</div>');
         if((mp.missing||[]).length)lines.push('<div class="k" style="color:var(--warn)">缺失字段（默认值占位，须人工确认）：'+esc(miss)+'</div>');
+        if(window.applyMapped)window.applyMapped(mp);
       }catch(e){}
       showImport('计算书导入 · '+esc(file.name),evd.concat(lines));
       toast('计算书已解析，'+lines.length+' 项结果见右侧');
@@ -1737,6 +1780,99 @@ ping();setInterval(ping,15000);
     recompute();
   }
   window.addEventListener('DOMContentLoaded',bind);
+
+  /* 映射层回填：把计算书抽到的值写进控件，并把「哪些算出来、哪些我填的」逐项摆出来 */
+  window.applyMapped = function(mp){
+    if(!mp||!mp.sources)return;
+    const S=mp.sources;
+    const sy=v=>v==='extracted'?'#4ade9b':(v==='user_selected'?'#60a5fa':'#fb923c');
+    const sn=v=>v==='extracted'?'抽取':(v==='user_selected'?'用户选':'默认');
+    // 回填控件
+    if(S.section_id&&S.section_id.source==='extracted'&&$('pSection')){
+      const opt=[...$('pSection').options].find(o=>o.value===S.section_id.value); if(opt)$('pSection').value=S.section_id.value;
+    }
+    if(S.E_GPa&&S.E_GPa.source==='extracted'&&$('pE'))$('pE').value=S.E_GPa.value;
+    if(mp.request&&mp.request.load_case&&$('pCase')){
+      const hit=[...$('pCase').options].some(o=>o.value===mp.request.load_case);
+      if(hit)$('pCase').value=mp.request.load_case;
+    }
+    const rows=Object.entries(S).filter(([k])=>['E_GPa','tensile_MPa','compressive_MPa','density_g_cm3','tower_height_mm','base_width_mm','top_width_mm','arm_overhang_mm','taper_ratio','section_id','screw_count','load_case'].includes(k))
+      .map(([k,v])=>'<div class="mrow"><span class="mk">'+k+'</span><span class="mv">'+String(v.value)+'</span><span class="ms" style="color:'+sy(v.source)+'">'+sn(v.source)+'</span></div>').join('');
+    const cov=Math.round(((mp.coverage&&mp.coverage.ratio)||0)*100);
+    $('mappedBox').innerHTML=
+      '<div class="mapped-h">↓ 计算书映射回填 · 覆盖率 <b style="color:'+(cov>=50?'#4ade9b':'#fb923c')+'">'+cov+'%</b></div>'+
+      '<div class="mapped-list">'+rows+'</div>'+
+      ((mp.missing&&mp.missing.length)?'<div class="mapped-miss">缺失 '+mp.missing.length+' 项（默认值占位，须人工确认）：'+mp.missing.map(m=>m.label).join('、')+'</div>':'');
+    recompute();
+  };
+})();
+</script>
+
+<script>
+/* ---------- C-3 迭代序列回放（数据来自 /api/evidence/frozen 的 c3_iteration_sequence） ---------- */
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const f=(x,d=2)=>Number.isFinite(x)?Number(x).toFixed(d):'—';
+  let path=[], idx=0, timer=null;
+
+  function track(){
+    const box=$('seqTrack');
+    const max=Math.max(...path.map(p=>p.ratio||0));
+    box.innerHTML='<div class="seq-rail">'+path.map((p,i)=>{
+      const w=Math.min(100,Math.log10(1+(p.ratio||0))*33);
+      const col=p.pass?'#4ade9b':'#ff6b5a';
+      return '<div class="seq-node '+(p.pass?'pass':'fail')+' '+(i===idx?'on':'')+'" data-i="'+i+'">'+
+        '<div class="sn-s">#'+p.step+'</div>'+
+        '<div class="sn-r">'+f(p.ratio,2)+'</div>'+
+        '<div class="sn-bar"><i style="width:'+w+'%;background:'+col+'"></i></div>'+
+      '</div>';
+    }).join('')+'</div>';
+    box.querySelectorAll('.seq-node').forEach(n=>n.addEventListener('click',()=>{stop();idx=+n.dataset.i;render();}));
+  }
+
+  function render(){
+    if(!path.length)return;
+    const p=path[idx];
+    track();
+    $('seqPos').textContent=(idx+1)+' / '+path.length;
+    const ok=p.pass;
+    $('seqDetail').innerHTML=
+      '<div class="seq-detail">'+
+        '<div class="st">#'+p.step+' '+esc(p.title||'')+'</div>'+
+        '<div>'+esc(p.note||'')+'</div>'+
+        '<div class="eq2">截面 '+esc(p.section)+' · A='+f(p.A,2)+'mm² · I_min='+f(p.I_min,3)+'mm⁴ · λ='+f(p.lambda,1)+'</div>'+
+        '<div class="eq2">σ_cr='+f(p.sigma_cr_MPa,4)+'MPa · σ='+f(p.stress_MPa,3)+'MPa → C-3='+f(p.ratio,3)+
+          ' <b style="color:'+(ok?'#4ade9b':'#ff6b5a')+'">'+(ok?'通过':'失稳')+'</b></div>'+
+      '</div>';
+    const dot=$('seqDot'); if(dot){dot.className='live-dot '+(ok?'ok':'err'); dot.textContent=ok?'通过':'失稳';}
+  }
+
+  function stop(){ if(timer){clearInterval(timer);timer=null; const b=$('seqPlay'); if(b)b.textContent='▶ 自动回放';} }
+  function play(){
+    if(timer){stop();return;}
+    const b=$('seqPlay'); if(b)b.textContent='⏸ 暂停';
+    timer=setInterval(()=>{ idx=(idx+1)%path.length; render(); },900);
+  }
+
+  async function load(){
+    try{
+      const r=await fetch('/api/evidence/frozen',{cache:'no-store'});
+      const d=await r.json();
+      const seq=d?.layers?.result?.c3_iteration_sequence||{};
+      path=seq.iteration_path||[];
+      if(!path.length){ $('seqTrack').innerHTML='<div class="empty">无迭代序列数据</div>'; return; }
+      idx=0; render();
+    }catch(e){ $('seqTrack').innerHTML='<div class="empty" style="color:#ff6b5a">加载失败：'+esc(e.message)+'</div>'; }
+  }
+
+  window.addEventListener('DOMContentLoaded',()=>{
+    load();
+    const p=$('seqPrev'),n=$('seqNext'),pl=$('seqPlay');
+    if(p)p.addEventListener('click',()=>{stop();idx=(idx-1+path.length)%path.length;render();});
+    if(n)n.addEventListener('click',()=>{stop();idx=(idx+1)%path.length;render();});
+    if(pl)pl.addEventListener('click',play);
+  });
 })();
 </script>
 </body>

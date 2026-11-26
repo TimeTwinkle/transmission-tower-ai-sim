@@ -484,6 +484,7 @@ const server = http.createServer(async (req, res) => {
           result_level1: 'result_level1.json', result_level2: 'result_level2.json', result_level3: 'result_level3.json',
           threshold_scan: 'threshold_scan.json', truss_frame_deviation: 'truss_frame_deviation.json',
           boundary_intervals: 'boundary_intervals.json', c3_critical: 'c3_critical.json',
+          c3_iteration_sequence: 'c3_iteration_sequence.json',
         },
         evidence: {
           independent_benchmarks: 'independent_benchmarks.json', ai_error_timeline: 'ai_error_timeline.json',

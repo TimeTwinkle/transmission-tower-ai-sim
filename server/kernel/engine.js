@@ -39,7 +39,14 @@ var Engine = (() => {
         "3x3": { b_mm: 3, h_mm: 3, A_mm2: 9, I_min_mm4: 6.75, source: "word_19 \u7AF9\u6746 930\xD73\xD73.0" },
         "6x1": { b_mm: 6, h_mm: 1, A_mm2: 6, I_min_mm4: 0.5, source: "word_19 \u7AF9\u6746 930\xD76\xD71.0" },
         bark_single: { b_mm: 20, h_mm: 0.2, A_mm2: 4, I_min_mm4: 0.013333, source: "word_19 \u7AF9\u76AE 0.20mm \u5355\u5C42\uFF1B\u6298\u7B97\u5BBD\u5EA6 20mm \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u5F85\u6807\u5B9A\uFF09" },
-        bark_double: { b_mm: 20, h_mm: 0.35, A_mm2: 7, I_min_mm4: 0.071458, source: "word_19 \u7AF9\u76AE 0.35mm \u53CC\u5C42\uFF1B\u6298\u7B97\u5BBD\u5EA6 20mm \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u5F85\u6807\u5B9A\uFF09" }
+        bark_double: { b_mm: 20, h_mm: 0.35, A_mm2: 7, I_min_mm4: 0.071458, source: "word_19 \u7AF9\u76AE 0.35mm \u53CC\u5C42\uFF1B\u6298\u7B97\u5BBD\u5EA6 20mm \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u5F85\u6807\u5B9A\uFF09" },
+        // \u5C01\u95ED\u622A\u9762\uFF08\u7BB1\u5F62 / \u5706\u7BA1\uFF09\uFF1A\u4E3A\u56DE\u7B54\u300C\u6539\u622A\u9762\u80FD\u5426\u901A\u8FC7 C-3\u300D\u800C\u8865\uFF0C\u51E0\u4F55\u4E0E I \u7531\u516C\u5F0F\u5B9E\u7B97\uFF1B\u89C4\u683C\u4E3A\u81EA\u8BBE\u6838\u5BF9\u6863
+        // \u7BB1\u5F62: I=(b*h^3-(b-2t)(h-2t)^3)/12, A=b*h-(b-2t)(h-2t)
+        // \u5706\u7BA1: I=pi*(d^4-(d-2t)^4)/64, A=pi*(d^2-(d-2t)^2)/4
+        "box_5x5x0.4": { b_mm: 5, h_mm: 5, t_mm: 0.4, A_mm2: 7.36, I_min_mm4: 26.1525, family: "box", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u7BB1\u5F62 5\u00D75 \u58C1\u539A 0.4mm" },
+        "box_6x6x0.5": { b_mm: 6, h_mm: 6, t_mm: 0.5, A_mm2: 11, I_min_mm4: 55.9167, family: "box", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u7BB1\u5F62 6\u00D76 \u58C1\u539A 0.5mm" },
+        "box_10x10x1": { b_mm: 10, h_mm: 10, t_mm: 1, A_mm2: 36, I_min_mm4: 492, family: "box", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u7BB1\u5F62 10\u00D710 \u58C1\u539A 1.0mm" },
+        "tube_10x1": { b_mm: 10, h_mm: 10, t_mm: 1, A_mm2: 28.2743, I_min_mm4: 289.8119, family: "tube", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u5706\u7BA1 \u5916\u5F8410 \u58C1\u539A1.0mm" }
       };
       var G_MS2 = 9.80665;
       var LOAD_CASES = {
