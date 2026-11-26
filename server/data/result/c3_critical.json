@@ -1,0 +1,278 @@
+{
+  "frozen_group": "v1-frozen",
+  "generated_at_utc": "2026-11-26T16:59:25.059Z",
+  "note": "C-3 临界条件反解。σ_cr = π²E/(μL/r)²，要求 σ_cr ≥ σ 才通过；r=√(I_min/A)。",
+  "theory": {
+    "formula": "R_c3 = σ/σ_cr = σ·(μL/r)²/(π²E)",
+    "pass_when": "σ_cr ≥ σ  ⇔  λ = μL/r ≤ π√(E/σ)"
+  },
+  "mu_sweep_matrix": [
+    {
+      "section": "2x2",
+      "ratios": {
+        "1": {
+          "ratio": 35.5553,
+          "pass": false
+        },
+        "2": {
+          "ratio": 142.2211,
+          "pass": false
+        },
+        "0.5": {
+          "ratio": 8.8888,
+          "pass": false
+        },
+        "0.6": {
+          "ratio": 12.7999,
+          "pass": false
+        },
+        "0.7": {
+          "ratio": 17.4221,
+          "pass": false
+        },
+        "0.8": {
+          "ratio": 22.7554,
+          "pass": false
+        },
+        "1.2": {
+          "ratio": 51.1996,
+          "pass": false
+        },
+        "1.5": {
+          "ratio": 79.9994,
+          "pass": false
+        }
+      }
+    },
+    {
+      "section": "3x3",
+      "ratios": {
+        "1": {
+          "ratio": 7.0221,
+          "pass": false
+        },
+        "2": {
+          "ratio": 28.0882,
+          "pass": false
+        },
+        "0.5": {
+          "ratio": 1.7555,
+          "pass": false
+        },
+        "0.6": {
+          "ratio": 2.5279,
+          "pass": false
+        },
+        "0.7": {
+          "ratio": 3.4408,
+          "pass": false
+        },
+        "0.8": {
+          "ratio": 4.4941,
+          "pass": false
+        },
+        "1.2": {
+          "ratio": 10.1118,
+          "pass": false
+        },
+        "1.5": {
+          "ratio": 15.7996,
+          "pass": false
+        }
+      }
+    },
+    {
+      "section": "6x1",
+      "ratios": {
+        "1": {
+          "ratio": 94.8125,
+          "pass": false
+        },
+        "2": {
+          "ratio": 379.25,
+          "pass": false
+        },
+        "0.5": {
+          "ratio": 23.7031,
+          "pass": false
+        },
+        "0.6": {
+          "ratio": 34.1325,
+          "pass": false
+        },
+        "0.7": {
+          "ratio": 46.4581,
+          "pass": false
+        },
+        "0.8": {
+          "ratio": 60.68,
+          "pass": false
+        },
+        "1.2": {
+          "ratio": 136.53,
+          "pass": false
+        },
+        "1.5": {
+          "ratio": 213.3281,
+          "pass": false
+        }
+      }
+    },
+    {
+      "section": "bark_single",
+      "ratios": {
+        "1": {
+          "ratio": 3553.3357,
+          "pass": false
+        },
+        "2": {
+          "ratio": 14213.3426,
+          "pass": false
+        },
+        "0.5": {
+          "ratio": 888.3339,
+          "pass": false
+        },
+        "0.6": {
+          "ratio": 1279.2008,
+          "pass": false
+        },
+        "0.7": {
+          "ratio": 1741.1345,
+          "pass": false
+        },
+        "0.8": {
+          "ratio": 2274.1348,
+          "pass": false
+        },
+        "1.2": {
+          "ratio": 5116.8033,
+          "pass": false
+        },
+        "1.5": {
+          "ratio": 7995.0052,
+          "pass": false
+        }
+      }
+    },
+    {
+      "section": "bark_double",
+      "ratios": {
+        "1": {
+          "ratio": 663.1253,
+          "pass": false
+        },
+        "2": {
+          "ratio": 2652.501,
+          "pass": false
+        },
+        "0.5": {
+          "ratio": 165.7813,
+          "pass": false
+        },
+        "0.6": {
+          "ratio": 238.7251,
+          "pass": false
+        },
+        "0.7": {
+          "ratio": 324.9314,
+          "pass": false
+        },
+        "0.8": {
+          "ratio": 424.4002,
+          "pass": false
+        },
+        "1.2": {
+          "ratio": 954.9004,
+          "pass": false
+        },
+        "1.5": {
+          "ratio": 1492.0318,
+          "pass": false
+        }
+      }
+    }
+  ],
+  "critical": {
+    "2x2": {
+      "section": "2x2",
+      "L_mm": 305.45,
+      "A_mm2": 4,
+      "I_min_mm4": 1.3333,
+      "E_MPa": 6000,
+      "current_lambda": 529.06,
+      "current_r_mm": 0.5774,
+      "current_sigma_MPa": 7.5223,
+      "allowed_lambda_max": 88.7,
+      "required_r_mm": 3.4426,
+      "required_section_scale": 5.96,
+      "required_E_MPa": 213332,
+      "required_mu_max": 0.1677,
+      "verdict": "截面线性尺寸需放大 6.0× 才通过（或 E 需 ≥213GPa，均远超竹材现实）"
+    },
+    "3x3": {
+      "section": "3x3",
+      "L_mm": 305.45,
+      "A_mm2": 9,
+      "I_min_mm4": 6.75,
+      "E_MPa": 6000,
+      "current_lambda": 352.7,
+      "current_r_mm": 0.866,
+      "current_sigma_MPa": 3.3427,
+      "allowed_lambda_max": 133.1,
+      "required_r_mm": 2.2949,
+      "required_section_scale": 2.65,
+      "required_E_MPa": 42132,
+      "required_mu_max": 0.3774,
+      "verdict": "截面线性尺寸需放大 2.6× 才通过（或 E 需 ≥42GPa，均远超竹材现实）"
+    },
+    "6x1": {
+      "section": "6x1",
+      "L_mm": 305.45,
+      "A_mm2": 6,
+      "I_min_mm4": 0.5,
+      "E_MPa": 6000,
+      "current_lambda": 1058.11,
+      "current_r_mm": 0.2887,
+      "current_sigma_MPa": 5.0148,
+      "allowed_lambda_max": 108.7,
+      "required_r_mm": 2.8109,
+      "required_section_scale": 9.74,
+      "required_E_MPa": 568875,
+      "required_mu_max": 0.1027,
+      "verdict": "截面线性尺寸需放大 9.7× 才通过（或 E 需 ≥569GPa，均远超竹材现实）"
+    },
+    "bark_single": {
+      "section": "bark_single",
+      "L_mm": 305.45,
+      "A_mm2": 4,
+      "I_min_mm4": 0.0133,
+      "E_MPa": 6000,
+      "current_lambda": 5290.62,
+      "current_r_mm": 0.0577,
+      "current_sigma_MPa": 7.5175,
+      "allowed_lambda_max": 88.8,
+      "required_r_mm": 3.4415,
+      "required_section_scale": 59.61,
+      "required_E_MPa": 21320014,
+      "required_mu_max": 0.0168,
+      "verdict": "截面线性尺寸需放大 59.6× 才通过（或 E 需 ≥21320GPa，均远超竹材现实）"
+    },
+    "bark_double": {
+      "section": "bark_double",
+      "L_mm": 305.45,
+      "A_mm2": 7,
+      "I_min_mm4": 0.0715,
+      "E_MPa": 6000,
+      "current_lambda": 3023.18,
+      "current_r_mm": 0.101,
+      "current_sigma_MPa": 4.2965,
+      "allowed_lambda_max": 117.4,
+      "required_r_mm": 2.6018,
+      "required_section_scale": 25.75,
+      "required_E_MPa": 3978752,
+      "required_mu_max": 0.0388,
+      "verdict": "截面线性尺寸需放大 25.8× 才通过（或 E 需 ≥3979GPa，均远超竹材现实）"
+    }
+  }
+}

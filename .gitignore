@@ -45,6 +45,9 @@ Thumbs.db
 deploy/
 .env.production
 
+# === 生成的分享包（可重建，不入库）===
+.trae-html-share-packages/
+
 # === 用户生成的原始素材（大文件、二进制，按需入库）===
 *.mov
 *.mp4

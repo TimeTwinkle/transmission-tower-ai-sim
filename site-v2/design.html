@@ -294,6 +294,25 @@ input[type=range]{accent-color:var(--brand)}
 ::-webkit-scrollbar-thumb{background:#232c38;border-radius:4px}
 ::-webkit-scrollbar-thumb:hover{background:#323d4c}
 @media(max-width:1180px){.workspace{grid-template-columns:200px 1fr}.right-col{display:none}}
+.live-dot{margin-left:auto;font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink3);border:1px solid var(--line)}
+.live-dot.ok{color:#4ade9b;border-color:rgba(74,222,155,.5);background:rgba(74,222,155,.10)}
+.live-dot.busy{color:#f2b84b;border-color:rgba(242,184,75,.5);background:rgba(242,184,75,.10)}
+.live-dot.err{color:#ff6b5a;border-color:rgba(255,107,90,.5);background:rgba(255,107,90,.10)}
+.prow{display:grid;grid-template-columns:78px 1fr 46px;gap:7px;align-items:center;margin:6px 0}
+.prow label{font-size:10px;color:var(--ink3);font-weight:700}
+.prow input[type=number],.prow select{width:100%;background:#0b0f14;border:1px solid var(--line2);color:var(--ink);border-radius:6px;padding:4px 6px;font-size:11px;font-family:var(--mono)}
+.prow input[type=range]{width:100%;accent-color:var(--brand)}
+.prow .ph{font-family:var(--mono);font-size:10px;color:var(--ink2);text-align:right}
+.live-summary{margin-top:8px;font-size:10.5px;line-height:1.55;color:var(--ink2);border-top:1px dashed var(--line);padding-top:7px}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+.live-cell{background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.live-cell .k{font-size:9.5px;color:var(--ink3);font-weight:700}
+.live-cell .v{font-family:var(--mono);font-size:11px;font-weight:800}
+.live-cell.pass .v{color:#4ade9b}.live-cell.fail .v{color:#ff6b5a}
+.mcrow{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}
+.mc{font-family:var(--mono);font-size:8.5px;font-weight:800;padding:1px 3px;border-radius:4px;border:1px solid var(--line)}
+.mc.pass{color:#4ade9b;border-color:rgba(74,222,155,.5)}.mc.fail{color:#ff6b5a;border-color:rgba(255,107,90,.4)}
+.mch{font-size:8.5px;color:var(--ink3)}
 .frozen-tag{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.5px;color:#ffd479;background:rgba(255,180,60,.10);border:1px solid rgba(255,180,60,.45);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .frozen-tag b{font-family:var(--mono);color:#ffe6b0}
 .cf{background:linear-gradient(180deg,rgba(255,120,80,.10),rgba(255,120,80,.02));border:1px solid rgba(255,120,80,.35);border-radius:10px;padding:10px 11px;margin-bottom:9px}
@@ -423,6 +442,30 @@ input[type=range]{accent-color:var(--brand)}
   <!--pnid:zxH4AZI2eFP1IuV9ReJQCQ--><!-- 右列：结构检查 + 仿真（同一列纵向滚动） -->
   <div data-page-node-id="VK9GCAZqy6ZgfdzTwxTC53" class="right-col">
 
+  <!-- 评审调参 · 即时重算（改一个数，当场调 /api/solve，六判据跟着变） -->
+  <div class="panel inspect" id="paramPanel">
+    <div class="panel-h">评审调参 · 即时重算 <span class="live-dot" id="liveDot">待算</span></div>
+    <div class="inspect-body">
+      <div class="prow"><label>分项系数 γ<sub>m</sub></label><input id="pGamma" type="number" min="1.0" max="2.5" step="0.1" value="1.5"><span class="ph" id="pGammaHint">1.5</span></div>
+      <div class="prow"><label>长度系数 μ</label><input id="pMu" type="range" min="0.5" max="2.0" step="0.1" value="1.0"><span class="ph" id="pMuHint">1.0</span></div>
+      <div class="prow"><label>截面</label><select id="pSection">
+        <option value="2x2">2x2（A=4mm²）</option>
+        <option value="3x3">3x3（A=9mm²）</option>
+        <option value="6x1">6x1（A=6mm²）</option>
+        <option value="bark_single">竹皮单层</option>
+        <option value="bark_double">竹皮双层</option>
+      </select></div>
+      <div class="prow"><label>荷载工况</label><select id="pCase">
+        <option value="level2_6kg_asym" selected>L2 · 6kg 不对称 4+2</option>
+        <option value="level1_4kg_sym">L1 · 4kg 对称</option>
+        <option value="level3_12kg_sym">L3 · 12kg 对称</option>
+      </select></div>
+      <div class="prow"><label>E (GPa)</label><input id="pE" type="number" min="2" max="20" step="0.5" value="6"><span class="ph">参考值</span></div>
+      <div id="liveSummary" class="live-summary"><div class="empty">— 调整任一参数即时重算</div></div>
+      <div id="liveGrid" class="live-grid"></div>
+    </div>
+  </div>
+
   <!-- 核心发现 · C-3 稳定复核（数值全部来自 /api/evidence/frozen，前端不计算） -->
   <div class="panel inspect" id="corePanel">
     <div class="panel-h">核心发现 · C-3 压杆稳定（Euler 复核）</div>
@@ -432,6 +475,8 @@ input[type=range]{accent-color:var(--brand)}
       <div id="criteriaBox"><div class="empty">— 未加载判据</div></div>
       <div class="lbl" style="font-size:10px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin:9px 0 5px">双维度偏差（桁架 vs 刚架，阈值 5% / 10%）</div>
       <div id="deviationBox"><div class="empty">— 未加载</div></div>
+      <div class="lbl" style="font-size:10px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin:9px 0 5px">C-3 临界条件（哪个截面 / 哪个 μ 才可能通过）</div>
+      <div id="c3CriticalBox"><div class="empty">— 未加载</div></div>
     </div>
   </div>
 
@@ -1025,11 +1070,43 @@ $('impFile').addEventListener('change',async e=>{
       toast('已导入 '+g.bars.length+' 根杆件');
     }else{
       if(!hasText){
-        showImport('上传识别 · '+esc(file.name),evd.concat([
-          '<div class="k" style="color:var(--warn)">没有可提取的文字层（扫描件 / 图片型 PDF）。系统不会把乱码当正文；请上传原始 DOC / DOCX，或先对 PDF 做 OCR。</div>',
-        ]));
-        toast('该文件无可用文字层，需 OCR 或原始 DOCX');
-        e.target.value='';return;
+        evd.push('<div class="k" style="color:var(--warn)">无可提取文字层（扫描件/图片型 PDF），自动转入本地 OCR…</div>');
+        showImport('上传识别 · '+esc(file.name),evd);
+        toast('扫描件无文字层，正在本地 OCR（约 1–2 秒/页）…');
+        let ocrRes=null;
+        try{
+          ocrRes=await fetch(href('/api/intake/ocr'),{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({filename:file.name,base64,maxPages:12})}).then(x=>x.json());
+        }catch(e){ocrRes={error:e.message};}
+        if(ocrRes&&ocrRes.error){
+          showImport('上传识别 · '+esc(file.name),evd.concat([
+            '<div class="k" style="color:var(--bad)">OCR 失败：'+esc(ocrRes.error)+'</div>',
+            '<div class="k" style="color:var(--warn)">替代方案：上传原始 DOC/DOCX，或提供高分辨率扫描件（≥300 DPI）。</div>',
+          ]));
+          toast('OCR 失败');e.target.value='';return;
+        }
+        const pages=ocrRes.pages||[];
+        const avgConf=pages.length?Math.round(pages.reduce((s,p)=>s+(p.confidence||0),0)/pages.length):0;
+        const ocrLines=evd.concat([
+          '<div class="k">OCR 引擎 <b>'+esc(ocrRes.engine||'tesseract.js')+'</b> · 页数 <b>'+(ocrRes.page_count||0)+'</b> · 字符 <b>'+(ocrRes.total_chars||0)+'</b> · 平均置信度 <b>'+avgConf+'%</b> · 耗时 <b>'+(ocrRes.elapsed_ms||0)+'ms</b></div>',
+          pages.slice(0,4).map(p=>'<div class="k" style="color:var(--ink3)">P'+p.index+'：'+p.text_len+' 字，置信 '+p.confidence+'% · '+esc((p.text||'').replace(/\s+/g,' ').slice(0,60))+'</div>').join(''),
+        ]);
+        if(!ocrRes.total_chars || avgConf<40){
+          ocrLines.push('<div class="k" style="color:var(--bad)">识别质量不可用：原 PDF 内嵌扫描图分辨率过低（实测约 300–640px 宽 / 约 40–70 DPI），本地 OCR 已跑通但达不到可用字符量。</div>');
+          ocrLines.push('<div class="k" style="color:var(--warn)">替代：① 提供 ≥300 DPI 的高清扫描件；② 直接用原始 DOCX（本已有 3419 字可解析）；③ 组委会电子版原件。OCR 不会把低置信度乱码当正文。</div>');
+          showImport('上传识别 · '+esc(file.name),ocrLines);
+          toast('OCR 完成但质量不足，见右侧结论');e.target.value='';return;
+        }
+        // OCR 质量可用 → 走计算书解析 + 映射层
+        const rr=await fetch(href('/api/parse/design-book'),{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text:ocrRes.consolidated_text,filename:file.name})}).then(x=>x.json());
+        const mp=await fetch(href('/api/parse/map-to-model'),{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({extracted:rr.extracted,filename:file.name})}).then(x=>x.json());
+        const miss=(mp.missing||[]).map(x=>x.label).join('、')||'无';
+        ocrLines.push('<div class="k" style="color:var(--brand2)">映射覆盖率 <b>'+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%</b>，缺失字段（用默认值占位，需人工确认）：'+esc(miss)+'</div>');
+        ocrLines.push('<div class="k" style="color:var(--warn)">OCR 文字为机器识别草稿，所有数值须对照原件核对后才可进入计算。</div>');
+        showImport('扫描件 OCR · '+esc(file.name),ocrLines);
+        toast('OCR 完成并映射，覆盖 '+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%');e.target.value='';return;
       }
       const r=await fetch(href('/api/parse/design-book'),{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({text:ex.text,filename:file.name})}).then(x=>x.json());
@@ -1046,6 +1123,14 @@ $('impFile').addEventListener('change',async e=>{
       lines.push('<div class="k" style="color:var(--warn)">'+esc(r.note||'')+'</div>');
       const preview=ex.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,6);
       if(preview.length)lines.push('<div class="k" style="color:var(--ink3)">正文预览：'+preview.map(esc).join(' ／ ')+'</div>');
+      // 映射层：把抽取结果转成可喂给求解器的请求体，缺失字段如实标缺
+      try{
+        const mp=await fetch(href('/api/parse/map-to-model'),{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({extracted:exd,filename:file.name})}).then(x=>x.json());
+        const miss=(mp.missing||[]).map(x=>x.label+'（默认'+x.used_default+'）').join('、')||'无';
+        lines.push('<div class="k" style="color:var(--brand2)">→ 内核映射：覆盖率 <b>'+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%</b>（'+((mp.coverage&&mp.coverage.extracted)||0)+'/'+((mp.coverage&&mp.coverage.total)||0)+' 项来自计算书）</div>');
+        if((mp.missing||[]).length)lines.push('<div class="k" style="color:var(--warn)">缺失字段（默认值占位，须人工确认）：'+esc(miss)+'</div>');
+      }catch(e){}
       showImport('计算书导入 · '+esc(file.name),evd.concat(lines));
       toast('计算书已解析，'+lines.length+' 项结果见右侧');
     }
@@ -1567,11 +1652,91 @@ ping();setInterval(ping,15000);
         }).join('');
         db.innerHTML=rows+(dv.pass_10pct?'<div style="font-size:9.5px;color:#4ade9b;margin-top:5px">全部三工况 ≤10%：桁架解在弹性小变形区间可替代刚架解</div>':'<div style="font-size:9.5px;color:#ff6b5a;margin-top:5px">存在 &gt;10% 项：桁架解不可无条件替代刚架解（越界机制见局限章节）</div>');
       }
+      // C-3 临界条件
+      const kb=$e('c3CriticalBox');
+      if(kb){
+        const cr=L.result?.c3_critical||{};
+        const rows=(cr.mu_sweep_matrix||[]).map(r=>{
+          const cells=Object.entries(r.ratios||{}).map(([mu,v])=>v?
+            '<span class="mc '+(v.pass?'pass':'fail')+'" title="μ='+mu+'">'+f(v.ratio,1)+'</span>':'').join('');
+          return '<div class="crit-row"><div class="cid">'+esc(r.section)+'</div><div class="cn" style="font-size:9px">'+
+            '<span class="mch">μ 0.5→2.0</span><div class="mcrow">'+cells+'</div></div><div class="cr '+(Object.values(r.ratios||{}).every(v=>v&&v.pass)?'pass':'fail')+'">全部✗</div></div>';
+        }).join('');
+        const crits=cr.critical||{};
+        const best=Object.values(crits).sort((a,b)=>a.required_section_scale-b.required_section_scale)[0];
+        kb.innerHTML=rows+
+          '<div style="font-size:9.5px;color:var(--ink3);margin-top:6px;line-height:1.6">判据：σ_cr=π²E/(μL/r)² 需 ≥ σ，即 λ≤π√(E/σ)='+
+          (best?f(best.allowed_lambda_max,0):'—')+'。**没有任何现成截面在 μ∈[0.5,2.0] 区间内通过**；最接近的是 '+esc(best?best.section:'—')+'，仍需截面线性放大 '+f(best?best.required_section_scale:0,1)+'× 或 μ≤'+f(best?best.required_mu_max:0,3)+'（相当于计算长度缩到 '+f((best?best.required_mu_max:0)*100,0)+'%）。</div>'+
+          '<div style="font-size:9.5px;color:#ff6b5a;margin-top:4px">结论：竹条按 2x2/3x3 离散截面建模，受压杆在 Euler 意义上全部失稳；通过的唯一现实路径是改用箱形/圆管封闭截面（I 提升 2 个量级），而非调阈值。</div>';
+      }
     }catch(e){
       const cf=$e('coreFinding'); if(cf) cf.innerHTML='<div class="empty" style="color:#ff6b5a">加载失败：'+esc(e.message)+'</div>';
     }
   }
   window.addEventListener('DOMContentLoaded',loadFrozen);
+})();
+
+/* ---------- 评审调参 · 即时重算（全部走 /api/solve，前端不计算） ---------- */
+(function(){
+  const $=id=>document.getElementById(id);
+  const f=(x,d=3)=>Number.isFinite(x)?Number(x).toFixed(d):'—';
+  const dot=$('liveDot');
+  let timer=null, seq=0;
+
+  function setDot(cls,txt){ if(!dot)return; dot.className='live-dot '+cls; dot.textContent=txt; }
+
+  function body(){
+    const gm=Number($('pGamma').value||1.5);
+    const mu=Number($('pMu').value||1.0);
+    const e=Number($('pE').value||6);
+    return {
+      schema_version:'1.0',
+      solver:'formula',
+      case_id:'live-panel',
+      load_case:$('pCase').value,
+      material:{E_GPa:e,tensile_MPa:60,compressive_MPa:30,density_g_cm3:0.8,value_kind:'reference'},
+      structure:{preset:'transmission_tower',design_variables:{taper_ratio:0.15,arm_overhang_mm:250,arm_height_mm:85,section_id:$('pSection').value,screw_count:6}},
+      criteria_config:{gamma_m:gm,euler_mu:mu},
+    };
+  }
+
+  async function recompute(){
+    const my=++seq;
+    setDot('busy','重算中…');
+    try{
+      const r=await fetch('/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body())});
+      const j=await r.json();
+      if(my!==seq) return; // 丢弃过期响应
+      if(!r.ok||j.error){ setDot('err','失败'); $('liveSummary').innerHTML='<span style="color:#ff6b5a">'+ (j.error||('HTTP '+r.status)) +'</span>'; return; }
+      const cs=j.criteria||[];
+      const c3=cs.find(c=>c.id==='C-3')||{};
+      const t=c3.inputs_trace||{};
+      const resp=j.responses||{};
+      const nPass=cs.filter(c=>c.pass).length;
+      $('liveGrid').innerHTML=cs.map(c=>{
+        const ok=c.pass?'pass':'fail';
+        return '<div class="live-cell '+ok+'"><span class="k">'+c.id+'</span><span class="v">'+f(c.ratio,3)+'</span></div>';
+      }).join('');
+      $('liveSummary').innerHTML=
+        '<div>通过 <b style="color:'+(nPass===cs.length?'#4ade9b':'#ff6b5a')+'">'+nPass+'/'+cs.length+'</b> · 位移 '+f(resp.deflection_mm,3)+' mm · 应力 '+f(resp.member_stress_MPa,2)+' MPa</div>'+
+        '<div style="margin-top:3px;color:var(--ink3)">控制杆 '+(t.id||'—')+' · λ='+f(t.lambda,1)+' · σ_cr='+f(t.sigma_cr_MPa,4)+' MPa · C-3 比 '+(c3.ratio!=null?f(c3.ratio,2):'—')+'</div>';
+      setDot(c3.pass?'ok':'err', c3.pass?'通过':'C-3 失稳');
+    }catch(e){ if(my===seq){ setDot('err','网络错误'); $('liveSummary').innerHTML='<span style="color:#ff6b5a">'+e.message+'</span>'; } }
+  }
+
+  function bind(){
+    if(!$('paramPanel'))return;
+    ['pGamma','pJunk'].forEach(()=>{});
+    $('pGamma').addEventListener('input',()=>{ $('pGammaHint').textContent=$('pGamma').value; });
+    $('pMu').addEventListener('input',()=>{ $('pMuHint').textContent=Number($('pMu').value).toFixed(1); });
+    ['pGamma','pMu','pSection','pCase','pE'].forEach(id=>{
+      const el=$(id); if(!el)return;
+      el.addEventListener('change',()=>{ clearTimeout(timer); timer=setTimeout(recompute,120); });
+      if(id==='pMu'||id==='pGamma') el.addEventListener('input',()=>{ clearTimeout(timer); timer=setTimeout(recompute,180); });
+    });
+    recompute();
+  }
+  window.addEventListener('DOMContentLoaded',bind);
 })();
 </script>
 </body>

@@ -30,6 +30,7 @@
 | `threshold_scan.json` | 阈值扫描（slenderness 100-220），用于展示"某条判据阈值一变，哪个结论最先翻"。 |
 | `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
 | `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；截面库 2x2→bark_double 时 C-3 从 35.6 变 3553（所有截面 2x2/3x3/6x1/bark_single/bark_double 全不通过 C-3）。 |
+| `c3_critical.json` | **C-3 临界条件反解**：给定 σ_cr=π²E/(μL/r)²≥σ，算出每种截面「需把线性尺寸放大几倍」或「μ 要降到多少」才可能通过。结论：现成 5 种截面在 μ∈[0.5,2.0] 全部不通过，最接近的 3x3 仍需放大 2.6× 或 μ≤0.377（即计算长度缩到 38%）；现实路径是改箱形/圆管封闭截面提升 I，而非调阈值。 |
 
 ### evidence/ — 验证证据层
 
@@ -39,6 +40,8 @@
 | `ai_error_timeline.json` | 5 条真实 AI 出错档案：自报自相矛盾的模态分析、错误套用地震荷载、缺失判据、未区分桁架/刚架机制、把长细比限值当稳定原理。每条标注 caught_by 捕获者。 |
 | `limitation_chapter.json` | 5 条如实写死的局限：物理试验层未执行、数据仓为空、Euler μ 铰接假定、桁架简化、MIDAS 适配器未配置。**不补估算值，不删列，不硬凑。** |
 | `evidence_snapshot.json` | 打包所有交付物 + 复现命令：`node server/index.js`、`curl -X POST /api/solve`、`node server/verify/run-all.js`。提交时随作品一起打包，评委离线可验证。 |
+| `import_probe.json` | 计算书/MIDAS 导入能力摸底：PDF（扫描件无文字层）、DOCX（抽 3419 字但 params=null）、requirement/read 字段缺口、解析器→内核映射缺口、MIDAS 适配器未配置。逐项量化，不补估算。 |
+| `ocr_probe.json` | OCR 可行性评估：tesseract.js + 本地 chi_sim/eng 已接入（12 页 6.6s、无外部请求），但 original.pdf 内嵌扫描图仅约 40–70 DPI，识别置信度 30%、总字符 260 → 不可用。替代方案：≥300 DPI 原件 / 直接用 DOCX / 人工录入。 |
 
 ### raw/ & calibrated/ — 原始与标定层
 

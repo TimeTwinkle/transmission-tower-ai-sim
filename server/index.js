@@ -61,6 +61,8 @@ const kernel = loadKernel();
 const terms = require('./kernel/terms.js');
 const { parseDxf } = require('./parse/cad.js');
 const { parseDesignBook } = require('./parse/designBook.js');
+const { mapToModel } = require('./parse/mapper.js');
+const ocr = require('./intake/ocr.js');
 const { extractDocxText } = require('./intake/office.js');
 const { extractPdfText } = require('./intake/pdf.js');
 const { extractDocText } = require('./intake/doc.js');
@@ -317,6 +319,29 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
     }
 
+    /* 扫描件 OCR：tesseract.js 本地识别（无外部 API/密钥），识别结果为草稿须人工核对 */
+    if (p === '/api/intake/ocr' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (!b.base64) return sendJson(res, 400, { error: '缺少 base64' });
+      if (!ocr.ocrAvailable()) return sendJson(res, 503, { error: 'OCR 引擎未安装（tesseract.js）', hint: 'npm i tesseract.js' });
+      try {
+        const buf = Buffer.from(b.base64, 'base64');
+        const r = await ocr.ocrPdf(buf, { maxPages: b.maxPages || 12, lang: b.lang || 'chi_sim+eng' });
+        return sendJson(res, 200, { ok: true, filename: b.filename || 'upload.pdf', ...r, computed_on: 'server' });
+      } catch (e) {
+        return sendJson(res, 500, { error: 'OCR 失败：' + e.message });
+      }
+    }
+
+    /* 计算书 → 内核映射层：抽取结果直接转成可喂给 /api/solve 的请求体，缺失字段如实标注 */    if (p === '/api/parse/map-to-model' && req.method === 'POST') {
+      const b = await readBody(req);
+      const extracted = b.extracted || (typeof b.text === 'string' && b.text.trim()
+        ? parseDesignBook(b.text, b.filename).extracted : null);
+      if (!extracted) return sendJson(res, 400, { error: '缺少 extracted 或 text' });
+      const mapped = mapToModel(extracted, { load_case: b.load_case });
+      return sendJson(res, 200, { ok: true, ...mapped, computed_on: 'server' });
+    }
+
     /* ---------- 构件级审阅 / 辅助设计 / 阈值扫描 ---------- */
     if (p === '/api/design/review' && req.method === 'POST') {
       const b = await readBody(req);
@@ -458,7 +483,7 @@ const server = http.createServer(async (req, res) => {
         result: {
           result_level1: 'result_level1.json', result_level2: 'result_level2.json', result_level3: 'result_level3.json',
           threshold_scan: 'threshold_scan.json', truss_frame_deviation: 'truss_frame_deviation.json',
-          boundary_intervals: 'boundary_intervals.json',
+          boundary_intervals: 'boundary_intervals.json', c3_critical: 'c3_critical.json',
         },
         evidence: {
           independent_benchmarks: 'independent_benchmarks.json', ai_error_timeline: 'ai_error_timeline.json',
