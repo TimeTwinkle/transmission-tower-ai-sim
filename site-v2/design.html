@@ -350,6 +350,21 @@ input[type=range]{accent-color:var(--brand)}
 .sk.MATERIAL_REFERENCE{background:rgba(74,222,155,.14);color:#4ade9b;border:1px solid rgba(74,222,155,.4)}
 .sk.MODELLING_ASSUMPTION{background:rgba(251,146,60,.16);color:#fb923c;border:1px solid rgba(251,146,60,.45)}
 .sk.EXPERIMENT_CALIBRATED{background:rgba(167,139,250,.16);color:#a78bfa;border:1px solid rgba(167,139,250,.45)}
+/* AI 工具与方法 / 复现说明 / 局限 */
+.tool-list{margin:0;padding:0;list-style:none}
+.tool-list li{display:grid;grid-template-columns:84px 1fr;gap:8px;font-size:10.5px;padding:4px 0;border-bottom:1px dashed var(--line);color:var(--ink2);line-height:1.55}
+.tool-list li b{color:var(--ink);font-weight:700}
+.err-item{border-left:2px solid rgba(255,107,90,.55);background:rgba(255,107,90,.05);border-radius:0 5px 5px 0;padding:6px 8px;margin-bottom:5px}
+.err-item .e{font-size:10.5px;color:var(--ink2);line-height:1.5}
+.err-item .m{font-size:9px;color:var(--ink3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.err-item .m b{color:#ff9b7a}
+.cmd{font-family:var(--mono);font-size:10px;background:#0b0f14;border:1px solid var(--line);border-radius:5px;padding:5px 7px;margin:3px 0 6px;color:var(--ink);word-break:break-word;line-height:1.5}
+.cmd .n{color:var(--brand);font-weight:800;margin-right:6px}
+.dlbtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:var(--brand);color:#070809;border:1px solid var(--brand);border-radius:6px;padding:8px 10px;font-size:11.5px;font-weight:800;text-decoration:none;margin:4px 0 6px}
+.dlbtn:hover{filter:brightness(1.06)}
+.dlmeta{font-size:9px;color:var(--ink3);line-height:1.55;margin-bottom:4px}
+.lim-item{font-size:10.5px;color:var(--ink2);line-height:1.55;padding:5px 0 5px 16px;border-bottom:1px dashed var(--line);position:relative}
+.lim-item:before{content:'!';position:absolute;left:2px;top:5px;color:#f2b84b;font-weight:900;font-family:var(--mono)}
 </style>
 </head>
 <body data-page-node-id="kPkwN0kygTsUGlxXDO0ioH">
@@ -518,6 +533,43 @@ input[type=range]{accent-color:var(--brand)}
         <button class="tbtn seqbtn" id="seqPlay">▶ 自动回放</button>
       </div>
       <div id="seqDetail"></div>
+    </div>
+  </div>
+
+  <!-- AI 工具信息与方法：用了什么工具、在哪个环节做了什么、哪里出过错被拦下 -->
+  <div class="panel inspect" id="aiPanel">
+    <div class="panel-h">AI 工具信息与方法 · 用了什么 / 哪一步 / 哪里出过错</div>
+    <div class="inspect-body">
+      <ul class="tool-list">
+        <li><b>AI 编程助手</b><span>生成初版求解器、页面与文档；所有输出必须经内核复算或人工复核后才采用</span></li>
+        <li><b>计算内核</b><span>手写直接刚度法（桁架 3DOF / 空间刚架 6DOF），Node 原生实现，不调用外部求解器黑箱</span></li>
+        <li><b>服务端</b><span>Node 原生 http，零框架；/api/solve 等全部在服务端真实计算，前端只呈现</span></li>
+        <li><b>独立交叉验证</b><span>解析封闭解基准 + PyNiteFEA 第三方求解器，与自研内核逐项对比</span></li>
+        <li><b>文档解析</b><span>docx/pdf 文本层抽取；扫描件用本地 tesseract.js OCR（无外部请求、无 API key）</span></li>
+        <li><b>数据链路</b><span>冻结脚本实跑写入 server/data 三层，页面只读；不做前端模拟计算</span></li>
+      </ul>
+      <div style="font-size:10px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin:9px 0 5px">AI 出错档案（真实记录，均由人工 / 复算拦下）</div>
+      <div id="aiErrBox"><div class="empty">读取中…</div></div>
+    </div>
+  </div>
+
+  <!-- 复现说明：离线证据包下载 + 三条命令 -->
+  <div class="panel inspect" id="reproPanel">
+    <div class="panel-h">复现说明 · 离线证据包与三条命令</div>
+    <div class="inspect-body">
+      <a class="dlbtn" href="/api/evidence/package.zip" download="tower-evidence-offline-v1-frozen.zip">⬇ 下载离线证据包（zip）</a>
+      <div class="dlmeta" id="pkgMeta">含 param / result / evidence 三层 JSON + 同一份计算内核 + rerun.js + README；解压后断网可跑，逐项核对 60 个数。</div>
+      <div id="reproCmds"><div class="empty">读取复现命令…</div></div>
+      <div class="dlmeta">离线包核对不通过会打印 FAIL 并返回退出码 1；命令 2、3 需要项目源码，不在离线包内。</div>
+    </div>
+  </div>
+
+  <!-- 局限章节：让评委直接看到边界，而不是躺在 JSON 里 -->
+  <div class="panel inspect" id="limitPanel">
+    <div class="panel-h">局限 · 如实写死（当前证据边界）</div>
+    <div class="inspect-body">
+      <div id="limitBox"><div class="empty">读取中…</div></div>
+      <div class="boundary" style="margin-top:8px">这些不是"待办事项"，而是当前证据边界：在补齐前，相关条目不得作为设计依据，也不得包装为已验证结论。</div>
     </div>
   </div>
 
@@ -1711,6 +1763,36 @@ ping();setInterval(ping,15000);
           '<div style="font-size:9.5px;color:var(--ink3);margin-top:6px;line-height:1.6">判据：σ_cr=π²E/(μL/r)² 需 ≥ σ，即 λ≤π√(E/σ)='+
           (best?f(best.allowed_lambda_max,0):'—')+'。**没有任何现成截面在 μ∈[0.5,2.0] 区间内通过**；最接近的是 '+esc(best?best.section:'—')+'，仍需截面线性放大 '+f(best?best.required_section_scale:0,1)+'× 或 μ≤'+f(best?best.required_mu_max:0,3)+'（相当于计算长度缩到 '+f((best?best.required_mu_max:0)*100,0)+'%）。</div>'+
           '<div style="font-size:9.5px;color:#ff6b5a;margin-top:4px">结论：竹条按 2x2/3x3 离散截面建模，受压杆在 Euler 意义上全部失稳；通过的唯一现实路径是改用箱形/圆管封闭截面（I 提升 2 个量级），而非调阈值。</div>';
+      }
+      // AI 出错档案（真实记录）
+      const ae=$e('aiErrBox');
+      if(ae){
+        const errs=(L.evidence&&L.evidence.ai_error_timeline&&L.evidence.ai_error_timeline.errors)||[];
+        ae.innerHTML=errs.length?errs.map((x,i)=>
+          '<div class="err-item"><div class="e">'+(i+1)+'. '+esc(x.error)+'</div>'+
+          '<div class="m"><span>捕获：<b>'+esc(x.caught_by||'—')+'</b></span><span>'+esc(String(x.time_utc||'').slice(0,10))+'</span><span>'+(x.resolved?'已修正':'未闭合')+'</span></div></div>'
+        ).join(''):'<div class="empty">无档案</div>';
+      }
+      // 复现命令（来自 evidence_snapshot.json）+ 离线包元信息
+      const snap=(L.evidence&&L.evidence.evidence_snapshot)||{};
+      const rc=$e('reproCmds');
+      if(rc){
+        const cmds=snap.reproduce_commands||[];
+        rc.innerHTML=cmds.map((c,i)=>'<div class="cmd"><span class="n">'+(i+1)+'</span>'+esc(c)+'</div>').join('')||'<div class="empty">无命令</div>';
+      }
+      if(snap.offline_package&&$e('pkgMeta')){
+        const op=snap.offline_package;
+        $e('pkgMeta').innerHTML='含 param / result / evidence 三层 JSON + 同一份计算内核 + rerun.js + README；解压后断网可跑，逐项核对 <b style="color:#c8f751">'+esc(op.checks||60)+'</b> 个数。';
+      }
+      fetch('/api/evidence/package.zip',{method:'HEAD'}).then(r=>{
+        const n=Number(r.headers.get('Content-Length')); const pm=$e('pkgMeta');
+        if(pm&&n) pm.insertAdjacentHTML('beforeend','<br>当前包体 '+(n/1024).toFixed(0)+' KB · tower-evidence-offline-v1-frozen.zip');
+      }).catch(()=>{});
+      // 局限章节（如实写死）
+      const lb=$e('limitBox');
+      if(lb){
+        const items=(L.evidence&&L.evidence.limitation_chapter&&L.evidence.limitation_chapter.items)||[];
+        lb.innerHTML=items.map(s=>'<div class="lim-item">'+esc(s)+'</div>').join('')||'<div class="empty">无局限记录</div>';
       }
     }catch(e){
       const cf=$e('coreFinding'); if(cf) cf.innerHTML='<div class="empty" style="color:#ff6b5a">加载失败：'+esc(e.message)+'</div>';

@@ -28,7 +28,7 @@
 | `result_level{1,2,3}.json` | 三工况实算结果：responses（位移、应力、反力、上拔）、六判据逐条（带 inputs_trace 可倒推）、failure_sequence、meta。工况：L1=4kg 对称，L2=6kg 不对称 4+2（控制工况），L3=12kg 对称。 |
 | `threshold_scan.json` | 阈值扫描（slenderness 100-220），用于展示"某条判据阈值一变，哪个结论最先翻"。 |
 | `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
-| `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；截面库 2x2→bark_double 时 C-3 从 35.6 变 3553（所有截面 2x2/3x3/6x1/bark_single/bark_double 全不通过 C-3）。 |
+| `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；原 5 种截面（2x2/3x3/6x1/bark_single/bark_double）全部不通过 C-3；新增箱形/圆管后自 6×6 箱形起通过，见 `c3_iteration_sequence.json`。 |
 | `c3_critical.json` | **C-3 临界条件反解**：给定 σ_cr=π²E/(μL/r)²≥σ，算出每种截面「需把线性尺寸放大几倍」或「μ 要降到多少」才可能通过。结论：现成 5 种截面在 μ∈[0.5,2.0] 全部不通过，最接近的 3x3 仍需放大 2.6× 或 μ≤0.377（即计算长度缩到 38%）；现实路径是改箱形/圆管封闭截面提升 I，而非调阈值。 |
 | `c3_iteration_sequence.json` | **C-3 设计迭代序列（可回放）**：同一控制杆、同一工况，仅改截面 2x2(35.6 失稳)→3x3(7.02 失稳)→5×5箱 t0.4(1.81 失稳)→6×6箱 t0.5(0.85 通过)→10×10箱 t1.0(0.10 富余)。临界点在 5×5 与 6×6 箱形之间（λ≈150，I≈40mm⁴）。页面「C-3 设计迭代」面板逐步回放。 |
 
@@ -39,9 +39,16 @@
 | `independent_benchmarks.json` | 独立基准：解析解基准（12/12 通过）、PyNiteFEA 第三求解器交叉验证（6/6 通过）、3 条手算验证点；**诚实标注物理试验层为明确缺口，不得补合成数据**。 |
 | `ai_error_timeline.json` | 5 条真实 AI 出错档案：自报自相矛盾的模态分析、错误套用地震荷载、缺失判据、未区分桁架/刚架机制、把长细比限值当稳定原理。每条标注 caught_by 捕获者。 |
 | `limitation_chapter.json` | 5 条如实写死的局限：物理试验层未执行、数据仓为空、Euler μ 铰接假定、桁架简化、MIDAS 适配器未配置。**不补估算值，不删列，不硬凑。** |
-| `evidence_snapshot.json` | 打包所有交付物 + 复现命令：`node server/index.js`、`curl -X POST /api/solve`、`node server/verify/run-all.js`。提交时随作品一起打包，评委离线可验证。 |
+| `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、60 项核对、包内清单）。提交时随作品一起打包，评委离线可验证。 |
 | `import_probe.json` | 计算书/MIDAS 导入能力摸底：PDF（扫描件无文字层）、DOCX（抽 3419 字但 params=null）、requirement/read 字段缺口、解析器→内核映射缺口、MIDAS 适配器未配置。逐项量化，不补估算。 |
 | `ocr_probe.json` | OCR 可行性评估：tesseract.js + 本地 chi_sim/eng 已接入（12 页 6.6s、无外部请求），但 original.pdf 内嵌扫描图仅约 40–70 DPI，识别置信度 30%、总字符 260 → 不可用。替代方案：≥300 DPI 原件 / 直接用 DOCX / 人工录入。 |
+
+### 离线证据包（断网复核）
+
+- 接口：`GET /api/evidence/package.zip`（`server/export/offline.js` + `zip.js` 零依赖内存打包）。
+- 内容：三层 JSON + `kernel/engine.js`（与线上同一份内核）+ `rerun.js` + `README.md` + `sample_body.json` + `manifest.json`（逐文件 SHA-256）。
+- 复核方式：解压后 `node rerun.js`（Node ≥ 18，无需 npm install、无需联网），复算三工况与 C-3 截面阶梯共 60 项，与冻结 JSON 逐项比对；超容差打印 FAIL 并返回退出码 1。
+- 页面入口：`design.html` 右列「复现说明」面板 + `vv-report.html` 第 8 节。
 
 ### raw/ & calibrated/ — 原始与标定层
 
@@ -51,7 +58,7 @@
 ## 诚实边界
 
 1. **物理试验数据仓为零**：`raw/` 与 `calibrated/` 当前均为空，所有 source_kind=MODELLING_ASSUMPTION / MATERIAL_REFERENCE 的条目均为未标定值。
-2. **C-3 Euler 验算比恒大于 1**：所有 5 种截面在三工况下全部不通过 Euler 稳定复核——**原设计按长细比 150 一刀切是假通过**，这是评审压力测试的核心发现。
+2. **C-3 Euler 复核推翻了原判**：原 5 种截面在三工况下全部不通过 Euler 稳定复核——**原设计按长细比 150 一刀切是假通过**，这是评审压力测试的核心发现；新增封闭截面后 6×6 箱形（0.85）与 10×10 箱形（0.10）通过，临界点在 5×5 与 6×6 箱形之间。
 3. **双维度偏差 C2 反力 21.9% > 10%**：桁架解在水平不对称加转载荷下不能无条件替代刚架解，越界机制为节点半刚接引起的附加弯矩。
 4. **所有 JSON 可离线复现**：冻结阈值组 + 三工况结果 + 独立基准 + AI 出错档案都是实算快照，不是估算值。
 

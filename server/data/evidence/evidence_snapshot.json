@@ -1,23 +1,44 @@
 {
   "frozen_group": "v1-frozen",
-  "generated_at_utc": "2026-11-26T16:36:21.283Z",
+  "generated_at_utc": "2026-11-27T00:00:00.000Z",
   "reproduce_commands": [
-    "node server/index.js                              # 启动服务（默认伺服 site-v2/）",
-    "curl -X POST http://127.0.0.1:8000/api/solve -H \"Content-Type: application/json\" -d \"@sample_body.json\"",
-    "node server/verify/run-all.js                     # 跑 V&V 8 套件",
-    "node -e \"require('./server/kernel/engine.js')\"  # Node REPL 里直接调内核"
+    "node rerun.js  —— 解压离线证据包后执行：断网复算，并把 60 项数字与冻结快照逐项比对",
+    "node server/index.js  —— 起本地服务，打开 http://127.0.0.1:8000/design.html（页面数值全部来自 /api/evidence/frozen）",
+    "npm run verify  —— 跑 V&V 8 套件：封闭解基准 / 第三方交叉 / LBA / GNIA / 不确定度 / 组合 / 标定管线"
   ],
+  "offline_package": {
+    "url": "/api/evidence/package.zip",
+    "filename": "tower-evidence-offline-v1-frozen.zip",
+    "run_command": "node rerun.js",
+    "requires": "Node.js >= 18，无需 npm install，无需联网",
+    "checks": 60,
+    "contents": [
+      "README.md（说明 + 关键数字 + 三条复现命令 + 局限）",
+      "rerun.js（离线重跑核对脚本）",
+      "kernel/engine.js（与线上 /api/solve 同一份计算内核）",
+      "data/param/*.json",
+      "data/result/*.json",
+      "data/evidence/*.json",
+      "sample_body.json（/api/solve 请求体样例）",
+      "manifest.json（逐文件 SHA-256）"
+    ],
+    "note": "评委断网、服务器关闭时，解压后 node rerun.js 即可复算并核对；超出容差会打印 FAIL 并返回退出码 1。"
+  },
   "files_included": [
-    "server/data/criteria_frozen.json",
-    "server/data/result_level1.json",
-    "server/data/result_level2.json",
-    "server/data/result_level3.json",
-    "server/data/threshold_scan.json",
-    "server/data/truss_frame_deviation.json",
-    "server/data/boundary_intervals.json",
-    "server/data/independent_benchmarks.json",
-    "server/data/ai_error_timeline.json",
-    "server/data/limitation_chapter.json"
+    "server/data/param/criteria_frozen.json",
+    "server/data/result/result_level1.json",
+    "server/data/result/result_level2.json",
+    "server/data/result/result_level3.json",
+    "server/data/result/threshold_scan.json",
+    "server/data/result/truss_frame_deviation.json",
+    "server/data/result/boundary_intervals.json",
+    "server/data/result/c3_critical.json",
+    "server/data/result/c3_iteration_sequence.json",
+    "server/data/evidence/independent_benchmarks.json",
+    "server/data/evidence/ai_error_timeline.json",
+    "server/data/evidence/limitation_chapter.json",
+    "server/data/evidence/import_probe.json",
+    "server/data/evidence/ocr_probe.json"
   ],
   "ai_error_timeline": [
     {

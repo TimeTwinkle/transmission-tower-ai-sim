@@ -21,6 +21,8 @@
  *  GET  /api/combo               ULS/SLS 荷载组合（实时计算，带全链路证据标注）
  *  GET  /api/data/status         标定数据仓状态（未收数据 → 未确认，绝不编造）
  *  POST /api/data/ingest         {csv,meta} → 载荷-位移 CSV 入库 + 拟合分布（溯源 sha256）
+ *  GET  /api/evidence/frozen     冻结证据链（param/result/evidence 三层 JSON）
+ *  GET  /api/evidence/package.zip 离线证据包（三层 JSON + 内核 + rerun.js + README）
  *  其它                          public/ 静态资源
  */
 'use strict';
@@ -69,6 +71,7 @@ const { extractDocText } = require('./intake/doc.js');
 const design = require('./design/review.js');
 const { runCombinations } = require('./design/combo.js');
 const calib = require('./data/calibrate.js');
+const { buildOfflinePackage } = require('./export/offline.js');
 
 /** 兼容两种入参：{structure:{nodes,bars,...}} 或 {model:{...}}（直接是模型） */
 function pickModel(b) {
@@ -507,6 +510,20 @@ const server = http.createServer(async (req, res) => {
         evidence: { path: 'server/data/evidence', producer: 'V&V / 独立基准 / AI 出错档案', consumer: 'vv-report / submission bundle' },
       };
       return sendJson(res, 200, out, headOnly);
+    }
+
+    /* 离线证据包：三层 JSON + 计算内核 + 离线重跑脚本 + README 打成 zip。
+     * 评委断网、服务器关闭时可解压后 node rerun.js 自行复算并核对数字。 */
+    if (p === '/api/evidence/package.zip' && (req.method === 'GET' || headOnly)) {
+      const zip = buildOfflinePackage();
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Length': zip.length,
+        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v1-frozen.zip"',
+        'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
+      });
+      return res.end(headOnly ? undefined : zip);
     }
 
     if (p === '/api/combo' && (req.method === 'GET' || headOnly)) {

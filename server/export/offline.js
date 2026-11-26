@@ -1,0 +1,219 @@
+/* offline.js — 生成「离线证据包」zip（评委断网、服务器关闭也能重跑核对）。
+ *
+ * 包内容：
+ *   README.md            说明 + 关键数字 + 三条复现命令 + 局限
+ *   rerun.js             离线重跑核对脚本（零依赖，Node >= 18）
+ *   kernel/engine.js     与本项目线上服务同一份计算内核打包产物
+ *   data/param|result|evidence/*.json   冻结的三层数据
+ *   sample_body.json     /api/solve 的完整请求体样例
+ *   manifest.json        每个文件的 SHA-256 与字节数
+ */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { buildZip } = require('./zip.js');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const DATA = path.join(ROOT, 'server', 'data');
+
+const PARAM_FILES = ['criteria_frozen.json'];
+const RESULT_FILES = [
+  'result_level1.json', 'result_level2.json', 'result_level3.json',
+  'threshold_scan.json', 'truss_frame_deviation.json', 'boundary_intervals.json',
+  'c3_critical.json', 'c3_iteration_sequence.json',
+];
+const EVIDENCE_FILES = [
+  'independent_benchmarks.json', 'ai_error_timeline.json', 'limitation_chapter.json',
+  'evidence_snapshot.json', 'import_probe.json', 'ocr_probe.json',
+];
+
+function readJsonFile(p) {
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+function sha256(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries }) {
+  const df = frozen.design_factors || {};
+  const dv = (frozen.structure && frozen.structure.design_variables) || {};
+
+  const levelRows = levels.map(({ n, j }) => {
+    const c3 = (j.criteria || []).find((c) => c.id === 'C-3') || {};
+    return `| L${n} ${j.load_desc || ''} | ${Number(j.responses.deflection_mm).toFixed(4)} mm | ${Number(j.responses.member_stress_MPa).toFixed(4)} MPa | ${Number(c3.ratio).toFixed(4)} | ${c3.pass ? '通过' : '失稳'} |`;
+  }).join('\n');
+
+  const ladderRows = (seq.section_ladder || []).map((r) =>
+    `| ${r.section} | ${Number(r.A).toFixed(2)} | ${Number(r.I_min).toFixed(4)} | ${Number(r.lambda).toFixed(1)} | ${Number(r.sigma_cr_MPa).toFixed(4)} | ${Number(r.ratio).toFixed(4)} | ${r.pass ? '通过' : '失稳'} |`
+  ).join('\n');
+
+  const limitRows = (limitations.items || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
+
+  const fileRows = entries.map((e) =>
+    `| ${e.name} | ${e.bytes} | \`${e.sha256.slice(0, 16)}…\` |`
+  ).join('\n');
+
+  const checkCount = 3 * (2 + 12) + (seq.section_ladder || []).length * 2;
+
+  return `# 输电塔 AI 辅助设计与仿真建模 · 离线证据包
+
+- 冻结组：**${group}**
+- 生成时间（UTC）：${generatedAt}
+- 包内文件：${entries.length + 2} 个（含本说明与 \`manifest.json\`；清单与 SHA-256 见后者）
+- 唯一依赖：**Node.js ≥ 18**（不需要 \`npm install\`，不需要联网）
+
+## 这是什么
+
+本包把项目的**参数层、结果层、验证证据层** JSON，连同**生成这些数字的同一份计算内核**，
+以及一个离线核对脚本打在一起。目的只有一个：让评委在**断网、服务器关闭**的情况下，
+解压后一条命令把关键数字重新算一遍，并与冻结快照逐项比对。
+
+## 30 秒上手
+
+1. 确认本机有 Node.js ≥ 18：\`node -v\`
+2. 在解压后的目录执行：
+
+\`\`\`
+node rerun.js
+\`\`\`
+
+3. 看到最后一行 \`[OK] ... 全部通过\`，说明包内 JSON 的每个核对项都能被包内内核独立复算出来。
+
+## 它不是"再打印一遍结果"
+
+\`rerun.js\` 的流程是：
+
+1. 读 \`data/param/criteria_frozen.json\`（冻结参数：截面 ${dv.section_id || '2x2'}、γm=${df.gamma_m}、μ=${df.euler_mu}、E=${(frozen.material_ref || {}).E_GPa} GPa）；
+2. 调 \`kernel/engine.js\` 的真实求解器（与线上 \`/api/solve\` 同一份代码）复算；
+3. 把结果与 \`data/result/result_level{1,2,3}.json\`、\`data/result/c3_iteration_sequence.json\` **逐项比对**；
+4. 容差 5e-4 + 1e-5 相对；任何一项超出即打印 FAIL 并返回退出码 1。
+
+核对范围：3 工况 ×（位移 + 应力 + 6 条判据比值 + C-3 通过标志）+ C-3 截面阶梯 9 档 × 2 = **${checkCount} 项**。
+
+## 包内有什么
+
+| 路径 | 内容 |
+|---|---|
+| \`README.md\` | 本说明 |
+| \`rerun.js\` | 离线重跑核对脚本 |
+| \`kernel/engine.js\` | 计算内核（直接刚度法 + 六判据 + C-3 Euler 复核） |
+| \`data/param/\` | 冻结阈值组 \`criteria_frozen.json\` |
+| \`data/result/\` | 三工况实算、阈值扫描、双维度偏差、边界区间、C-3 临界条件与迭代序列 |
+| \`data/evidence/\` | 独立基准、AI 出错档案、局限章节、证据快照、导入与 OCR 摸底 |
+| \`sample_body.json\` | \`POST /api/solve\` 的完整请求体样例 |
+| \`manifest.json\` | 每个文件的字节数与 SHA-256 |
+
+## 关键数字（与 data/result/*.json 完全一致）
+
+三工况（原设计截面 ${dv.section_id || '2x2'}，负载 4kg / 6kg 不对称 / 12kg）：
+
+| 工况 | 挂点挠度 | 最大杆件应力 | C-3 验算比 R=σ/σ_cr | 结论 |
+|---|---|---|---|---|
+${levelRows}
+
+C-3 截面阶梯（同一控制杆、同一工况 ${seq.load_case || 'L2'}，只换截面）：
+
+| 截面 | A (mm²) | I_min (mm⁴) | 长细比 λ | σ_cr (MPa) | C-3 比值 | 结论 |
+|---|---|---|---|---|---|---|
+${ladderRows}
+
+> C-3 判据：R = σ / σ_cr，σ_cr = π²E/(μL/r)²，r = √(I_min/A)；R ≤ 1 为通过。
+> 要点：原设计按"长细比 150 一刀切"判通过是**假通过**；改用 Euler 复核后，2x2/3x3 全部失稳，
+> 直到 6×6 箱形（壁厚 0.5mm）才首次通过。这是本项目最重要的设计迭代结论。
+
+## 三条复现命令
+
+1. **离线重跑核对**（本包，断网可跑）：
+\`\`\`
+node rerun.js
+\`\`\`
+2. **起本地服务逐页复核**（需项目源码，非本包）：
+\`\`\`
+node server/index.js
+:: 浏览器打开 http://127.0.0.1:8000/design.html
+\`\`\`
+3. **全量 V&V 验证套件**（需项目源码）：
+\`\`\`
+npm run verify
+\`\`\`
+
+## 局限（如实写死，不修饰）
+
+项目当前 5 条局限（与 \`data/evidence/limitation_chapter.json\` 一致）：
+
+${limitRows}
+
+## 完整性校验
+
+\`manifest.json\` 记录每个文件的 SHA-256。PowerShell 可这样核对单个文件：
+
+\`\`\`
+Get-FileHash .\\data\\result\\result_level2.json -Algorithm SHA256
+\`\`\`
+
+| 文件 | 字节 | SHA-256（前 16 位） |
+|---|---|---|
+${fileRows}
+`;
+}
+
+function buildSampleBody(frozen) {
+  const df = frozen.design_factors || {};
+  const mat = frozen.material_ref || {};
+  const dv = frozen.structure.design_variables || {};
+  return {
+    schema_version: '1.0',
+    solver: 'formula',
+    case_id: 'sample-L2',
+    load_case: 'level2_6kg_asym',
+    material: {
+      E_GPa: mat.E_GPa, tensile_MPa: mat.tensile_MPa,
+      compressive_MPa: mat.compressive_MPa, density_g_cm3: mat.density_g_cm3,
+      value_kind: 'reference',
+    },
+    structure: { preset: 'transmission_tower', design_variables: dv },
+    criteria_config: { gamma_m: df.gamma_m, euler_mu: df.euler_mu },
+  };
+}
+
+/** 生成离线包 zip（Buffer）。每次请求重建，包体约 100KB，开销可忽略。 */
+function buildOfflinePackage() {
+  const entries = [];
+  const add = (name, data) => {
+    const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data), 'utf8');
+    entries.push({ name, data: buf, bytes: buf.length, sha256: sha256(buf) });
+  };
+
+  const frozen = readJsonFile(path.join(DATA, 'param', 'criteria_frozen.json'));
+  const group = frozen.version || 'v1-frozen';
+  const levels = [1, 2, 3].map((n) => ({ n, j: readJsonFile(path.join(DATA, 'result', `result_level${n}.json`)) }));
+  const seq = readJsonFile(path.join(DATA, 'result', 'c3_iteration_sequence.json'));
+  const limitations = readJsonFile(path.join(DATA, 'evidence', 'limitation_chapter.json'));
+
+  for (const f of PARAM_FILES) add('data/param/' + f, fs.readFileSync(path.join(DATA, 'param', f)));
+  for (const f of RESULT_FILES) add('data/result/' + f, fs.readFileSync(path.join(DATA, 'result', f)));
+  for (const f of EVIDENCE_FILES) add('data/evidence/' + f, fs.readFileSync(path.join(DATA, 'evidence', f)));
+
+  add('kernel/engine.js', fs.readFileSync(path.join(ROOT, 'server', 'kernel', 'engine.js')));
+  add('rerun.js', fs.readFileSync(path.join(__dirname, 'rerun.template.js')));
+  add('sample_body.json', JSON.stringify(buildSampleBody(frozen), null, 2) + '\n');
+
+  const generatedAt = new Date().toISOString();
+  const readme = buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries });
+  add('README.md', readme);
+
+  const manifest = {
+    package: 'tower-evidence-offline',
+    frozen_group: group,
+    generated_at_utc: generatedAt,
+    node_requirement: '>=18',
+    how_to_run: 'node rerun.js',
+    entries: entries.map((e) => ({ name: e.name, bytes: e.bytes, sha256: e.sha256 })),
+  };
+
+  return buildZip(entries.concat([{ name: 'manifest.json', data: Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8') }]));
+}
+
+module.exports = { buildOfflinePackage };
