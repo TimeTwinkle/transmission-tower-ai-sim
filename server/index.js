@@ -1,0 +1,527 @@
+/* server/index.js — 输电塔计算服务（Node 端唯一计算真身 + 静态托管）。
+ *
+ * 计算内核：server/kernel/engine.js（core/*.py 的 Node 移植，直接刚度法 / 判据 / 解析 / 解读）。
+ * 所有响应量都在本进程内算出，前端只发 fetch、只呈现，没有任何浏览器端计算兜底。
+ *
+ * API
+ *  GET  /api/health              服务/内核状态 + 真实调用计数（前端态势灯的数据源）
+ *  GET  /api/schema              常量、截面库、工况、判据与假定
+ *  GET  /api/product             产品定位/术语口径
+ *  GET  /api/baseline            内置基线参数（未实测，仅预览）
+ *  GET  /api/template/tower      内置输电塔最小模板（节点/杆件/支座）
+ *  GET  /api/requirement/builtin 内置赛题原文
+ *  POST /api/requirement/read    {text,name} → 要求解读（约束/判据/关系/结论门）
+ *  POST /api/solve               单工况求解（预设塔或通用杆系）
+ *  POST /api/solve/all           多工况求解
+ *  POST /api/design/simulate     画布模型 → 空间刚架位移/内力/反力
+ *  POST /api/intake/extract      {filename,base64} → 纯文本（docx/txt/md/dxf）
+ *  POST /api/parse/cad           DXF 文本 → 节点/杆件/标注
+ *  POST /api/parse/design-book   计算书文本 → 逐项抽取 + 证据行
+ *  GET  /api/verify/results      V&V 验证套件结果汇总（门/证据等级，读 verify/results/*-latest.json）
+ *  GET  /api/combo               ULS/SLS 荷载组合（实时计算，带全链路证据标注）
+ *  GET  /api/data/status         标定数据仓状态（未收数据 → 未确认，绝不编造）
+ *  POST /api/data/ingest         {csv,meta} → 载荷-位移 CSV 入库 + 拟合分布（溯源 sha256）
+ *  其它                          public/ 静态资源
+ */
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { URL } = require('node:url');
+
+const ROOT = path.resolve(__dirname, '..');
+/* 静态目录：优先 PUBLIC_DIR；否则 public/ 存在时用 public/（云托管打包布局），
+ * 不存在时退回仓库内的 site-v2/ —— 保证本地 npm start 无需额外环境变量即可打开全部页面。 */
+const PUBLIC = path.resolve(process.env.PUBLIC_DIR
+  || (fs.existsSync(path.join(ROOT, 'public')) ? path.join(ROOT, 'public') : path.join(ROOT, 'site-v2')));
+const PORT = Number(process.env.PORT || 8000);
+const HOST = process.env.HOST || '0.0.0.0';
+const STARTED_AT = Date.now();
+
+/* ---------- 计算内核加载 ----------
+ * 内核打包产物以 window.Engine 导出（浏览器/Node 同构）；这里给一个临时 window 注入点，
+ * 加载后立刻还原，后续所有计算都发生在本进程。 */
+function loadKernel() {
+  const prev = global.window;
+  const sandbox = {};
+  global.window = sandbox;
+  try {
+    require('./kernel/engine.js');
+  } finally {
+    if (prev === undefined) delete global.window;
+    else global.window = prev;
+  }
+  const k = sandbox.Engine;
+  if (!k || typeof k.solve !== 'function' || typeof k.simulateCanvas !== 'function') {
+    throw new Error('计算内核加载失败：kernel/engine.js 未导出预期接口');
+  }
+  return k;
+}
+const kernel = loadKernel();
+const terms = require('./kernel/terms.js');
+const { parseDxf } = require('./parse/cad.js');
+const { parseDesignBook } = require('./parse/designBook.js');
+const { extractDocxText } = require('./intake/office.js');
+const { extractPdfText } = require('./intake/pdf.js');
+const { extractDocText } = require('./intake/doc.js');
+const design = require('./design/review.js');
+const { runCombinations } = require('./design/combo.js');
+const calib = require('./data/calibrate.js');
+
+/** 兼容两种入参：{structure:{nodes,bars,...}} 或 {model:{...}}（直接是模型） */
+function pickModel(b) {
+  const cand = (b && (b.structure || b.model)) || null;
+  if (cand && Array.isArray(cand.nodes) && Array.isArray(cand.bars)) return cand;
+  return null;
+}
+
+/** 内置模板（数字 id / edges / feet）→ 审阅用通用模型 */
+function templateToModel(t) {
+  const nodes = t.nodes.map(n => ({ id: 'n' + n.id, x: n.x, y: n.y, z: n.z }));
+  const bars = t.edges.map(e => ({
+    id: 'b' + e.id, n1: 'n' + e.a, n2: 'n' + e.b,
+    section: '3x3', group: e.group || 'template',
+  }));
+  const fixed = t.feet.map(id => 'n' + id);
+  const byX = t.nodes.slice().sort((a, b) => Math.abs(b.x) - Math.abs(a.x)).slice(0, 2);
+  const load_nodes = byX.map(n => ({ id: 'n' + n.id }));
+  return { nodes, bars, fixed_nodes: fixed, load_nodes };
+}
+
+/* ---------- 真实调用计数（/api/health 对外可见） ---------- */
+const stats = {
+  requests: 0, solves: 0, simulations: 0, reads: 0, reviews: 0,
+  parses: 0, extracts: 0, last_compute_ms: 0, last_compute_at: null,
+};
+function mark(kind, ms) {
+  stats[kind] = (stats[kind] || 0) + 1;
+  stats.last_compute_ms = Math.round(ms * 100) / 100;
+  stats.last_compute_at = new Date().toISOString();
+}
+function timed(kind, fn) {
+  const t0 = process.hrtime.bigint();
+  try { return fn(); }
+  finally { mark(kind, Number(process.hrtime.bigint() - t0) / 1e6); }
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon', '.pdf': 'application/pdf',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.woff2': 'font/woff2', '.map': 'application/json; charset=utf-8',
+};
+
+function send(res, code, body, type = 'application/json; charset=utf-8', headOnly) {
+  const buf = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(code, {
+    'Content-Type': type,
+    'Content-Length': Buffer.byteLength(buf),
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,HEAD,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store',
+  });
+  res.end(headOnly ? undefined : buf);
+}
+const sendJson = (res, code, obj, headOnly) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', headOnly);
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', c => {
+      size += c.length;
+      if (size > 30 * 1024 * 1024) { reject(new Error('请求体过大（>30MB）')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch { reject(new Error('请求体不是合法 JSON')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function serveStatic(res, pathname, headOnly) {
+  let rel = pathname;
+  try { rel = decodeURIComponent(pathname); } catch { /* 保留原样 */ }
+  if (rel === '/' || rel === '') rel = '/index.html';
+  const file = path.join(PUBLIC, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!file.startsWith(PUBLIC)) return sendJson(res, 403, { error: '禁止访问' }, headOnly);
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return sendJson(res, 404, { error: '未找到资源', path: pathname }, headOnly);
+    if (st.size > 30 * 1024 * 1024) return sendJson(res, 413, { error: '静态资源超过 30MB' }, headOnly);
+    fs.readFile(file, (e2, data) => {
+      if (e2) return sendJson(res, 404, { error: '未找到资源', path: pathname }, headOnly);
+      send(res, 200, data, MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', headOnly);
+    });
+  });
+}
+
+function health() {
+  return {
+    ok: true,
+    service: 'tower-node-kernel',
+    runtime: `node ${process.version}`,
+    schema_version: kernel.SCHEMA_VERSION,
+    solvers: ['formula', 'surrogate', 'midas'],
+    kernel: {
+      module: 'server/kernel/engine.js',
+      compute: 'server-side',
+      note: 'core/*.py 的 Node 移植：直接刚度法、判据、DXF/计算书解析、要求解读全部在服务端执行',
+      python_online: false,
+      python_note: '云端运行时只提供 Node；Python 内核仅作离线数值对照，不参与线上计算',
+    },
+    features: {
+      solve: true, solve_all: true, simulate: true, template: true,
+      requirement_read: true, intake_pdf: true, intake_doc: true, intake_docx: true, intake_dxf: true,
+      parse_cad: true, parse_design_book: true,
+      review: true, auto_design: true, threshold_sweep: true,
+    },
+    stats: {
+      ...stats,
+      uptime_s: Math.round((Date.now() - STARTED_AT) / 1000),
+      started_at: new Date(STARTED_AT).toISOString(),
+    },
+    midas: { status: 'not_configured', note: 'MIDAS 需端侧授权，未内置；本服务不伪造该通道' },
+  };
+}
+
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const p = u.pathname;
+  const headOnly = req.method === 'HEAD';
+  stats.requests++;
+
+  if (req.method === 'OPTIONS') return send(res, 204, '');
+
+  try {
+    if (p === '/api/health' && (req.method === 'GET' || headOnly))
+      return sendJson(res, 200, health(), headOnly);
+
+    if (p === '/api/schema' && (req.method === 'GET' || headOnly))
+      return sendJson(res, 200, kernel.schema(), headOnly);
+
+    if (p === '/api/product' && (req.method === 'GET' || headOnly))
+      return sendJson(res, 200, { ...terms.PRODUCT, terms: terms.TERMS, criteria_labels: terms.CRITERIA_LABELS }, headOnly);
+
+    if (p === '/api/baseline' && (req.method === 'GET' || headOnly)) {
+      const b = kernel.baseline();
+      b.baseline_notice = '本基线未经实物压载与材料试验，仅用于界面预览与流程走通；不作为验算依据或复现证据。';
+      return sendJson(res, 200, b, headOnly);
+    }
+
+    if (p === '/api/template/tower' && (req.method === 'GET' || headOnly)) {
+      const t = timed('solves', () => kernel.templateTower());
+      return sendJson(res, 200, { ...t, computed_on: 'server', elapsed_ms: stats.last_compute_ms }, headOnly);
+    }
+
+    if (p === '/api/requirement/builtin' && (req.method === 'GET' || headOnly)) {
+      const b = kernel.builtin();
+      return sendJson(res, 200, { ...b, source: 'server/builtin' }, headOnly);
+    }
+
+    if (p === '/api/py/engines' && (req.method === 'GET' || headOnly)) {
+      return sendJson(res, 200, {
+        engines: [
+          { id: 'FormulaEngine', kind: 'node', available: true, runs_on: 'server', note: '直接刚度法空间刚架/桁架，线上真实计算' },
+          { id: 'CanvasSpaceFrame', kind: 'node', available: true, runs_on: 'server', note: '画布节点/杆件 → 位移/内力/反力' },
+          { id: 'PythonCore', kind: 'python', available: false, runs_on: 'offline', note: '云端只提供 Node 运行时；Python 内核用于离线数值对照' },
+          { id: 'MIDAS', kind: 'commercial', available: false, runs_on: 'external', note: '需外部授权，不伪造' },
+        ],
+      }, headOnly);
+    }
+
+    if (p === '/api/requirement/read' && req.method === 'POST') {
+      const b = await readBody(req);
+      const text = typeof b.text === 'string' ? b.text.trim() : '';
+      if (!text) return sendJson(res, 400, { error: '要求文本为空' });
+      if (text.length > 200000) return sendJson(res, 400, { error: '要求文本超过 20 万字上限' });
+      const r = timed('reads', () => kernel.readRequirement(text, b.name || '未命名要求'));
+      return sendJson(res, 200, { ok: true, ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/solve' && req.method === 'POST') {
+      const params = await readBody(req);
+      const r = timed('solves', () => kernel.solve(params));
+      return sendJson(res, r.error ? 400 : 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/solve/all' && req.method === 'POST') {
+      const params = await readBody(req);
+      const r = timed('solves', () => kernel.solveAll(params));
+      return sendJson(res, 200, { ok: true, cases: r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/design/simulate' && req.method === 'POST') {
+      const params = await readBody(req);
+      const r = timed('simulations', () => kernel.simulateCanvas(params));
+      return sendJson(res, r.ok ? 200 : 400, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/intake/extract' && req.method === 'POST') {
+      const b = await readBody(req);
+      const filename = String(b.filename || 'upload');
+      const ext = filename.split('.').pop().toLowerCase();
+      if (!b.base64) return sendJson(res, 400, { error: '缺少文件内容' });
+      let buf;
+      try { buf = Buffer.from(b.base64, 'base64'); } catch { return sendJson(res, 400, { error: '文件内容编码无效' }); }
+      if (!buf.length) return sendJson(res, 400, { error: '文件为空' });
+      if (buf.length > 25 * 1024 * 1024) return sendJson(res, 400, { error: '文件超过 25MB 上限' });
+      return timed('extracts', () => {
+        try {
+          let text, format, notes = '';
+          if (ext === 'docx') {
+            const r = extractDocxText(buf, filename);
+            text = r.text; format = r.format; notes = r.notes;
+          } else if (ext === 'pdf') {
+            const r = extractPdfText(buf, filename);
+            return sendJson(res, 200, {
+              filename, format: 'pdf', text: r.text, notes: r.notes, bytes: buf.length,
+              pages: r.pages, text_layer: r.text_layer, readable_ratio: r.readable_ratio,
+              page_chars: r.page_chars, images: r.images, fonts_with_cmap: r.fonts_with_cmap,
+              note_list: r.note_list,
+              computed_on: 'server',
+            });
+          } else if (ext === 'doc') {
+            const r = extractDocText(buf, filename);
+            text = r.text; format = r.format; notes = r.notes;
+          } else if (['txt', 'md', 'dxf', 'csv', 'log'].includes(ext)) {
+            text = buf.toString('utf8'); format = ext;
+            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+          } else {
+            return sendJson(res, 400, { error: `暂不支持 .${ext}；请上传 .pdf / .doc / .docx / .txt / .md / .dxf` });
+          }
+          return sendJson(res, 200, { filename, format, text, notes, bytes: buf.length, computed_on: 'server' });
+        } catch (e) {
+          return sendJson(res, 400, { error: '文件解析失败：' + e.message });
+        }
+      });
+    }
+
+    if (p === '/api/parse/cad' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (typeof b.text !== 'string' || !b.text.trim()) return sendJson(res, 400, { error: 'DXF 文本为空' });
+      const r = timed('parses', () => parseDxf(b.text, b.filename));
+      return sendJson(res, 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/parse/design-book' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (typeof b.text !== 'string' || !b.text.trim()) return sendJson(res, 400, { error: '计算书文本为空' });
+      const r = timed('parses', () => parseDesignBook(b.text, b.filename));
+      return sendJson(res, 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    /* ---------- 构件级审阅 / 辅助设计 / 阈值扫描 ---------- */
+    if (p === '/api/design/review' && req.method === 'POST') {
+      const b = await readBody(req);
+      const model = pickModel(b);
+      if (!model) return sendJson(res, 400, { error: '缺少结构模型（structure.nodes / model.nodes）' });
+      try {
+        const ev = timed('reviews', () => design.evaluate(kernel, model, b.options || b));
+        if (!ev.ok) return sendJson(res, 422, { ok: false, error: ev.error, detail: ev.detail });
+        const suggestions = design.buildSuggestions(kernel, ev, { ...(b.options || {}), ...b });
+        return sendJson(res, 200, {
+          ok: true,
+          summary: {
+            max_u: ev.max_u, control_case: ev.control_case,
+            max_disp_mm: ev.max_disp_mm, allow_disp_mm: ev.allow_disp_mm,
+            max_stress_MPa: ev.max_stress_MPa,
+            deflection_ratio: ev.system.deflection.ratio,
+            uplift_ratio: ev.system.uplift.ratio,
+            stats: ev.stats,
+          },
+          system: ev.system,
+          bars: ev.bars,
+          suggestions,
+          bands: design.BANDS,
+          cases: ev.cases,
+          computed_on: 'server', elapsed_ms: stats.last_compute_ms,
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '审阅失败：' + e.message });
+      }
+    }
+
+    if (p === '/api/design/apply' && req.method === 'POST') {
+      const b = await readBody(req);
+      const model = pickModel(b);
+      if (!model || !b.action) return sendJson(res, 400, { error: '缺少模型或 action' });
+      try {
+        const ev0 = design.evaluate(kernel, model, b.options || b);
+        if (!ev0.ok) return sendJson(res, 422, { ok: false, error: ev0.error });
+        const ap = design.applyAction(design.normalizeModel(model), b.action);
+        if (!ap.ok) return sendJson(res, 400, { ok: false, error: ap.error });
+        const ev1 = design.evaluate(kernel, ap.model, b.options || b);
+        if (!ev1.ok) return sendJson(res, 422, { ok: false, error: '应用该动作后求解失败：' + ev1.error, model: ap.model });
+        return sendJson(res, 200, {
+          ok: true, action: b.action, model: ap.model,
+          before: { max_u: ev0.max_u, max_disp_mm: ev0.max_disp_mm, mass_g: ev0.stats.mass_g, max_stress_MPa: ev0.max_stress_MPa },
+          after: { max_u: ev1.max_u, max_disp_mm: ev1.max_disp_mm, mass_g: ev1.stats.mass_g, max_stress_MPa: ev1.max_stress_MPa },
+          bars: ev1.bars, summary: { deflection_ratio: ev1.system.deflection.ratio, uplift_ratio: ev1.system.uplift.ratio },
+          computed_on: 'server', elapsed_ms: stats.last_compute_ms,
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '应用失败：' + e.message });
+      }
+    }
+
+    if (p === '/api/design/auto' && req.method === 'POST') {
+      const b = await readBody(req);
+      let model = pickModel(b);
+      let seeded = false;
+      if (!model) {
+        const t = kernel.templateTower();
+        model = templateToModel(t);
+        seeded = true;
+      }
+      try {
+        const r = timed('reviews', () => design.autoDesign(kernel, model, b.options || b));
+        if (!r.ok) return sendJson(res, 422, { ok: false, error: r.error });
+        return sendJson(res, 200, {
+          ok: true, seeded_from_template: seeded, iterations: r.iterations,
+          log: r.log, verdict: r.verdict, metrics: r.metrics,
+          model: r.model,
+          bars: r.eval.bars,
+          summary: {
+            max_u: r.eval.max_u, max_disp_mm: r.eval.max_disp_mm, allow_disp_mm: r.eval.allow_disp_mm,
+            deflection_ratio: r.eval.system.deflection.ratio, uplift_ratio: r.eval.system.uplift.ratio,
+            stats: r.eval.stats,
+          },
+          computed_on: 'server', elapsed_ms: stats.last_compute_ms,
+        });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '辅助设计失败：' + e.message });
+      }
+    }
+
+    if (p === '/api/design/sweep' && req.method === 'POST') {
+      const b = await readBody(req);
+      const model = pickModel(b);
+      if (!model) return sendJson(res, 400, { error: '缺少结构模型' });
+      try {
+        const r = timed('reviews', () => design.thresholdSweep(kernel, model, b.options || b));
+        return sendJson(res, 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '扫描失败：' + e.message });
+      }
+    }
+
+    /* ---------- V&V 证据链 / 荷载组合 / 标定数据仓（深度版） ---------- */
+    if (p === '/api/verify/results' && (req.method === 'GET' || headOnly)) {
+      const dir = path.join(__dirname, 'verify', 'results');
+      const names = ['benchmarks', 'third-party', 'tower-crosscheck', 'lba', 'gnia', 'uncertainty', 'combo', 'calib'];
+      const suites = {};
+      for (const f of names) {
+        try {
+          const j = JSON.parse(fs.readFileSync(path.join(dir, `${f}-latest.json`), 'utf-8'));
+          suites[f] = {
+            generated_at: j.generated_at || j.generated_at_utc || null,
+            all_pass: typeof j.all_pass === 'boolean' ? j.all_pass : (j.summary ? j.summary.all_pass : null),
+            gates: (j.gates || (j.cases || []).map(c => ({ id: c.id, name: c.name, pass: c.pass })))
+              .map(g => ({ id: g.id, name: g.name, pass: g.pass, tol: g.tol, actual: g.actual, evidence_level: g.evidence_level || null })),
+            summary: j.summary || j.stats || j.policy || j.method || null,
+          };
+        } catch {
+          suites[f] = { error: '结果文件缺失（套件未运行）' };
+        }
+      }
+      return sendJson(res, 200, {
+        generated_from: 'server/verify/results/*-latest.json',
+        policy: '每项结论带证据等级；未运行/未通过不得当作已验证；区间/分带呈现，禁止二值判定；合成数据绝不充当试验数据',
+        evidence_legend: {
+          CLOSED_FORM: '解析封闭解（材料力学/梁理论/平衡/统计恒等式）',
+          EQUILIBRIUM: '整体平衡弱检验',
+          SECOND_SOLVER_INDEP_CODE: '同语言独立代码路径第二求解器',
+          THIRD_PARTY_SOLVER: '第三方独立求解器（PyNiteFEA）',
+          TANGENT_FINITE_DIFF: '切线矩阵 vs 数值 Jacobian 复核',
+          PHYSICAL_TEST: '实物试验数据（仅数据仓实收记录，合成数据除外）',
+          STANDARD: '规范条款引用（分项系数/组合式）',
+          UNCALIBRATED: '未标定建模假定（不得作设计依据）',
+          APPROX: '建模近似（已量化误差量级）',
+        },
+        suites,
+      }, headOnly);
+    }
+
+    /* 冻结证据链：按 data/ 分层读回实跑产物（前端不计算，与 JSON 完全一致）
+     * 分层：param/（参数）· result/（实算结果）· evidence/（验证证据）· raw/（原始 CSV）· calibrated/（标定产物） */
+    if (p === '/api/evidence/frozen' && (req.method === 'GET' || headOnly)) {
+      const dirs = { param: path.join(__dirname, 'data', 'param'), result: path.join(__dirname, 'data', 'result'), evidence: path.join(__dirname, 'data', 'evidence') };
+      const groups = {
+        param: { criteria_frozen: 'criteria_frozen.json' },
+        result: {
+          result_level1: 'result_level1.json', result_level2: 'result_level2.json', result_level3: 'result_level3.json',
+          threshold_scan: 'threshold_scan.json', truss_frame_deviation: 'truss_frame_deviation.json',
+          boundary_intervals: 'boundary_intervals.json',
+        },
+        evidence: {
+          independent_benchmarks: 'independent_benchmarks.json', ai_error_timeline: 'ai_error_timeline.json',
+          limitation_chapter: 'limitation_chapter.json', evidence_snapshot: 'evidence_snapshot.json',
+        },
+      };
+      const out = { frozen_group: null, layers: {}, layer_meta: {} };
+      for (const [layer, map] of Object.entries(groups)) {
+        const layerOut = {};
+        for (const [k, f] of Object.entries(map)) {
+          try { layerOut[k] = JSON.parse(fs.readFileSync(path.join(dirs[layer], f), 'utf-8')); }
+          catch { layerOut[k] = { error: '缺失：' + f }; }
+        }
+        out.layers[layer] = layerOut;
+      }
+      out.frozen_group = out.layers.param.criteria_frozen?.version || null;
+      out.layer_meta = {
+        param: { path: 'server/data/param', producer: '冻结脚本 /api/evidence/frozen GET', consumer: 'design.html / api/solve' },
+        result: { path: 'server/data/result', producer: '三工况 solve / 阈值扫描 / 边界区间', consumer: 'design.html 核心发现区' },
+        evidence: { path: 'server/data/evidence', producer: 'V&V / 独立基准 / AI 出错档案', consumer: 'vv-report / submission bundle' },
+      };
+      return sendJson(res, 200, out, headOnly);
+    }
+
+    if (p === '/api/combo' && (req.method === 'GET' || headOnly)) {
+      try {
+        const r = timed('combos', () => runCombinations(kernel, {}));
+        return sendJson(res, 200, { ok: true, computed_on: 'server', ...r }, headOnly);
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '组合计算失败：' + e.message });
+      }
+    }
+
+    if (p === '/api/data/status' && (req.method === 'GET' || headOnly)) {
+      return sendJson(res, 200, { ok: true, ...calib.status() }, headOnly);
+    }
+
+    if (p === '/api/data/ingest' && req.method === 'POST') {
+      const b = await readBody(req);
+      if (typeof b.csv !== 'string' || !b.csv.trim())
+        return sendJson(res, 400, { ok: false, error: '缺少 csv 文本（需含表头 specimen_id,load_N,disp_mm）' });
+      try {
+        const r = timed('extracts', () => calib.ingest(b.csv, b.meta || {}));
+        return sendJson(res, 200, { ok: true, ...r, status: calib.status() });
+      } catch (e) {
+        return sendJson(res, 400, { ok: false, error: '入库失败：' + e.message });
+      }
+    }
+
+    if (p.startsWith('/api/')) return sendJson(res, 404, { error: '未知 API', path: p });
+
+    return serveStatic(res, p, headOnly);
+  } catch (e) {
+    return sendJson(res, 400, { error: e.message });
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log(`[tower] Node 计算服务启动 http://${HOST}:${PORT}`);
+    console.log(`[tower] 静态目录 ${PUBLIC}`);
+    console.log('[tower] API: /api/health /api/schema /api/solve /api/design/simulate /api/parse/* /api/requirement/*');
+  });
+}
+
+module.exports = { server };

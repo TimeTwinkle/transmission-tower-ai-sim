@@ -1,0 +1,90 @@
+{
+  "frozen_at_utc": "2026-11-26T16:36:20.791Z",
+  "version": "v1-frozen",
+  "note": "提交版冻结阈值组 —— 所有结论文本中的阈值数值均以本文件为准，不得以覆盖参数或自定义阈值替代",
+  "structure": {
+    "preset": "transmission_tower",
+    "design_variables": {
+      "taper_ratio": 0.15,
+      "arm_overhang_mm": 250,
+      "arm_height_mm": 85,
+      "section_id": "2x2",
+      "screw_count": 6
+    },
+    "envelope": {
+      "tower_height_mm": 600,
+      "base_width_mm": 200,
+      "top_width_mm": 50,
+      "arm_overhang_total_mm": 500,
+      "grip_load_limit_kg": 2
+    }
+  },
+  "material_ref": {
+    "E_GPa": 6,
+    "tensile_MPa": 60,
+    "compressive_MPa": 30,
+    "density_g_cm3": 0.8,
+    "source_kind": "MATERIAL_REFERENCE",
+    "source": "word_19 同类输电塔赛题竹材参考值；value_kind=reference 未标定，不得直接当设计值"
+  },
+  "design_factors": {
+    "gamma_m": 1.5,
+    "euler_mu": 1,
+    "fs_overturn_req": 1.5,
+    "deflection_ratio_den": 250
+  },
+  "criteria_frozen": [
+    {
+      "id": "C-1",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold_formula": "R = max(-FZ_foot) / (n_screws_per_foot * N_pullout)",
+      "N_pullout_per_screw_N": 100,
+      "screws_per_foot": 2,
+      "note": "单颗抗拔 100N 来自建模假定（待抽样标定）"
+    },
+    {
+      "id": "C-2",
+      "source_kind": "MATERIAL_REFERENCE",
+      "threshold_formula": "R = max(|sigma_i|) / sigma_design ; sigma_design = sigma_ref / gamma_m",
+      "tensile_ref": 60,
+      "compressive_ref": 30,
+      "gamma_m": 1.5,
+      "tensile_design": 40,
+      "compressive_design": 20,
+      "note": "设计值由参考值除以分项系数 1.5 折减；参考值本身为同类赛题给定，非本批试样实测"
+    },
+    {
+      "id": "C-3",
+      "source_kind": "SPEC_MANDATORY",
+      "threshold_formula": "R = max_i(|N_i| / A_i) / (pi^2 E / (mu*L_i/r_i)^2)",
+      "E_GPa": 6,
+      "mu": 1,
+      "control_mode": "压杆弹性失稳（Euler）",
+      "note": "不再使用简化长细比限值 150，逐杆计算 Euler 临界应力"
+    },
+    {
+      "id": "C-4",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold_formula": "R = FS_req / FS_actual ; FS_actual = down_N / uplift_N",
+      "FS_req": 1.5,
+      "note": "FS_req=1.5 为自设（参照铁路/电塔常规值，待标定）"
+    },
+    {
+      "id": "C-5",
+      "source_kind": "SPEC_MANDATORY",
+      "threshold_formula": "R = delta_hang / (H / 250)",
+      "H_mm": 600,
+      "delta_allow_mm": 2.4,
+      "note": "H 定义为塔总高 600mm（赛题原文）；delta_allow=2.4mm = 600/250"
+    },
+    {
+      "id": "C-6",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold_formula": "R = max_joint(V_joint) / (tau_allow * A_glue)",
+      "tau_allow_MPa": 2,
+      "glue_area_mm2": 400,
+      "glue_cap_N": 800,
+      "note": "胶接抗剪与面积均待节点级试验标定"
+    }
+  ]
+}

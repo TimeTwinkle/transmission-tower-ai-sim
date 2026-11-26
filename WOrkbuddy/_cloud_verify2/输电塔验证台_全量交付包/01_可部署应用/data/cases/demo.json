@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.3",
+  "case_id": "demo_3x3_4screw",
+  "design_variables": {
+    "taper_ratio": 0.125,
+    "arm_overhang_mm": 200,
+    "arm_height_mm": 85,
+    "section_id": "3x3",
+    "screw_count": 4
+  },
+  "fixed_envelope": {
+    "tower_height_mm": 600,
+    "base_mm": [200, 200],
+    "top_mm": [50, 50],
+    "arm_total_mm": 500,
+    "arm_bottom_mm": 400,
+    "arm_high_mm": 85,
+    "base_plate_mm": [300, 300]
+  },
+  "material": {
+    "density_g_cm3": 0.8,
+    "tensile_MPa": 60,
+    "compressive_MPa": 30,
+    "E_GPa": 6,
+    "value_kind": "reference"
+  },
+  "load_case": "level2_6kg_asym",
+  "hold_seconds": 10,
+  "solver": "simplified",
+  "generated_by": "human",
+  "verified_by": "王子豪/柯希鑫"
+}

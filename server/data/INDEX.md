@@ -1,0 +1,64 @@
+# server/data/ 数据层说明
+
+本目录存放运行时产物，按 **参数 → 结果 → 证据** 三层分层；原始 CSV 和标定产物另外两层。
+所有 JSON 由服务端实算生成，前端只呈现，不自行计算。
+读取入口：`GET /api/evidence/frozen`（按层返回）。
+
+## 分层一览
+
+| 层 | 路径 | 内容 | 产出者 | 消费者 |
+|---|---|---|---|---|
+| **param** | `server/data/param/` | 冻结阈值组、材料参考值、试验标定值（当前空） | 冻结脚本手动生成 | `/api/solve` 内核、`design.html` 冻结组标识 |
+| **result** | `server/data/result/` | 三工况实算、阈值扫描、双维度偏差、边界区间 | `/api/solve`、`/api/design/sweep`、边界区间脚本 | `design.html` 核心发现区、V&V 报告 |
+| **evidence** | `server/data/evidence/` | 独立基准、AI 出错档案、局限章节、证据快照 | V&V 套件、AI 审计脚本 | V&V 报告、提交材料 |
+| **raw** | `server/data/raw/` | 原始 CSV（材料级/节点级/构件级试验数据） | 用户上传（`/api/data/ingest`） | `calibrate.js` 标定 |
+| **calibrated** | `server/data/calibrated/` | 标定后的参数值 | `calibrate.js` | 下一次冻结阈值组 |
+
+## 文件索引
+
+### param/ — 参数层
+
+| 文件 | 说明 |
+|---|---|
+| `criteria_frozen.json` | 提交版冻结阈值组：六条判据阈值公式、来源等级（SPEC_MANDATORY / MATERIAL_REFERENCE / MODELLING_ASSUMPTION / EXPERIMENT_CALIBRATED）、分项系数 gamma_m=1.5、Euler 计算长度系数 mu=1.0。**所有页面结论文本中的阈值数值均以此文件为准，不得以覆盖参数或自定义阈值替代。** |
+
+### result/ — 实算结果层
+
+| 文件 | 说明 |
+|---|---|
+| `result_level{1,2,3}.json` | 三工况实算结果：responses（位移、应力、反力、上拔）、六判据逐条（带 inputs_trace 可倒推）、failure_sequence、meta。工况：L1=4kg 对称，L2=6kg 不对称 4+2（控制工况），L3=12kg 对称。 |
+| `threshold_scan.json` | 阈值扫描（slenderness 100-220），用于展示"某条判据阈值一变，哪个结论最先翻"。 |
+| `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
+| `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；截面库 2x2→bark_double 时 C-3 从 35.6 变 3553（所有截面 2x2/3x3/6x1/bark_single/bark_double 全不通过 C-3）。 |
+
+### evidence/ — 验证证据层
+
+| 文件 | 说明 |
+|---|---|
+| `independent_benchmarks.json` | 独立基准：解析解基准（12/12 通过）、PyNiteFEA 第三求解器交叉验证（6/6 通过）、3 条手算验证点；**诚实标注物理试验层为明确缺口，不得补合成数据**。 |
+| `ai_error_timeline.json` | 5 条真实 AI 出错档案：自报自相矛盾的模态分析、错误套用地震荷载、缺失判据、未区分桁架/刚架机制、把长细比限值当稳定原理。每条标注 caught_by 捕获者。 |
+| `limitation_chapter.json` | 5 条如实写死的局限：物理试验层未执行、数据仓为空、Euler μ 铰接假定、桁架简化、MIDAS 适配器未配置。**不补估算值，不删列，不硬凑。** |
+| `evidence_snapshot.json` | 打包所有交付物 + 复现命令：`node server/index.js`、`curl -X POST /api/solve`、`node server/verify/run-all.js`。提交时随作品一起打包，评委离线可验证。 |
+
+### raw/ & calibrated/ — 原始与标定层
+
+- `raw/` 当前空。`/api/data/ingest` 接收 CSV（`specimen_id,load_N,disp_mm`）并哈希入库。
+- `calibrated/` 当前空。`calibrate.js` 拟合后生成标定参数。
+
+## 诚实边界
+
+1. **物理试验数据仓为零**：`raw/` 与 `calibrated/` 当前均为空，所有 source_kind=MODELLING_ASSUMPTION / MATERIAL_REFERENCE 的条目均为未标定值。
+2. **C-3 Euler 验算比恒大于 1**：所有 5 种截面在三工况下全部不通过 Euler 稳定复核——**原设计按长细比 150 一刀切是假通过**，这是评审压力测试的核心发现。
+3. **双维度偏差 C2 反力 21.9% > 10%**：桁架解在水平不对称加转载荷下不能无条件替代刚架解，越界机制为节点半刚接引起的附加弯矩。
+4. **所有 JSON 可离线复现**：冻结阈值组 + 三工况结果 + 独立基准 + AI 出错档案都是实算快照，不是估算值。
+
+## 常见问题
+
+**Q: 改了 section_id 要不要重跑冻结阈值？**
+A: 不用。冻结阈值是阈值公式（Euler 原理、γ_m=1.5、mu=1.0），不是某一套截面的结果。换截面后 C-3 的 inputs_trace（I_min、A、lambda）会变，但阈值公式不变。
+
+**Q: result_level1/2/3 能删吗？**
+A: 可以删，但删了之后 `/api/evidence/frozen` 对应字段会变成 `{error:'缺失'}`，前端会显示加载失败。重新跑一遍 `/api/solve` 写入即可。
+
+**Q: calibrated/ 什么时候会有东西？**
+A: 等用户上传真实材料级/节点级试验 CSV 后，跑 `calibrate.js` 拟合 E、sigma_design、mu 等参数，再更新 `param/criteria_frozen.json`。

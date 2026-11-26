@@ -1,0 +1,328 @@
+{
+  "suite": "uncertainty_quantification",
+  "generated_at": "2026-11-26T15:41:56.696Z",
+  "node": "v24.18.1",
+  "policy": "区间/分带呈现（分位带、Wilson 置信带、FORM 点估计+MC 交叉），禁止二值判定；一切分布均未标定",
+  "method": {
+    "rng": "xorshift32 + Box-Muller（确定性种子，可复现）",
+    "distributions": "截断正态 |z|≤4（防 Morris 网格端点产生负荷载/负强度；对分布影响 <1e-4）",
+    "mc_beta": "失效计数 + Wilson 95% CI 反演至 β 空间（k=0/N 时单侧带）",
+    "form": "HL-RF 一次二阶矩（有限差分梯度）",
+    "morris": "基本效应法（r 轨迹 p 水平，分位变换处理任意分布）"
+  },
+  "gates": [
+    {
+      "id": "G_U0_beta_estimators",
+      "name": "U0 β 估计器 vs 解析值（MC+Wilson 区间、FORM）",
+      "tol": 0.15,
+      "actual": 0.0009072722013772072,
+      "pass": true,
+      "rationale": "线性正态极限状态有精确 β；MC 点估计与 FORM 必须复现，且解析值落入置信带",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G_U1_linear_propagation",
+      "name": "U1 MC 线性传播 vs δ 法解析式（均值≤3%，相对标准差≤0.015）",
+      "tol": 0.03,
+      "actual": 0.011678687421289947,
+      "pass": true,
+      "rationale": "δ=FL/(EA) 一阶传播有解析均值/变异性；1/E 非线性仅带来 ~CoV_E² 的二阶偏差",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G_U2a_mean_consistency",
+      "name": "U2 MC 均值 vs 均值点确定性解（≤5%）",
+      "tol": 0.05,
+      "actual": 0.0031145118477287803,
+      "pass": true,
+      "rationale": "对称输入下 max 应力的 MC 均值应回到确定性解（max 算子凸性偏差受杆间强相关抑制）",
+      "evidence_level": "UNCALIBRATED"
+    },
+    {
+      "id": "G_U2b_morris_rank",
+      "name": "U2 Morris μ* 前三因子 = 物理灵敏度（|∂R/∂x|·σ）前三因子",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "max_disp 对荷载尺度/弹模近线性，两种灵敏度度量的排序必须一致（筛选算法自洽）",
+      "evidence_level": "UNCALIBRATED"
+    },
+    {
+      "id": "G_U2c_form_vs_mc",
+      "name": "U2 FORM β（演示限值）落入 MC β 置信带",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "两套独立 β 估计器（一次二阶矩 vs 直接抽样）在同一极限状态上必须自洽",
+      "evidence_level": "UNCALIBRATED"
+    },
+    {
+      "id": "G_U2d_bands_ordered",
+      "name": "U2 全部分位带/置信带有序且包络点估计（结构性自检）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "输出必须为区间/分带且内部自洽（分位数单调、点估计在带内）",
+      "evidence_level": "UNCALIBRATED"
+    }
+  ],
+  "cases": [
+    {
+      "id": "U0",
+      "name": "β 估计器验证（g=R−S，R~N(100,15)，S~N(60,20)）",
+      "beta_exact": 1.6,
+      "p_f_exact": 0.05479929130458877,
+      "mc": {
+        "n": 20000,
+        "failures": 1098,
+        "beta_hat": 1.5990927277986229,
+        "beta_lo": 1.5705534078403987,
+        "beta_hi": 1.627384403314721,
+        "one_sided": false,
+        "p_f": 0.0549,
+        "p_f_ci": [
+          0.05182774076738512,
+          0.05814320973245558
+        ]
+      },
+      "form": {
+        "beta": 1.6,
+        "iterations": 2,
+        "ok": true
+      },
+      "seed": 20240517
+    },
+    {
+      "id": "U1",
+      "name": "单杆 δ=FL/(EA) 蒙特卡洛传播（过产品内核）",
+      "input": {
+        "L_mm": 300,
+        "A_mm2": 9,
+        "cov_load": 0.15,
+        "cov_E": 0.1,
+        "n": 1000,
+        "seed": 777
+      },
+      "mc": {
+        "mean_mm": 0.05511765999999996,
+        "std_mm": 0.010550825799407809,
+        "rel_std": 0.19142368887590325
+      },
+      "delta_method": {
+        "mean_mm": 0.054481388888888885,
+        "rel_std": 0.18027756377319945
+      },
+      "mean_rel_err": 0.011678687421289947,
+      "rel_std_abs_err": 0.011146125102703797
+    },
+    {
+      "id": "U2",
+      "name": "预设塔 level2 荷载 UQ（全部输入分布为未标定工程假定）",
+      "input_hash": "e45de221a0c797c8",
+      "n_samples": 2000,
+      "seed": 424242,
+      "deterministic_at_mean": {
+        "max_disp_mm": 0.62535,
+        "max_stress_MPa": 3.0892,
+        "utilization": 0.10297333333333333,
+        "lambda_screen": 0.2028117045885735
+      },
+      "response_bands": {
+        "max_disp_mm": {
+          "p5": 0.34735099999999997,
+          "p25": 0.5093175000000001,
+          "p50": 0.6228,
+          "p75": 0.7416375,
+          "p95": 0.9426365,
+          "mean": 0.6301169250000003,
+          "std": 0.1767983918571546
+        },
+        "max_stress_MPa": {
+          "p5": 2.26754,
+          "p25": 2.75725,
+          "p50": 3.0843499999999997,
+          "p75": 3.398475,
+          "p95": 3.8964749999999997,
+          "mean": 3.079578649999996,
+          "std": 0.48427088739192786
+        },
+        "utilization": {
+          "p5": 0.07118394345548265,
+          "p25": 0.08831229188116799,
+          "p50": 0.10305842883801028,
+          "p75": 0.11864601988147322,
+          "p95": 0.1495633815182794,
+          "mean": 0.10509048085915719,
+          "std": 0.023782753683904624
+        },
+        "lambda_screen": {
+          "p5": 0.15205698350071614,
+          "p25": 0.18067227585878204,
+          "p50": 0.20338227561615968,
+          "p75": 0.22992607356649328,
+          "p95": 0.2801674612750512,
+          "mean": 0.20839084340148684,
+          "std": 0.04034779382782201
+        }
+      },
+      "morris": {
+        "response": "max_disp_mm",
+        "r": 10,
+        "p": 4,
+        "seed": 90210,
+        "effects": [
+          {
+            "factor_index": 0,
+            "mu_star": 0.7578569999999999,
+            "mu": -0.05506499999999993,
+            "sigma": 1.0616634690192557,
+            "n_effects": 10,
+            "factor": "E_GPa"
+          },
+          {
+            "factor_index": 1,
+            "mu_star": 0.8862930000000002,
+            "mu": 0.084429,
+            "sigma": 1.0472129395734184,
+            "n_effects": 10,
+            "factor": "load_scale_left"
+          },
+          {
+            "factor_index": 2,
+            "mu_star": 0.3810869999999999,
+            "mu": -0.0007710000000000217,
+            "sigma": 0.46367849358149005,
+            "n_effects": 10,
+            "factor": "load_scale_right"
+          },
+          {
+            "factor_index": 3,
+            "mu_star": 0,
+            "mu": 0,
+            "sigma": 0,
+            "n_effects": 10,
+            "factor": "f_tensile_MPa"
+          },
+          {
+            "factor_index": 4,
+            "mu_star": 0,
+            "mu": 0,
+            "sigma": 0,
+            "n_effects": 10,
+            "factor": "f_compressive_MPa"
+          }
+        ],
+        "fd_reference": [
+          {
+            "factor": "E_GPa",
+            "fd_effect": 0.06249999999999867
+          },
+          {
+            "factor": "load_scale_left",
+            "fd_effect": 0.15000000000000013
+          },
+          {
+            "factor": "load_scale_right",
+            "fd_effect": 0.056000000000000494
+          },
+          {
+            "factor": "f_tensile_MPa",
+            "fd_effect": 0
+          },
+          {
+            "factor": "f_compressive_MPa",
+            "fd_effect": 0
+          }
+        ],
+        "top3_morris": [
+          "E_GPa",
+          "load_scale_left",
+          "load_scale_right"
+        ],
+        "top3_fd": [
+          "E_GPa",
+          "load_scale_left",
+          "load_scale_right"
+        ],
+        "rank_match": true
+      },
+      "limit_states": [
+        {
+          "name": "强度 g = 1 − utilization",
+          "mc": {
+            "beta_hat": 3.480756400433508,
+            "beta_lo": 2.8914984685777787,
+            "beta_hi": null,
+            "one_sided": true,
+            "p_f": 0,
+            "p_f_ci": [
+              0,
+              0.0019170473114378062
+            ]
+          },
+          "evidence_level": "UNCALIBRATED"
+        },
+        {
+          "name": "使用 g = 3.0mm(H/200 未标定) − max_disp",
+          "mc": {
+            "beta_hat": 3.480756400433508,
+            "beta_lo": 2.8914984685777787,
+            "beta_hi": null,
+            "one_sided": true,
+            "p_f": 0,
+            "p_f_ci": [
+              0,
+              0.0019170473114378062
+            ]
+          },
+          "evidence_level": "UNCALIBRATED"
+        },
+        {
+          "name": "稳定筛查 g = λ_Euler逐杆 − 1（μ=1，3x3 截面）",
+          "mc": {
+            "beta_hat": -3.480756400433539,
+            "beta_lo": null,
+            "beta_hi": -2.8914984685777743,
+            "one_sided": true,
+            "p_f": 1,
+            "p_f_ci": [
+              0.9980829526885622,
+              1
+            ]
+          },
+          "evidence_level": "UNCALIBRATED"
+        },
+        {
+          "name": "演示限值 g = 0.75mm − max_disp（仅用于估计器交叉验证，非设计限值）",
+          "mc": {
+            "beta_hat": 0.7322762042080285,
+            "beta_lo": 0.6713381441141082,
+            "beta_hi": 0.7925330393469208,
+            "one_sided": false,
+            "p_f": 0.232,
+            "p_f_ci": [
+              0.21402496720347067,
+              0.25100257015545996
+            ]
+          },
+          "form": {
+            "ok": true,
+            "beta": 0.7040126828882382,
+            "p_f_form": 0.24071236851520217,
+            "iterations": 4,
+            "alpha": [
+              0.421843,
+              -0.849165,
+              0.317752,
+              0,
+              0
+            ]
+          },
+          "evidence_level": "UNCALIBRATED"
+        }
+      ],
+      "notice": "所有分布参数（CoV 10%~15%）均为工程假定；β 为假定分布下的模型可靠度指标，不代表实物可靠度。实物数据入口见 /api/intake（任务 7）。"
+    }
+  ],
+  "all_pass": true
+}

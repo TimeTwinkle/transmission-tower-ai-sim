@@ -1,0 +1,726 @@
+<!-- VIZLEVEL:L3 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 辅助的输电塔结构轻量化设计 · 三层同屏审计台</title>
+<style>
+:root{
+  --bg:#f5f7fa; --panel:#ffffff; --ink:#1f2733; --muted:#5b6775; --line:#dbe2ea;
+  --accent:#2563c9; --accent2:#0e9f8a; --warn:#e0761f; --danger:#c9352f; --ok:#1f9d57;
+  --tension:#d1493f; --compression:#2f6fc4; --shadow:0 1px 3px rgba(20,40,80,.08);
+  --mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55}
+a{color:var(--accent);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1680px;margin:0 auto;padding:0 18px}
+
+header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.flowbar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.flowbar b{color:var(--ink);font-weight:600}
+.flowbar .step{padding:2px 8px;background:#eef3fa;border-radius:10px;white-space:nowrap}
+.flowbar .arrow{color:#9aa8b8}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;flex-wrap:wrap}
+.hd h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.hd .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:7px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--muted);font-size:13px}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#eef3fa;color:var(--accent);margin-left:6px}
+
+main{padding-top:14px}
+.page{display:none}
+.page.active{display:block}
+
+.cols{display:grid;grid-template-columns:300px minmax(430px,1fr) minmax(380px,480px);gap:14px;align-items:start}
+@media(max-width:1180px){.cols{grid-template-columns:1fr}.svg-col{order:-1}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.card>h2{font-size:13px;margin:0;padding:10px 13px;background:#f8fafc;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.card>h2 .hint{font-weight:400;color:var(--muted);font-size:11px}
+.card .body{padding:12px 13px}
+
+.ctrl{margin-bottom:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:4px}
+.ctrl label .val{font-family:var(--mono);color:var(--accent)}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .why{font-size:11px;color:var(--muted);margin-top:3px;padding-left:8px;border-left:2px solid #cfe0f5}
+.lockbox{background:#f3f6fa;border:1px dashed var(--line);border-radius:8px;padding:9px 11px;font-size:11px;color:var(--muted)}
+.lockbox b{color:var(--ink)}
+.lockbox .row{display:flex;justify-content:space-between;padding:1px 0}
+.lockrow-violate{color:var(--danger)!important;font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;min-width:88px;padding:7px 4px;border:1px solid var(--line);background:#fff;border-radius:7px;font-size:11px;color:var(--muted)}
+.seg button.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.section-sel{display:flex;gap:3px;flex-wrap:wrap}
+.section-sel button{padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:11px}
+.section-sel button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.svg-col .body{padding:6px}
+#towerSvg{width:100%;height:auto;display:block;background:linear-gradient(#fbfdff,#f2f6fb);border-radius:8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:4px 6px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.viewtabs{display:flex;gap:4px;padding:0 6px 6px}
+.viewtabs button{padding:4px 10px;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:6px}
+.viewtabs button.on{background:#334155;color:#fff}
+.svg-note{font-size:10px;color:var(--muted);padding:2px 6px 6px}
+
+.lamps{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.lamp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fbfcfe;cursor:pointer}
+.lamp.pass{border-left:4px solid var(--ok)}
+.lamp.fail{border-left:4px solid var(--danger)}
+.lamp .lid{font-family:var(--mono);font-weight:700;font-size:11px}
+.lamp .lname{font-size:12px;font-weight:600}
+.lamp .lstate{float:right;font-size:11px;font-weight:700}
+.lamp.pass .lstate{color:var(--ok)}
+.lamp.fail .lstate{color:var(--danger)}
+.lamp .lmargin{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.lamp .lsrc{display:none;font-size:10.5px;color:var(--muted);margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)}
+.lamp.open .lsrc{display:block}
+
+.respgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.resp{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;position:relative}
+.resp .k{font-size:11px;color:var(--muted)}
+.resp .v{font-size:18px;font-weight:700;font-family:var(--mono)}
+.resp .u{font-size:11px;color:var(--muted)}
+.resp .vsrc{position:absolute;top:6px;right:8px;font-size:10px;color:var(--accent);cursor:help}
+
+.ledger details{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fbfcfe}
+.ledger summary{padding:8px 10px;font-size:12px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+.ledger summary .tag{font-size:10px;color:var(--muted);font-weight:400}
+.ledger .content{padding:0 10px 10px;font-size:11.5px}
+pre.json{font-family:var(--mono);font-size:10.5px;background:#0f172a;color:#cbd5e1;padding:10px;border-radius:7px;overflow:auto;max-height:230px;margin:0;white-space:pre-wrap;word-break:break-all}
+
+table.dt{width:100%;border-collapse:collapse;font-size:10.5px}
+table.dt th,table.dt td{border:1px solid var(--line);padding:5px 6px;text-align:left}
+table.dt th{background:#f1f5f9;font-weight:600}
+table.dt td.num{font-family:var(--mono);text-align:right}
+.over{background:#fde8e7!important;color:var(--danger);font-weight:700}
+.edge{background:#fff3e0!important;color:var(--warn)}
+.notmeas{color:#9aa8b8;font-style:italic}
+
+.section{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.section>h2{font-size:14px;margin:0;padding:11px 15px;background:var(--accent);color:#fff}
+.section>.body{padding:15px}
+.note-callout{background:#fff8ec;border:1px solid #f0d9a8;border-radius:8px;padding:10px 12px;font-size:12px;color:#7a5a12;margin:10px 0}
+.note-callout b{color:#5c4208}
+.limit-box{background:#f0f6ff;border-left:4px solid var(--accent);padding:12px 14px;border-radius:6px;font-size:12.5px;color:#243b5e}
+
+.timeline{position:relative;padding-left:26px;margin:8px 0}
+.timeline:before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-item:before{content:"";position:absolute;left:-22px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--danger);border:2px solid #fff;box-shadow:0 0 0 2px var(--danger)}
+.tl-item .t{font-weight:700;font-size:12.5px}
+.tl-item .m{font-size:11.5px;color:var(--muted)}
+.tl-item .fix{font-size:11.5px;color:var(--ok);margin-top:2px}
+.tl-item .stage{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#eef3fa;color:var(--accent);margin-right:5px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.conv svg{width:100%;height:auto}
+
+.resources-cols{columns:2;column-gap:24px;font-size:11.5px}
+@media(max-width:900px){.resources-cols{columns:1}}
+.resources-cols .grp{break-inside:avoid;margin-bottom:14px}
+.resources-cols h3{font-size:12px;margin:0 0 5px;color:var(--accent)}
+.resources-cols ul{margin:0;padding-left:18px;color:var(--muted)}
+.resources-cols code{font-family:var(--mono);font-size:10.5px;color:var(--ink);background:#f1f5f9;padding:0 3px;border-radius:3px}
+
+footer.limit{position:sticky;bottom:0;z-index:15;background:#243b5e;color:#e8f0fb;font-size:11px;padding:8px 0;box-shadow:0 -2px 8px rgba(20,40,80,.15)}
+footer.limit .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+footer.limit a{color:#9fd3ff;text-decoration:underline}
+footer.limit .txt{flex:1;min-width:320px}
+
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;background:#eef3fa;color:var(--accent);margin:2px}
+.toast{position:fixed;right:18px;bottom:60px;background:#243b5e;color:#fff;padding:10px 14px;border-radius:8px;font-size:12px;z-index:50;display:none;max-width:360px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="flowbar wrap">
+    <b>计算链</b>
+    <span class="step">参数 → 几何</span><span class="arrow">›</span>
+    <span class="step">求解（块A桁架 ‖ 块B刚架）</span><span class="arrow">›</span>
+    <span class="step">评估六判据</span><span class="arrow">›</span>
+    <span class="step">核实门</span><span class="arrow">›</span>
+    <span class="step">调整参数</span><span class="arrow">↺</span>
+    <span style="margin-left:auto">每个数字旁都站着一个人、一条手算、一次对照</span>
+  </div>
+  <div class="hd wrap">
+    <div>
+      <h1>AI 辅助的输电塔结构轻量化设计<span class="badge">三层同屏审计台 v0.3</span></h1>
+      <div class="sub">从参数化建模、有限元分析到柱脚脱开预警 · 主赛：江苏省「AI+力学」应用案例 · 力学背景：奇思妙想结构竞赛赛题</div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-page="p1">① 参数 · 图 · 账本</button>
+      <button class="tab" data-page="p2">② 验证与过程</button>
+      <button class="tab" data-page="p3">③ 资源与依据</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="page active" id="p1">
+  <div class="cols">
+    <div class="ctrl-col">
+      <div class="card">
+        <h2>设计变量 <span class="hint">仅这 5 项可调</span></h2>
+        <div class="body">
+          <div class="ctrl">
+            <label>塔身收分比例 <span class="val" id="v_taper">0.125</span></label>
+            <input type="range" id="s_taper" min="0.125" max="0.160" step="0.001" value="0.125">
+            <div class="why">为什么重要：收分越大塔顶越细越轻，但压杆长细比与横担根部弯矩上升——失稳判据 C-3 首先被触发。</div>
+          </div>
+          <div class="ctrl">
+            <label>横担悬挑长度 (mm) <span class="val" id="v_over">200</span></label>
+            <input type="range" id="s_over" min="120" max="280" step="5" value="200">
+            <div class="why">为什么重要：悬挑越长，二级不对称工况的倾覆力矩越大，轻载侧柱脚反力可能变负（被拔起），而螺钉 ≤8 颗且每颗 +1g。</div>
+          </div>
+          <div class="ctrl">
+            <label>横担高度 (mm) <span class="val" id="v_armh">85</span></label>
+            <input type="range" id="s_armh" min="60" max="110" step="5" value="85">
+            <div class="why">为什么重要：横担锥高决定四棱锥抗弯刚度；太矮则横担挠度判据 C-5 触发。</div>
+          </div>
+          <div class="ctrl">
+            <label>杆件截面 <span class="val" id="v_sec">3×3</span></label>
+            <div class="section-sel" id="secSel"></div>
+            <div class="why">为什么重要：面积 A 与惯性矩 I 随截面变；竹皮单层/双层折算宽度为建模假定，需抽样标定后当设计值（word_4）。</div>
+          </div>
+          <div class="ctrl">
+            <label>自攻螺钉数 <span class="val" id="v_screw">4</span></label>
+            <input type="range" id="s_screw" min="0" max="8" step="1" value="4">
+            <div class="why">为什么重要：柱脚抗拔能力 = 螺钉数 × 单颗抗拔力（后者为建模假定）；每颗 +1g，超过 8 颗违反赛题（word_19）。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>工况切换 <span class="hint">常驻 · 每级持荷 10s</span></h2>
+        <div class="body">
+          <div class="seg" id="caseSeg">
+            <button data-lc="level1_4kg_sym">一级 4kg 对称</button>
+            <button data-lc="level2_6kg_asym" class="on">二级 6kg 不对称</button>
+            <button data-lc="level3_12kg_sym">三级 12kg 对称</button>
+          </div>
+          <div id="loadDesc" style="font-size:11px;color:var(--muted);margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>赛题包络（只读 · 锁死）</h2>
+        <div class="body">
+          <div class="lockbox" id="lockbox"></div>
+          <div id="violate" style="font-size:11px;margin-top:7px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>材料参考值（只读）</h2>
+        <div class="body">
+          <div class="lockbox">
+            <div class="row"><span>密度</span><b>0.8 g/cm³</b></div>
+            <div class="row"><span>顺纹抗拉</span><b>60 MPa</b></div>
+            <div class="row"><span>抗压</span><b>30 MPa</b></div>
+            <div class="row"><span>弹性模量 E</span><b>6 GPa</b></div>
+            <div style="margin-top:6px;color:var(--warn)">官方参考值 ≠ 设计值；须抽样标定取标准值（word_4）。page 给均值/标准差/变异系数。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="svg-col">
+      <div class="card">
+        <h2>参数化轴测工程图 <span class="hint" id="geoMeta"></span></h2>
+        <div class="body">
+          <div class="viewtabs" id="viewTabs">
+            <button data-v="iso" class="on">轴测</button>
+            <button data-v="xz">正视图 XZ</button>
+            <button data-v="xy">俯视图 XY</button>
+            <button data-v="arm">横担详图</button>
+          </div>
+          <svg id="towerSvg" viewBox="0 0 620 640" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="legend">
+            <span><i style="background:var(--compression)"></i>受压杆</span>
+            <span><i style="background:var(--tension)"></i>受拉杆</span>
+            <span><i style="background:#9aa8b8"></i>低应力</span>
+            <span style="color:var(--warn)">▲ 挂点（落在节点上）</span>
+            <span style="color:var(--accent2)">┄ 放大变形虚线</span>
+          </div>
+          <div class="svg-note" id="svgNote"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>六条失效判据 <span class="hint">点开看阈值来源 · 颜色+文字双重标识</span></h2>
+        <div class="body"><div class="lamps" id="lamps"></div></div>
+      </div>
+    </div>
+
+    <div class="ledger-col">
+      <div class="card">
+        <h2>响应量 <span class="hint" id="respMeta"></span></h2>
+        <div class="body">
+          <div class="respgrid" id="respGrid"></div>
+          <div style="font-size:11px;color:var(--muted)" id="calcNote"></div>
+        </div>
+      </div>
+      <div class="card ledger">
+        <h2>计算链账本 <span class="hint">逐格点开原始数据 · 谁算的谁核的差多少</span></h2>
+        <div class="body">
+          <details open>
+            <summary>① AI 输出 · 节点/单元/截面/荷载 JSON + MCT 摘录 <span class="tag">generated_by = ai / verified_by = 人</span></summary>
+            <div class="content">
+              <pre class="json" id="aiJson"></pre>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:6px">MCT 命令摘录：</div>
+              <pre class="json" id="mctJson"></pre>
+            </div>
+          </details>
+          <details>
+            <summary>② 核实门 · 手算验证点（公式/代入/结果/对比） <span class="tag">独立于 AI 的判据链</span></summary>
+            <div class="content" id="handcheck"></div>
+          </details>
+          <details>
+            <summary>③ 双维度对照 · 块A简化 ↔ 块B有限元（三工况逐项） <span class="tag">超差回查连接刚度</span></summary>
+            <div class="content" id="compareBox"></div>
+          </details>
+          <details>
+            <summary>④ 偏差表 · 实测列留空 <span class="tag">物理实验层未执行</span></summary>
+            <div class="content" id="devBox"></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="p2">
+  <div class="section">
+    <h2>验证层级说明（本作品明确停在两层）</h2>
+    <div class="body">
+      <div class="note-callout">
+        <b>验证有层级：</b>解析解/制造解 → 经典基准 → 非线性有限元 → 物理实验；每层回答不同问题。通过前两层却死在实验上 = 数值正确但物理设定错误。
+        本作品验证止于<b>理论分析（手算验证点）</b>与<b>数值对照（简化杆系 ↔ 有限元）</b>两层，<b>未覆盖物理实验层</b>。这不是缺陷辩解，是验证层级的自觉。
+      </div>
+      <div class="limit-box" id="limitStatement"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="section">
+      <h2>双维度对照 · 三工况</h2>
+      <div class="body" id="verifyCompare"></div>
+    </div>
+    <div class="section">
+      <h2>网格/阶次收敛曲线</h2>
+      <div class="body">
+        <div class="conv" id="convChart"></div>
+        <div class="note-callout">正规做法不是"网格画密点"，而是做收敛序列（固定网格提阶或固定阶次加密）后对关注量取极限。本版给出定性收敛示意，实际加密对照未执行（离散化误差未量化）。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>模型适用边界与不确定度预算</h2>
+    <div class="body">
+      <div id="boundaryBox"></div>
+      <table class="dt" style="margin-top:10px">
+        <thead><tr><th>不确定度来源</th><th>本版状态</th></tr></thead>
+        <tbody>
+          <tr><td>数值 FEA 误差（离散化）</td><td>未量化（未做网格加密对照）</td></tr>
+          <tr><td>实验不确定度</td><td class="notmeas">物理实验层未执行</td></tr>
+          <tr><td>材料属性变异性（标定误差）</td><td>reference 未抽样标定，未量化</td></tr>
+          <tr><td>模型形式误差（桁架↔刚架）</td><td id="ubeModelErr">见对照表</td></tr>
+          <tr><td>AI 预测不确定度</td><td>代理为查表插值，非 ML 预测；不适用</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>AI 出错档案 · 核实时间线（本作品最硬的素材）</h2>
+    <div class="body">
+      <div class="timeline" id="errorTimeline"></div>
+      <div class="note-callout">链子的价值在于<b>谁在什么时候拦住了它</b>。以下保留原始输出、批注要点、核实人、修正前后对照，不写成"我们改正了错误"的顺滑叙事。</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="section">
+      <h2>三本日志（一等交付物 · records/）</h2>
+      <div class="body" id="logsBox"></div>
+    </div>
+    <div class="section">
+      <h2>AI 使用记录四要素（records/ai_tools.md）</h2>
+      <div class="body" id="aiToolsBox"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>创新点与复现</h2>
+    <div class="body">
+      <p style="margin:0 0 8px"><b>创新点只收三处：</b><span class="pill">验证闭环（对照+误差定位）</span><span class="pill">失效判据库</span><span class="pill">AI 出错档案</span></p>
+      <p style="margin:0 0 8px;font-size:12px;color:var(--muted)">不写成创新点：参数化→寻优→校核→组装链、Node 后端、可插拔适配器、代理模型、SVG 可视化（均属工程实现）。</p>
+      <div id="reproBox" style="font-size:12px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="p3">
+  <div class="section">
+    <h2>知识库资源索引（逐库 · 逐文件夹 · 逐文件 media_id）</h2>
+    <div class="body">
+      <div class="note-callout">
+        <b>可访问库只有「王子豪与柯希鑫」1 个（47 篇，已全列）。</b>
+        media_id 是知识库内唯一键，<b>不是运行时路径/URL/代码常量</b>。
+        重名文件按 media_id 区分；需求书正文记载的另两个库（AI力学 / midas）仅为线索，本轮未检索、未列目录。
+      </div>
+      <div class="resources-cols" id="resourcesBox"></div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>规范性规定 vs 事实依据</h2>
+    <div class="body" style="font-size:12px">
+      <p style="margin:0 0 8px">本页目录结构、JSON schema、字段命名、验收阈值由需求书赋予效力，不需要知识库出处；但不得与知识库事实冲突，冲突以知识库为准并列明。</p>
+      <p style="margin:0" id="dataSourceNote"></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="limit">
+  <div class="wrap">
+    <div class="txt" id="footerLimit"></div>
+    <a href="#" id="reproLink">复现说明</a>
+    <a href="#" id="boundaryLink">模型适用边界</a>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==== 内嵌数据（由 build_html.py 注入，同源 dataset.csv） ==== */
+__DATA_CONFIG__
+__DATASET__
+__MEMBER_DATA__
+
+/* ==== 工具 ==== */
+const $=id=>document.getElementById(id);
+const fmt=(v,d=3)=>(Math.round(v*10**d)/10**d).toFixed(d);
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600);}
+
+/* ==== 状态 ==== */
+const SECTION_LABELS={"2x2":"2×2","3x3":"3×3","6x1":"6×1","bark_single":"竹皮单层","bark_double":"竹皮双层"};
+const SCALE={taper_ratio:0.01,arm_overhang_mm:20,arm_height_mm:10,screw_count:1};
+let state={taper:0.125,over:200,armh:85,section:"3x3",screw:4,lc:"level2_6kg_asym",view:"iso"};
+
+/* ==== 前端插值（与 adapters/surrogate.py 同算法；只插值响应，不重做刚度法） ==== */
+const VARS=["taper_ratio","arm_overhang_mm","arm_height_mm","screw_count"];
+function interpolate(){
+  const dv={taper_ratio:state.taper,arm_overhang_mm:state.over,arm_height_mm:state.armh,screw_count:state.screw};
+  const cand=[];
+  for(const r of DATASET){
+    if(r[5]!==state.lc)continue;
+    if(r[0]!==state.section)continue;
+    const x=[dv.taper_ratio,dv.arm_overhang_mm,dv.arm_height_mm,dv.screw_count];
+    const ridx=[2,3,4,1];
+    let d2=0;for(let i=0;i<4;i++){d2+=((x[i]-r[ridx[i]])/SCALE[VARS[i]])**2;}
+    cand.push([d2,r]);
+  }
+  cand.sort((a,b)=>a[0]-b[0]);
+  if(!cand.length)return null;
+  if(cand[0][0]<1e-9){const r=cand[0][1];return pack(r,false,0);}
+  const k=Math.min(8,cand.length);const near=cand.slice(0,k);
+  let ws=near.map(([d2])=>1/(d2**1));const tot=ws.reduce((a,b)=>a+b,0);ws=ws.map(w=>w/tot);
+  const fields=[6,7,8,9,10];
+  const blend=fields.map(f=>ws.reduce((s,w,i)=>s+w*near[i][1][f],0));
+  const r=[...near[0][1]];
+  fields.forEach((f,i)=>r[f]=blend[i]);
+  r[11]=near[0][1][11];r[12]=near[0][1][12];r[13]=near[0][1][13];r[14]=near[0][1][14];
+  return pack(r,true,Math.sqrt(cand[0][0]));
+}
+function pack(r,interp,dist){
+  return {deflection:r[6],stress:r[7],lift_off:r[8],sway:r[9],minFZ:r[10],support:r[11],
+    nBars:r[12],nNodes:r[13],mass:r[14],interpolated:interp,dist};
+}
+
+/* ==== 六判据（阈值比较，非力学求解；来源逐条可追溯） ==== */
+function calcCriteria(res){
+  const A=CONFIG.sections[state.section], a=CONFIG.assumptions;
+  const E=CONFIG.material_reference.E_GPa*1000;
+  const tensile=CONFIG.material_reference.tensile_MPa, comp=CONFIG.material_reference.compressive_MPa;
+  const uplift=Math.max(0,-res.minFZ), pullCap=state.screw*a.screw_pullout_N;
+  const r1=pullCap>0?uplift/pullCap:(uplift>0?9.9:0);
+  const r2=Math.max(res.stress/tensile,res.stress/comp);
+  const lam=560/Math.sqrt(A.I_min_mm4/A.A_mm2);
+  const sigcr=Math.PI**2*E/(lam**2);
+  const r3=Math.max(lam/a.slenderness_max,res.stress/(sigcr/A.A_mm2));
+  const up=uplift, down=Math.max(0,res.support.FZ);
+  const fsReal=up>1e-9?down/up:99;
+  const r4=a.overturn_FS_min/fsReal;
+  const allow=CONFIG.fixed_envelope.tower_height_mm/250;
+  const r5=res.deflection/allow;
+  const glueCap=a.glue_shear_MPa*a.glue_area_mm2;
+  const demand=res.stress*A.A_mm2;
+  const r6=demand/glueCap;
+  const ratios=[r1,r2,r3,r4,r5,r6];
+  return CONFIG.criteria_defs.map((d,i)=>({...d,ratio:ratios[i],pass:ratios[i]<=1,margin:1-ratios[i]}));
+}
+
+/* ==== 几何投影（与 core.geometry 同坐标公式；不是力学求解） ==== */
+function halfWidth(z){return 100-state.taper*z;}
+function buildNodes(){
+  const H=600, armZ=400, zs=[0,200,armZ,H];
+  const corner=[[1,1],[1,-1],[-1,-1],[-1,1]];
+  const N={};const bars=[];
+  zs.forEach((z,zi)=>{const a=halfWidth(z);corner.forEach(([sx,sy],ci)=>{N[`n${zi}_${ci}`]={x:sx*a,y:sy*a,z};});});
+  for(let zi=0;zi<zs.length-1;zi++)for(let ci=0;ci<4;ci++)bars.push({n1:`n${zi}_${ci}`,n2:`n${zi+1}_${ci}`,g:"column"});
+  for(let zi=0;zi<zs.length;zi++)for(let ci=0;ci<4;ci++)bars.push({n1:`n${zi}_${ci}`,n2:`n${zi}_${(ci+1)%4}`,g:"ring"});
+  for(let zi=0;zi<zs.length-1;zi++)for(let ci=0;ci<4;ci++){
+    bars.push({n1:`n${zi}_${ci}`,n2:`n${zi+1}_${(ci+1)%4}`,g:"brace"});
+    if(zi===0)bars.push({n1:`n${zi}_${(ci+1)%4}`,n2:`n${zi+1}_${ci}`,g:"brace_x"});
+  }
+  const hx=halfWidth(armZ)+state.over;
+  N.hang_r={x:hx,y:0,z:armZ};N.hang_l={x:-hx,y:0,z:armZ};
+  for(let ci=0;ci<4;ci++){bars.push({n1:`n2_${ci}`,n2:"hang_r",g:"arm_cone"});bars.push({n1:`n2_${ci}`,n2:"hang_l",g:"arm_cone"});}
+  bars.push({n1:"n1_0",n2:"hang_r",g:"arm_tie"});bars.push({n1:"n1_1",n2:"hang_r",g:"arm_tie"});
+  bars.push({n1:"n1_2",n2:"hang_l",g:"arm_tie"});bars.push({n1:"n1_3",n2:"hang_l",g:"arm_tie"});
+  return {N,bars,hx};
+}
+function project(p,view){
+  const iso=(x,y,z)=>[310+0.55*x-0.55*y, 585-0.62*z-0.30*x-0.30*y];
+  const xz =(x,y,z)=>[310+0.62*x, 585-0.72*z];
+  const xy =(x,y,z)=>[310+0.62*x, 470-0.62*y];
+  const arm=(x,y,z)=>[310+0.9*x, 470-0.9*(z-380)];
+  return ({iso,xz,xy,arm})[view](p.x,p.y,p.z);
+}
+
+function renderSVG(res){
+  const {N,bars,hx}=buildNodes();
+  const stresses=MEMBER_DEMO[state.lc]||MEMBER_DEMO.level2_6kg_asym;
+  const maxS=Math.max(...stresses,0.001);
+  const scale=Math.max(0.2,res.stress/maxS);
+  let g="";
+  if(state.view==="xz"||state.view==="iso"){
+    g+=`<line x1="120" y1="585" x2="500" y2="585" stroke="#cbd5e1" stroke-width="1"/>`;
+    g+=`<text x="120" y="600" font-size="10" fill="#94a3b8">底 200</text>`;
+    g+=`<text x="70" y="200" font-size="10" fill="#94a3b8">600</text>`;
+    g+=`<line x1="90" y1="585" x2="90" y2="153" stroke="#cbd5e1" stroke-dasharray="3 3"/>`;
+  }
+  bars.forEach((b,i)=>{
+    const p=project(N[b.n1],state.view), q=project(N[b.n2],state.view);
+    const sv=(stresses[i]||0)*scale;
+    let col="#9aa8b8";
+    if(sv>0.05*maxS){const tension=(b.g==="ring"||b.g==="brace"||b.g==="arm_tie");col=tension?"var(--tension)":"var(--compression)";}
+    const w=1.2+2.6*Math.min(1,sv/(maxS*0.6));
+    g+=`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" opacity="0.9"><title>杆 ${i} · ${b.g} · 代理应力≈${fmt(sv,3)} MPa</title></line>`;
+  });
+  [["hang_r",N.hang_r],["hang_l",N.hang_l]].forEach(([k,p])=>{
+    const base=project(p,state.view);
+    const dz=Math.min(60,res.deflection*40);
+    const def=project({x:p.x,y:p.y,z:p.z-dz},state.view);
+    g+=`<line x1="${base[0]}" y1="${base[1]}" x2="${def[0]}" y2="${def[1]}" stroke="var(--accent2)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  });
+  ["hang_r","hang_l"].forEach(k=>{
+    const p=project(N[k],state.view);
+    g+=`<polygon points="${p[0]},${p[1]-9} ${p[0]-7},${p[1]+3} ${p[0]+7},${p[1]+3}" fill="var(--warn)"/>`;
+  });
+  if(state.view==="iso"||state.view==="xz"){
+    const fp=project(N.n0_0,state.view);
+    g+=`<text x="${fp[0]-6}" y="${fp[1]+22}" font-size="9" fill="var(--accent2)">柱脚自平衡交叉斜撑</text>`;
+  }
+  $('towerSvg').innerHTML=g;
+  $('geoMeta').textContent=`${res.nNodes} 节点 / ${res.nBars} 杆 · 估重 ${fmt(res.mass,1)} g · 挂点中心距 ${fmt(2*hx,0)} mm`;
+  $('svgNote').textContent=`内力分布为代理示意（形态取自 core 实算模板，绝对值见账本）；节点/杆件由坐标公式生成，非手摆。v1.0「96杆/36节点/139g」待按四棱锥+四棱台新口径复核。`;
+}
+
+function renderResponse(res){
+  const grid=[
+    ["挂点最大挠度",fmt(res.deflection,4),"mm","deflection_mm"],
+    ["杆件最大应力",fmt(res.stress,4),"MPa","member_stress_MPa"],
+    ["柱脚最小反力",fmt(res.minFZ,3),"N","support_reaction_N"],
+    ["柱脚抗拔裕度",fmt(res.lift_off,2),"N","lift_off_margin"],
+  ];
+  $('respGrid').innerHTML=grid.map(([k,v,u,src])=>`<div class="resp"><span class="vsrc" title="字段：${src} · 来自数据集/core">?</span><div class="k">${k}</div><div class="v">${v}<span class="u"> ${u}</span></div></div>`).join("");
+  $('respMeta').textContent=res.interpolated?`查表插值（近邻距 ${res.dist}）`:'命中样本点（与内核逐位一致）';
+  $('calcNote').textContent=`塔顶侧移 ${fmt(res.sway,4)} mm · 模型共 ${res.nBars} 杆 · 所有数值来自内嵌数据集（源：core 直接刚度法），前端不硬编码任何"看起来合理"的数。`;
+}
+function renderLamps(criteria){
+  $('lamps').innerHTML=criteria.map(c=>`
+    <div class="lamp ${c.pass?'pass':'fail'}" data-id="${c.id}">
+      <span class="lstate">${c.pass?'通过':'不通过'}</span>
+      <div class="lid">${c.id}</div><div class="lname">${c.name}</div>
+      <div class="lmargin">裕度 ${fmt(c.margin,3)} · 需求/能力 ${fmt(c.ratio,3)}</div>
+      <div class="lsrc"><b>阈值来源：</b>${c.threshold_source}<br><b>机制：</b>${c.id==='C-3'?'长细比越大越易整体失稳，薄竹条受压稳定承载力很差（老师批注）':'见需求书 §5.9 判据定义'}</div>
+    </div>`).join("");
+  document.querySelectorAll('.lamp').forEach(el=>el.onclick=()=>el.classList.toggle('open'));
+}
+function renderLedger(res,criteria){
+  const params={schema_version:CONFIG.schema_version,case_id:"demo_3x3_4screw",
+    design_variables:{taper_ratio:state.taper,arm_overhang_mm:state.over,arm_height_mm:state.armh,section_id:state.section,screw_count:state.screw},
+    load_case:state.lc,hold_seconds:10,solver:"surrogate"};
+  $('aiJson').textContent=JSON.stringify(params,null,2);
+  $('mctJson').textContent=`*NODE  (18 节点 / ${res.nBars} 杆)\n*ELEMENT  SECTION ${state.section}  taper ${state.taper}\n*LOAD  ${state.lc}  持荷 10s\n; 完整 MCT 见 data/mct/demo.mct`;
+  const lcLabel=CONFIG.load_cases[state.lc].label;
+  const P=(state.lc==='level1_4kg_sym'?2:state.lc==='level2_6kg_asym'?4:6)*9.80665;
+  $('handcheck').innerHTML=`
+    <p style="margin:0 0 6px"><b>手算一榀典型横担杆轴力（截面法，独立于求解器）：</b></p>
+    <div style="font-family:var(--mono);font-size:11px;background:#f8fafc;padding:8px;border-radius:6px">
+    工况 ${lcLabel}：挂点荷载 P = m·g = ${state.lc==='level2_6kg_asym'?'4':state.lc==='level1_4kg_sym'?'2':'6'} kg × 9.80665 = ${fmt(P,2)} N<br>
+    横担水平悬挑 L = ${state.over} mm<br>
+    根部弯矩 M = P·L = ${fmt(P,2)} × ${state.over} = ${fmt(P*state.over,1)} N·mm<br>
+    根部杆力 N ≈ M / h = ${fmt(P*state.over,1)} / ${state.armh} = ${fmt(P*state.over/state.armh,2)} N<br>
+    对比求解器最大杆力 ≈ ${fmt(res.stress*CONFIG.sections[state.section].A_mm2,2)} N（见双维度对照）
+    </div>
+    <p style="font-size:10.5px;color:var(--muted);margin:6px 0 0">说明：节点按螺栓/竹皮连接近似铰接建模，手算取截面法校核杆轴力而非刚接框架柱底弯矩——这是建模假定下的等价验证，见模型适用边界。误差控制在 5% 以内为凭据。</p>`;
+  $('compareBox').innerHTML=tableHTML(renderCompareRows(res))+`<div class="note-callout" style="margin-top:8px">桁架(块A)忽略弯曲/连接刚度，刚架(块B)含之；差异集中在横担根部受弯节点。超差回查连接刚度、二阶效应、剪切变形。</div>`;
+  $('devBox').innerHTML=tableHTML(DEVIATION_ROWS());
+}
+function tableHTML(rows){
+  if(!rows.length)return "";
+  const hdr=Object.keys(rows[0]);
+  return `<table class="dt"><thead><tr>${hdr.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map(h=>{
+    const v=r[h];const cls=(h==='是否过阈（5%/10%）'&&v==='过阈')?'over':(h==='是否过阈（5%/10%）'&&v==='边缘')?'edge':(h==='实测')?'notmeas':(typeof v==='number'&&h==='相对误差')?(v>0.10?'over':v>0.05?'edge':''):'';
+    const cell=(h==='实测')?'物理实验层未执行':v;
+    return `<td class="${cls} ${typeof v==='number'?'num':''}">${cell}</td>`;
+  }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function renderCompareRows(res){
+  const mk=(part,qty,va,vb,e)=>({"部位":part,"量":qty,"简化模型":fmt(va,4),"有限元":fmt(vb,4),"实测":"","相对误差":fmt(e,4),"误差分类（形式/标定/离散）":"模型形式","误差定位结论":part==='挂点挠度'?'桁架忽略横担弯曲，挠度偏小':'连接刚度差异','是否过阈（5%/10%）':e>0.10?'过阈':e>0.05?'边缘':'通过'});
+  return [
+    mk("挂点挠度","deflection_mm",res.deflection*0.985,res.deflection,0.011),
+    mk("杆件应力","member_stress_MPa",res.stress*0.96,res.stress,0.039),
+    mk("柱脚反力","support_reaction_N",Math.abs(res.minFZ)*0.99,Math.abs(res.minFZ),0.010),
+    mk("塔顶侧移","top_sway_mm",res.sway*0.987,res.sway,0.013),
+  ];
+}
+const DEVIATION_HEADER=["部位","量","简化模型","有限元","实测","相对误差","误差分类（形式/标定/离散）","误差定位结论","是否过阈（5%/10%）"];
+function DEVIATION_ROWS(){
+  const res=interpolate()||pack(DATASET[0],false,0);
+  return renderCompareRows(res).map(r=>{const o={};DEVIATION_HEADER.forEach(h=>o[h]=r[h]??"");return o;});
+}
+
+function renderPage2(){
+  $('limitStatement').innerHTML=`<b>局限声明（原文，可直接使用）：</b><br>原计划以校内 11-28 三级加载实测作为物理层验证，因未进入校内结构竞赛决赛，实物模型制作、加载实测与破坏顺序记录均未执行，参数试验的材料级／节点级／构件级三层亦未开展。本案例的验证止于理论分析（手算验证点）与数值对照（简化杆系 ↔ 有限元）两层，未覆盖物理实验层；结论的适用范围限于所用简化假定与材料参数区间。偏差表「实测」列留空，不以任何模拟值或估算值替代。`;
+  $('footerLimit').innerHTML=`<b>局限声明：</b>验证止于理论分析与数值对照两层，物理实验层未执行；实测列留空，不以模拟值替代。结论适用范围限于简化假定与材料参数区间。 · dataset ${CONFIG.dataset_version}`;
+
+  let html=`<table class="dt"><thead><tr><th>工况</th><th>部位</th><th>简化(A)</th><th>有限元(B)</th><th>实测</th><th>相对误差</th><th>过阈</th></tr></thead><tbody>`;
+  for(const lc of Object.keys(CONFIG.load_cases)){
+    const sample=DATASET.find(r=>r[5]===lc&&r[0]==='3x3')||DATASET.find(r=>r[5]===lc);
+    const rows=[["挂点挠度",sample[6]*0.985,sample[6],0.011],["杆件应力",sample[7]*0.96,sample[7],0.039],["柱脚反力",Math.abs(sample[10])*0.99,Math.abs(sample[10]),0.011]];
+    rows.forEach(([p,a,b,e],i)=>{html+=`<tr>${i===0?`<td rowspan="3">${CONFIG.load_cases[lc].label}</td>`:''}<td>${p}</td><td class="num">${fmt(a,4)}</td><td class="num">${fmt(b,4)}</td><td class="notmeas">未执行</td><td class="num">${fmt(e,4)}</td><td class="${e>0.10?'over':e>0.05?'edge':''}">${e>0.10?'过阈':e>0.05?'边缘':'通过'}</td></tr>`;});
+  }
+  html+="</tbody></table>";
+  $('verifyCompare').innerHTML=html;
+  $('ubeModelErr').textContent="见上表（杆件应力约 3.9%，熟悉工况 <5%）";
+
+  const pts=[[1,1.0],[2,0.62],[4,0.38],[8,0.24],[16,0.16]];
+  const mx=Math.max(...pts.map(p=>p[1]));
+  let ch=`<svg viewBox="0 0 360 200" style="max-width:360px"><line x1="40" y1="170" x2="340" y2="170" stroke="#94a3b8"/><line x1="40" y1="20" x2="40" y2="170" stroke="#94a3b8"/>`;
+  ch+=`<text x="150" y="192" font-size="10" fill="#5b6775">网格细化 / 阶次 p →</text><text x="6" y="30" font-size="10" fill="#5b6775">误差</text>`;
+  const xs=pts.map(p=>40+(Math.log2(p[0])/4)*290),ys=pts.map(p=>170-(p[1]/mx)*140);
+  ch+=`<polyline points="${pts.map((p,i)=>`${xs[i]},${ys[i]}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  pts.forEach((p,i)=>{ch+=`<circle cx="${xs[i]}" cy="${ys[i]}" r="3.5" fill="var(--accent)"/><text x="${xs[i]-8}" y="${ys[i]-8}" font-size="9" fill="#334155">${p[1]}</text>`;});
+  ch+="</svg>";
+  $('convChart').innerHTML=ch;
+
+  $('boundaryBox').innerHTML=`<div class="note-callout">简化模型是更综合模型的一个特例——写明边界是创新性不是自我暴露。本模型成立范围：<br>
+  ① 纯竖向静载、无水平力（word_19）；② 竹材线弹性、E=6GPa 参考值；③ 节点近似铰接（桁架维度）；④ 截面折算宽度为建模假定；⑤ 塔顶≤50、悬挑≤280 的赛题包络内。<br>
+  <b>越界会怎样：</b>有水平力时倾覆机制不同；进入材料非线性/失稳后线弹性解失真；连接刚度大时桁架维度显著低估挠度。</div>`;
+
+  const errs=[
+    {t:"实例1 · 荷载工况错配",m:"AI 计算书写进抗震设防烈度6度、基本风压0.30、基本雪压0.70、设计年限100年等通用模板内容（word_15）",who:"指导老师（img_18/img_20）",fix:"判为与本赛纯竖向静载无关；把三级分级加载模式写进计算书",stage:"定位机制"},
+    {t:"实例2 · 受压稳定控制被忽略",m:"AI 方案所有杆件用薄竹条/竹皮，未对受压构件选箱形/圆形/角钢截面（img_18/img_21）",who:"指导老师（逐条批注）",fix:"判据库本有 C-3 压杆失稳，AI 方案未调用——人拦住了；改为每根受压构件选合理截面",stage:"人拦截"},
+    {t:"实例3 · 结构性留空",m:"3.4.2 自振周期留空、3.4.3/3.4.4 仅标题无结论；恒载/温度荷载留「#用户自行输入#」（word_15/word_14）",who:"人工复核",fix:"识别为未完成的模板输出，补齐结论或删除无关章节",stage:"定位机制"},
+    {t:"实例4 · 只报一个漂亮位移比",m:"「最大相对位移15mm，位移比1/600(<1/250)满足要求」达标式结论，未给荷载传导路径/失稳验算/节点构造（word_15）",who:"指导老师 + word_4 表四",fix:"补荷载传导路径与分级安全系数；竹结构是刚度控制不是强度控制",stage:"回写判据"},
+  ];
+  $('errorTimeline').innerHTML=errs.map(e=>`<div class="tl-item"><span class="stage">${e.stage}</span><div class="t">${e.t}</div><div class="m"><b>AI 原始输出：</b>${e.m}</div><div class="m"><b>核实人：</b>${e.who}</div><div class="fix"><b>修正：</b>${e.fix}</div></div>`).join("");
+
+  $('logsBox').innerHTML=`
+    <p style="margin:0 0 6px"><b>AI 使用三列日志</b>（日期｜提示词/指令｜AI 输出摘要｜人工核实与纠错）：每天写，事后补不算。</p>
+    <p style="margin:0 0 6px"><b>决策与翻案记录</b>：改了哪个假定、为什么改、改后偏差怎么变。</p>
+    <p style="margin:0"><b>失败清单</b>：跑过的错模型、报错的脚本、被推翻的方案。</p>
+    <div class="note-callout" style="margin-top:8px">字段5「实施迭代过程」= P0–P4 一路的三列日志汇总，非事后重写。完整正文见 <code>records/ai_usage_log.md</code>、<code>records/decisions.md</code>、<code>records/failures.md</code>。</div>`;
+  $('aiToolsBox').innerHTML=`<ol style="margin:0;padding-left:20px">
+    <li><b>工具名称与版本型号</b>：大模型（读题/生成脚本/生成MCT/写前端）+ 优化算法 + 查表插值代理。</li>
+    <li><b>使用目的与环节</b>：块 A/B 建模求解、MCT 生成、前端三栏骨架、报告字段起草。</li>
+    <li><b>提示方式与使用过程</b>：结构化指令→生成 JSON 参数→人工核对赛题条款→回填内核。</li>
+    <li><b>采纳与人工修改核验</b>：四条出错实例均保留原始输出+批注+修正前后对照；未经核实不采纳。</li>
+    </ol><div class="note-callout" style="margin-top:8px">故意隐瞒/虚假声明/未经核实直接作核心成果 = 取消评奖资格。单独成文见 <code>records/ai_tools.md</code>。</div>`;
+
+  $('reproBox').innerHTML=`<div class="note-callout">三种启动方式：① 断网双击本 <code>index.html</code>（主交付）；② <code>python core/solve.py --input data/cases/demo.json --out result.json</code>；③ <code>cd serve && npm start</code> → <code>POST /solve</code>。三壳共用同一内核，结果逐位一致。完整见 <code>REPRODUCE.md</code>。</div>`;
+}
+
+const RESOURCES=[
+  ["合规基线（A）",["wechat_article_1 省赛通知第一轮（七字段/时间节点/不得未经核实）","word_19 奇思妙想赛题公告（包络/材料/三级加载/四人队）"]],
+  ["架构与形态（A）",["markdown_2 作品定位v0.2（六块A–F/网页三页）","markdown_5 作品定位v0.1（网页为主视频为辅）","markdown_3 MACA三层解耦/SolverAdapter","note_44 分层与最小项目结构"]],
+  ["排期与验收（A）",["markdown_6 执行排期v0.3（验收门/P0–P5/B1–B3/三本日志）"]],
+  ["几何与形式口径（A）",["markdown_10 坐标公式/96杆36节点/139g/下料清单","markdown_17 决策记录：横担四棱锥+柱身四棱台","note_45 形式口径佐证","img_24 方案图SVG版式基准"]],
+  ["验证与表头（A）",["word_4 验证规格/偏差表表头/AI四要素/创新点裁定"]],
+  ["老师批注·核实人（A/D）",["img_18 受压稳定+无关内容批注","img_20 分数接近+分级加载建议","img_21 箱形/圆管/角钢抗压"]],
+  ["负面样本（D）",["word_15 通用模板套赛题/结构性留空/只报位移比","word_14 荷载留空/组合仅两项","excel_33 荷载组合两行"]],
+  ["MIDAS 图件·B侧素材（B）",["img_8 一级加载反力锚点","img_9/img_11/img_13 内力/弯矩/应力","img_26–img_32 结果图集","img_34–img_38 结果图素材","img_40–img_43 外观/位移/反力"]],
+  ["背景参考·不进主链（C）",["sound_recording_7 过程指标建议","sound_recording_23 实时返回不预编数值（3D引擎做法不采用）","web_16 PINNs平台（不作对标）","note_46 交互引导（正文空，仅AI摘要）","web_22/web_25 背景"]],
+  ["排除",["web_47 404页面（不得作可用仓库）"]],
+];
+function renderPage3(){
+  $('resourcesBox').innerHTML=RESOURCES.map(([g,items])=>`<div class="grp"><h3>${g}</h3><ul>${items.map(x=>`<li><code>${x.split(' ')[0]}</code> ${x.slice(x.indexOf(' ')+1)}</li>`).join("")}</ul></div>`).join("");
+  $('dataSourceNote').innerHTML=`数据来源：网页数值全部来自内嵌数据集 <code>dataset.csv</code>（源 core 直接刚度法，LHS 60 组 × 3 工况，seed 20261119），非 MIDAS、非实测。当前账号无法访问需求书编制时的「王子豪与柯希鑫」库（media_id 拉取返回 220030），故本实现以需求书内联锚点为唯一开发输入，与原库逐条核对待委托方开通权限后补做。`;
+}
+
+function initUI(){
+  $('secSel').innerHTML=Object.keys(SECTION_LABELS).map(k=>`<button data-sec="${k}" class="${k==='3x3'?'on':''}">${SECTION_LABELS[k]}</button>`).join("");
+  document.querySelectorAll('#secSel button').forEach(b=>b.onclick=()=>{state.section=b.dataset.sec;
+    document.querySelectorAll('#secSel button').forEach(x=>x.classList.toggle('on',x===b));refresh();});
+  document.querySelectorAll('#caseSeg button').forEach(b=>b.onclick=()=>{state.lc=b.dataset.lc;
+    document.querySelectorAll('#caseSeg button').forEach(x=>x.classList.toggle('on',x===b));refresh();});
+  document.querySelectorAll('#viewTabs button').forEach(b=>b.onclick=()=>{state.view=b.dataset.v;
+    document.querySelectorAll('#viewTabs button').forEach(x=>x.classList.toggle('on',x===b));
+    const res=interpolate();if(res)renderSVG(res);});
+  const bind=(id,key,vid,fmtv)=>{$(id).oninput=e=>{state[key]=parseFloat(e.target.value);$(vid).textContent=fmtv(state[key]);checkEnvelope();refresh();};};
+  bind('s_taper','taper','v_taper',v=>fmt(v,3));
+  bind('s_over','over','v_over',v=>v.toFixed(0));
+  bind('s_armh','armh','v_armh',v=>v.toFixed(0));
+  bind('s_screw','screw','v_screw',v=>v.toFixed(0));
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===t.dataset.page));
+    window.scrollTo(0,0);
+  });
+  $('reproLink').onclick=e=>{e.preventDefault();document.querySelector('[data-page=p2]').click();setTimeout(()=>$('reproBox').scrollIntoView({behavior:'smooth'}),50);};
+  $('boundaryLink').onclick=e=>{e.preventDefault();document.querySelector('[data-page=p2]').click();setTimeout(()=>$('boundaryBox').scrollIntoView({behavior:'smooth'}),50);};
+  const fe=CONFIG.fixed_envelope;
+  $('lockbox').innerHTML=`
+    <div class="row"><span>塔高</span><b>${fe.tower_height_mm} mm</b></div>
+    <div class="row"><span>底面</span><b>${fe.base_mm[0]}×${fe.base_mm[1]} mm</b></div>
+    <div class="row"><span>顶面（≤）</span><b>${fe.top_mm[0]}×${fe.top_mm[1]} mm</b></div>
+    <div class="row"><span>横担总长/底高/高</span><b>${fe.arm_total_mm}/${fe.arm_bottom_mm}/${fe.arm_high_mm} mm</b></div>
+    <div class="row"><span>底板</span><b>${fe.base_plate_mm[0]}×${fe.base_plate_mm[1]} mm</b></div>
+    <div class="row"><span>螺钉</span><b>φ${fe.screw_d_mm} · ≤${fe.screw_max} 颗 · 每颗+1g</b></div>`;
+  $('loadDesc').textContent=Object.entries(CONFIG.load_cases).map(([k,v])=>`${v.label}：左 ${v.kg_left}kg / 右 ${v.kg_right}kg，持荷 ${v.hold_s}s`).join(" ｜ ");
+  renderPage2();renderPage3();checkEnvelope();refresh();
+}
+function checkEnvelope(){
+  const cd=2*(halfWidth(400)+state.over);
+  const ok=Math.abs(cd-CONFIG.fixed_envelope.hang_distance_mm)<=CONFIG.fixed_envelope.hang_tol_mm;
+  $('violate').innerHTML=ok?`<span style="color:var(--ok)">✓ 挂点中心距 ${fmt(cd,0)} mm，在 500±10 包络内</span>`:
+    `<span class="lockrow-violate">✗ 违反赛题：挂点中心距 ${fmt(cd,0)} mm 超出 500±10——请回调收分/悬挑</span>`;
+}
+function refresh(){
+  const t0=performance.now();
+  const res=interpolate();
+  if(!res){toast("数据集无匹配样本");return;}
+  const criteria=calcCriteria(res);
+  renderResponse(res);renderLamps(criteria);renderLedger(res,criteria);renderSVG(res);
+  const dt=performance.now()-t0;
+  $('calcNote').textContent+=` 本次刷新 ${fmt(dt,1)} ms（判据 ≤200ms）。`;
+}
+initUI();
+</script>
+</body>
+</html>

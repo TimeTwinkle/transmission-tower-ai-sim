@@ -1,0 +1,21 @@
+{
+  "name": "tower-aided-design-verifier",
+  "version": "2.0.0",
+  "private": true,
+  "description": "输电塔结构辅助设计验证台 — Node 计算服务驱动的动态验算应用，零 npm 依赖",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test:upload": "node server/_uploadtest.js",
+    "test:intake": "node server/_intaketest.js",
+    "test:api": "node server/_apicheck2.js",
+    "test:e2e": "node server/_e2etest2.js",
+    "test:upload-e2e": "node server/_upload_e2e.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

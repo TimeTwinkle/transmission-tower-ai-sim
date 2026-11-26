@@ -1,0 +1,38 @@
+{
+  "source": "..\\勒勒车2-2.dxf",
+  "ext_min": {
+    "X": 2474.105793652082,
+    "Y": -5577.662716302826,
+    "Z": -0.9277432401689262
+  },
+  "ext_max": {
+    "X": 0.0,
+    "Y": 1165.996614476217,
+    "Z": 3285.0
+  },
+  "layers": [
+    "0"
+  ],
+  "line_count": 0,
+  "text_count": 0,
+  "circle_count": 0,
+  "keywords": {
+    "span": [],
+    "load": [],
+    "section": [],
+    "material": []
+  },
+  "candidate_params": {
+    "auto_span_mm": -2474105.8,
+    "auto_height_mm": 6743659.3,
+    "text_span_candidates": [],
+    "text_load_candidates": [],
+    "text_section_candidates": [],
+    "text_material_candidates": [],
+    "note": "DXF 几何自动提取跨度/高度为包围盒尺寸；文字关键词作为候选补充，需 AI 决策层确认。"
+  },
+  "warnings": [
+    "未提取到 LINE 实体，建议检查 DXF 是否为 R12 ASCII 且含线框。",
+    "未在 TEXT/MTEXT 中发现明确跨度文字，将用包围盒自动推断。"
+  ]
+}

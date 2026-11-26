@@ -1,0 +1,199 @@
+****************************************************************************************************                    
+**          MIDAS/GenNX V9.8.0 - Modeling, Integrated Design & Analysis Software                 **                     
+**                         GENERAL STRUCTURE DESIGN SYSTEM FOR WINDOWS                            **                    
+****************************************************************************************************                    
+                                                                                                                        
+                                   ....xxxxxxxx*********xxxxxxxx......                                                  
+                               xXXXXXX***''               ```***XXXXXXXXXXx.                                            
+                           XXXXXXX                                   ``*XXXXXXXx.                                       
+         XXXXXXXXXX      XXXXXXX XX                                        `*XXXXXX.                                    
+         XXXXXXXXXXX    XXXXXX XXXX                                           `*XXXXX                                   
+         XXXXXXXXXXXX  XXXXXX XXXXX  XXXXX  XXXXXXXXXXx        XXXXX      .XXXX.`XXXXX                                  
+         XXXXXXXXXXXX::XXXXX XXXXXX  XXXXX  XXXXXXXXXXXX      XXXXXXX    :XXXXXX: XXXXX                                 
+         XXXXXX XXXXX XXXXX: XXXXXX  XXXXX  XXXXX   xXXXX    :XXXXXXX:   XXXX:     XXXXX                                
+         XXXXXX  XXXX XXXXX  XXXXXX  XXXXX  XXXXX    XXXXX  :XXXX:XXXX   XXXXXXXXX:                                     
+         XXXXXX  XXX XXXXX:  XXXXXX  XXXXX  XXXXX    :XXXX  XXXXX XXXXX   :XXXXXXXXXX                                   
+         XXXXXX  :XX XXXXX   XXXXXX  XXXXX  XXXXX    :XXXX :XXXX: :XXXX:    `:XXXXXXXX:                                 
+         XXXXXX   XX XXXXX   XXXXXX  XXXXX  XXXXX    XXXXX XXXXX   XXXXX XXXX     XXXXX                                 
+         XXXXXX   XX XXXXX   XXXXXX  XXXXX  XXXXX   xXXXX XXXXX:   :XXXXX:XXXX   .XXXX                                  
+         XXXXXX   :XXXXXXX   XXXXXX  XXXXX  XXXXXXXXXXXX :XXXX:     XXXXX XXXXXXXXXXX:                                  
+         XXXXXX    XXXXXXX   XXXXXX  XXXXX  XXXXXXXXXXx  XXXXX      :XXXXX `XXXXXXX'     /GenNX                         
+                                                                                                                        
+         ----------------------- PC WINDOWS 7/8/10/11  VERSION. V9.8.0 ---------------------                            
+                                                                                                                        
+                 Copyright (C) SINCE 1989 MIDAS Information Technology Co., Ltd.                                        
+                           ALL RIGHTS RESERVED MIDAS IT Co., Ltd.                                                       
+                                                                                                                        
+****************************************************************************************************                    
+  
+  
+ -----------------------------------------S T A R T I N G       S O L U T I O N
+
+ MULTI-FRONTAL SOLVER
+ AVAILABLE MEMORY =    2.0 GBYTES
+
+ INTERNAL DATA REGENERATION ( ENTRY REGEN_MODEL )
+
+**  MIDAS/GenNX WINDOWS VERSION 9.8.0                                DATE OCT/14/2026  TIME 10:54:24
+**  Modeling, Integrated Design & Analysis Software                 PC WINDOWS 7/8/10/11 VERSION  **
+====================================================================================================
+  
+  
+ N U M B E R I N G   E Q U A T I O N
+ ===================================
+
+
+ INFORMATION FOR EQUATION NUMBER
+ -------------------------------
+
+  SERIAL   NODE          EQUATION NUMBERS FOR EACH DEGREE OF FREEDOM
+    NO.     NO.         X       Y        Z        XX       YY       ZZ
+ -------  -------   -------- -------- -------- -------- -------- --------
+      1        1           0        0        0        0        1        2
+      2        2           3        4        5        6        7        8
+      3        3           9       10       11       12       13       14
+      4        4          15       16       17       18       19       20
+      5        5          21       22       23       24       25       26
+      6        6          27       28       29       30       31       32
+      7        7          33       34       35       36       37       38
+      8        8          39       40       41       42       43       44
+      9        9          45       46       47       48       49       50
+     10       10          51       52       53       54       55       56
+
+
+
+
+ EQUATION STATUS
+ ---------------
+
+ TOTAL NUMBER OF VALID DOFS IN MODEL ..........:      56
+ NUMBER OF EQUATIONS IN A BLOCK ...............:      56
+ NUMBER OF BLOCKS .............................:       1
+ NUMBER OF INTERNAL LOADCASES .................:       2
+
+**  MIDAS/GenNX WINDOWS VERSION 9.8.0                                DATE OCT/14/2026  TIME 10:54:24
+**  Modeling, Integrated Design & Analysis Software                 PC WINDOWS 7/8/10/11 VERSION  **
+====================================================================================================
+  
+  
+
+
+ S E T U P   E Q U A T I O N   P R O F I L E
+ ===========================================
+
+
+ THE TOTAL WEIGHT OF MODEL
+ -------------------------
+
+ TOTAL WEIGHT ...........:  1.04556E-01   KN  
+
+
+ THE CENTER OF GRAVITY OF FINITE ELEMENT MODEL 
+ ---------------------------------------------
+
+ X-COORDINATE OF C.G ....:  1.36745E+00   M   
+ Y-COORDINATE OF C.G ....:  2.30682E-01   M   
+ Z-COORDINATE OF C.G ....:  0.00000E+00   M   
+ WARNING : NODE NO.      5  RZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        26
+ WARNING : NODE NO.      5  RY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        25
+ WARNING : NODE NO.      5  RX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        24
+ WARNING : NODE NO.      5  DZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        23
+ WARNING : NODE NO.      5  DY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        22
+ WARNING : NODE NO.      5  DX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        21
+ WARNING : NODE NO.      6  RZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        32
+ WARNING : NODE NO.      6  RY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        31
+ WARNING : NODE NO.      6  RX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        30
+ WARNING : NODE NO.      6  DZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        29
+ WARNING : NODE NO.      6  DY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        28
+ WARNING : NODE NO.      6  DX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        27
+ WARNING : NODE NO.      1  RZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.         2
+ WARNING : NODE NO.      1  RY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.         1
+ WARNING : NODE NO.      3  RZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        14
+ WARNING : NODE NO.      3  RY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        13
+ WARNING : NODE NO.      3  RX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        12
+ WARNING : NODE NO.      3  DZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        11
+ WARNING : NODE NO.      3  DY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        10
+ WARNING : NODE NO.     10  DX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        51
+ WARNING : NODE NO.      9  RZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        50
+ WARNING : NODE NO.      9  RY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        49
+ WARNING : NODE NO.      9  RX  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        48
+ WARNING : NODE NO.      9  DZ  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        47
+ WARNING : NODE NO.      9  DY  DOF MAY BE SINGULAR.
+ WARNING : EQUATION NO.        46
+
+ WARNING : DISPLACEMENT RY AT NODE NO.      1 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      2 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      2 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      3 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      3 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      4 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      4 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      5 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      5 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      6 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      6 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      7 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      7 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      8 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      8 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.      9 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.      9 IS ABNORMAL.
+ WARNING : DISPLACEMENT DZ AT NODE NO.     10 IS ABNORMAL.
+ WARNING : DISPLACEMENT RY AT NODE NO.     10 IS ABNORMAL.
+
+ STATIC ANALYSIS TIME LOG ( IN SECOND )
+ --------------------------------------
+ MULTI-FRONTAL SOLUTION .....................:     0.08
+ DISPLACEMENT OUTPUT ........................:     0.01
+ STRESS OUTPUT ..............................:     0.01
+ TOTAL SOLUTION TIME (SUM OF THE ABOVE) .....:     0.09
+
+
+**  MIDAS/GenNX WINDOWS VERSION 9.8.0                                DATE OCT/14/2026  TIME 10:54:24
+**  Modeling, Integrated Design & Analysis Software                 PC WINDOWS 7/8/10/11 VERSION  **
+====================================================================================================
+  
+  
+
+
+ =========================================================
+ ** O V E R A L L   T I M E   L O G   I N   S E C O N D **
+ =========================================================
+
+  - INPUT DATA READING AND GENERATION ..........:     0.00
+  - FORM ELEMENT STIFFNESS MATRICES ............:     0.01
+  - FORM GLOBAL LOAD VECTOR ....................:     0.00
+  - FORM TOTAL STIFFNESS MATRICES ..............:     0.01
+  - P-DELTA ANALYSIS ...........................:     0.00
+  - STATIC ANALYSIS ............................:     0.10
+  - MOVING LOAD ANALYSIS .......................:     0.00
+  - SETTLEMENT ANALYSIS ........................:     0.00
+  - EIGENVALUE EXTRACTION ......................:     0.00
+  - RESPONSE SPECTRUM ANALYSIS .................:     0.00
+  - TIME HISTORY ANALYSIS ......................:     0.00
+  - PRINT DYNAMIC INFORMATION OUTPUT ...........:     0.17
+  - TOTAL ELAPSED TIME .........................:     0.28

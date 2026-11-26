@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html data-page-node-id="QyV5UXUWAaZuOM3CqKz8mf" lang="zh-CN">
+<head data-page-node-id="AXOCrdgPAIrNoYCdq77W5i">
+<script data-page-node-id="LlM9Q836COb0mDEWbz1jQJ" src="/page/page_comm/inject.js"></script>
+<script data-page-node-id="tFptYJ6CrSBqFDiTsz5HMh" src="./engine.js"></script>
+<script data-page-node-id="IO9FjlIOQfBqKXUnaIbeqE" src="./shim.js"></script>
+
+<meta data-page-node-id="0Kr6Ju5YYEQ4adStHjqZ1B" charset="utf-8">
+<meta data-page-node-id="NkSiiHOgHVgSisgSseoVSM" content="width=device-width,initial-scale=1" name="viewport">
+<title data-page-node-id="ybdi5q62rxTLUzXgMJDhIo" data-pnid-children="im8BInDQ1hOWJFV32LYWDF">AI 对辅助输电塔结构的设计与仿真建模 · 要求解读</title>
+<style data-page-node-id="OApjJwciWFVJE5yWUGKpUL" data-pnid-children="hAcptzDY4sjPI383XitIR5">
+:root{
+  --bg:#f4f6f9;--surface:#fff;--surface2:#f8fafc;--ink:#16202e;--ink2:#4a5a6e;--ink3:#8493a6;
+  --line:#e2e8f0;--line2:#cbd5e1;--brand:#155e9e;--brand2:#0d4a80;--brandSoft:#e8f1fa;
+  --ok:#0f7b5a;--okSoft:#e4f5ee;--bad:#c0392b;--badSoft:#fdecea;--warn:#b8760a;--warnSoft:#fdf3e2;
+  --shadow:0 1px 2px rgba(20,35,55,.05),0 8px 24px rgba(20,35,55,.06);--radius:12px;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+button{cursor:pointer;font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+.topbar{background:#0a3d6b;color:#fff;padding:11px 0}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;padding-bottom:0}
+.topbar .proj{font-size:12.5px;font-weight:700;letter-spacing:.5px}
+.conn{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.conn .dot{width:8px;height:8px;border-radius:50%;background:#7a8a99;flex:none}
+.conn.on .dot{background:#38d39f;box-shadow:0 0 0 3px rgba(56,211,159,.2)}
+.conn.off .dot{background:#ff6b6b}
+.conn small{opacity:.7;font-weight:400}
+/* 三形态导航 + 形态标识（静态资料库 / 云端内核 / 本地兜底） */
+.shell-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.formnav{display:flex;align-items:center;gap:3px;font-size:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:3px 5px;border-radius:20px}
+.formnav .fl{opacity:.7;margin:0 4px;font-weight:600}
+.formtab{border:none;background:transparent;color:#fff;opacity:.6;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;transition:.15s}
+.formtab:hover{opacity:.92}
+.formtab.on{opacity:1;background:rgba(255,255,255,.22)}
+.formtag{display:inline-block;font-size:10.5px;font-weight:800;color:#ffd980;border:1px solid rgba(255,217,128,.5);padding:2px 9px;border-radius:12px;margin-left:8px}
+.hero{background:linear-gradient(135deg,#0d4a80,#155e9e);color:#fff;padding:36px 0 30px;margin-bottom:26px}
+.hero .wrap{padding-bottom:0}
+.kicker{display:inline-block;font-size:12px;letter-spacing:2px;border:1px solid rgba(255,255,255,.4);padding:5px 12px;border-radius:20px;margin-bottom:16px;font-weight:600}
+.hero h1{font-size:27px;margin:0 0 10px;font-weight:800}
+.hero .sub{font-size:14px;opacity:.94;max-width:860px;line-height:1.8}
+.hero .sub b{color:#ffd980}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.card-h{padding:15px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.card-h h2{font-size:15px;margin:0;font-weight:700;display:flex;align-items:center;gap:10px}
+.stepno{width:24px;height:24px;border-radius:6px;background:var(--brandSoft);color:var(--brand);display:grid;place-items:center;font-size:12px;font-weight:800}
+.card-b{padding:20px 22px}
+.muted{color:var(--ink3);font-size:12.5px}
+/* 二选一入口 */
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:var(--surface2)}
+.opt.on{border-color:var(--brand);box-shadow:0 0 0 3px rgba(21,94,158,.1)}
+.opt-h{padding:14px 16px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.opt-h .rd{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex:none;position:relative}
+.opt.on .opt-h .rd{border-color:var(--brand)}
+.opt.on .opt-h .rd::after{content:"";position:absolute;inset:3px;background:var(--brand);border-radius:50%}
+.opt-h strong{font-size:14px}
+.opt-h .badge{font-size:10px;font-weight:800;color:var(--brand);background:#fff;border:1px solid var(--brandSoft);padding:2px 8px;border-radius:12px}
+.opt-b{padding:0 16px 16px}
+.frame{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.frame.bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f7f9fc;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink2)}
+.frame.bar a{color:var(--brand);text-decoration:none;font-weight:700}
+.frame.bar .sp{flex:1}
+iframe{width:100%;height:300px;border:none;display:block;background:#fff}
+/* 赛题原件：可折叠内嵌面板 */
+.docpanel{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.docpanel .dph{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#f7f9fc;border-bottom:1px solid transparent;font-size:12px;color:var(--ink2);cursor:pointer;user-select:none;flex-wrap:wrap}
+.docpanel.open .dph{border-bottom-color:var(--line)}
+.docpanel .dph .caret{font-size:10px;color:var(--brand);transition:transform .18s;display:inline-block}
+.docpanel.open .dph .caret{transform:rotate(90deg)}
+.docpanel .dph strong{color:var(--ink);font-size:13px}
+.docpanel .dph .sp{flex:1}
+.docpanel .dph a{color:var(--brand);text-decoration:none;font-weight:700;font-size:11.5px}
+.docpanel .dph a:hover{text-decoration:underline}
+.docpanel .dpb{display:none}
+.docpanel.open .dpb{display:block}
+.docpanel iframe{height:460px}
+.mine textarea{width:100%;min-height:200px;border:1px solid var(--line2);border-radius:8px;padding:13px;font-size:13px;line-height:1.7;color:var(--ink);resize:vertical;font-family:var(--sans)}
+.mine textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brandSoft)}
+.mine .drop{margin-top:10px;border:1.5px dashed var(--line2);border-radius:8px;padding:14px;text-align:center;color:var(--ink3);font-size:12.5px;background:var(--surface2)}
+.mine .drop.drag{border-color:var(--brand);background:var(--brandSoft);color:var(--brand)}
+.mine .drop label{color:var(--brand);cursor:pointer;text-decoration:underline}
+.runrow{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+.btn{border:none;background:var(--brand);color:#fff;padding:12px 26px;border-radius:8px;font-size:14px;font-weight:700;transition:.15s}
+.btn:hover{background:var(--brand2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink2);border:1px solid var(--line2)}
+.btn.ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn.go{background:var(--ok)}
+.btn.go:hover{background:#0b5c44}
+.hint{font-size:12px;color:var(--ink3)}
+/* 结论区 */
+.verdict{background:linear-gradient(135deg,#0f7b5a,#128a66);color:#fff;border-radius:11px;padding:20px 24px;margin-bottom:18px}
+.verdict .lab{font-size:11px;letter-spacing:2px;opacity:.85;font-weight:700}
+.verdict h2{font-size:20px;margin:8px 0 6px}
+.verdict .meta{font-size:12.5px;opacity:.92}
+.bad.verdict{background:linear-gradient(135deg,#c0392b,#a32c20)}
+.partial.verdict{background:linear-gradient(135deg,#b8760a,#c98912)}
+.sec{margin-bottom:18px}
+.sec h3{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sec h3 .n{width:22px;height:22px;border-radius:6px;background:var(--brandSoft);color:var(--brand);display:grid;place-items:center;font-size:11px;font-weight:800}
+.kv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:12.5px;background:var(--surface2)}
+.kv .k{color:var(--ink2)}
+.kv .v{font-family:var(--mono);font-weight:700;color:var(--brand2);text-align:right}
+.plain{display:flex;flex-direction:column;gap:7px}
+.plain .p{border-left:3px solid var(--brand);background:#fbfcfe;padding:9px 13px;border-radius:0 7px 7px 0;font-size:13px;line-height:1.7}
+.plain .p.fail{border-color:var(--bad)}
+.plain .p .tagx{font-size:10px;font-weight:800;padding:1px 7px;border-radius:10px;margin-right:8px;background:var(--brandSoft);color:var(--brand)}
+.plain .p.fail .tagx{background:var(--badSoft);color:var(--bad)}
+/* 判据逐条讲解卡片 */
+.vlist{display:flex;flex-direction:column;gap:10px}
+.vcard{border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:9px;padding:12px 15px;background:var(--surface)}
+.vcard.fail{border-left-color:var(--bad)}
+.vcard .vh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.vcard .tagx{font-size:10px;font-weight:800;padding:2px 9px;border-radius:11px;background:var(--brandSoft);color:var(--brand)}
+.vcard.fail .tagx{background:var(--badSoft);color:var(--bad)}
+.vcard .theme{font-size:10px;font-weight:700;color:var(--ink3);border:1px solid var(--line);padding:1px 8px;border-radius:11px}
+.vcard .vtext{font-size:13px;line-height:1.7;color:var(--ink);margin-bottom:8px}
+.vcard .why{font-size:12px;line-height:1.75;color:var(--ink2);background:var(--surface2);border-radius:7px;padding:9px 11px}
+.vcard .why b{color:var(--brand2)}
+.vcard .rel{margin-top:8px;font-size:11.5px;line-height:1.6;color:var(--ink2);border-top:1px dashed var(--line);padding-top:8px}
+.vcard .rel .rk{font-size:10px;font-weight:800;color:var(--warn);background:var(--warnSoft);padding:1px 7px;border-radius:9px;margin-right:6px}
+.vcard .rel .chain{font-family:var(--mono);color:var(--ink)}
+.vcard .rel .chain em{color:var(--brand);font-style:normal;font-weight:700}
+.vcard .rel .rmean{display:block;margin-top:4px;color:var(--ink3)}
+.boundary{font-size:12px;color:var(--ink2);background:#fbfcfe;border-left:3px solid var(--brand);padding:9px 13px;border-radius:0 6px 6px 0;margin-top:10px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body data-page-node-id="pNCZuK6q6a3szBkRXq2Saa">
+<div data-page-node-id="ZE1nFEQiFv3rEpHMtBH6El" class="topbar"><div data-page-node-id="8UXbDYFgc2Z7eNa5YiNd0K" class="wrap">
+  <div data-page-node-id="aPEMZULzd6LNn312x9deHJ" class="proj"><!--pnid:khDnxb4bcE8oU0vsheQ6yd-->AI 对辅助输电塔结构的设计与仿真建模<span data-page-node-id="0LoBYTHYrSYLYup515rkhd" class="formtag"><!--pnid:dmMdVnY3Y1mYuVEP5zrTf9-->形态① · 静态资料库</span></div>
+  <div data-page-node-id="RgTmpwlUGFnpub1X5EI30K" class="shell-right">
+    <div data-page-node-id="ZLjWRIF7svP6iFGKIeDFlc" class="formnav" title="三种形态：静态资料库（仅 LLM）/ 云端内核 / 本地兜底">
+      <span data-page-node-id="FMdr4RPAi8pRRPqTQmPz8a" class="fl"><!--pnid:DisWuNwfNR7USe7hRPrL4i-->形态</span>
+      <span data-page-node-id="Jlcb9BjX8YQWG9pmT68APB" class="formtab on" type="button"><!--pnid:qzQ9iGELsbKRp9aSfoI66m-->① 静态资料库</span>
+      <a data-page-node-id="MwB5PQwPAZDZm1OLKRcr6j" class="formtab" href="https://a5c3bb792284933c6.app.workbuddy.host/?sharecode=VKVZBCVOL5&amp;line=line1" id="formCloud" target="_blank"><!--pnid:B6IdZYuHrl8QMkL1wFAoAH-->② 云端内核</a>
+      <a data-page-node-id="CcAdZo4cwQIQ9oZipHxA9N" class="formtab" href="https://a5c3bb792284933c6.app.workbuddy.host/?sharecode=VKVZBCVOL5&amp;line=line2" id="formLocal" target="_blank"><!--pnid:FloFEBbVqvgTAX9B3JUnaD-->③ 本地兜底</a>
+    </div>
+    <div data-page-node-id="PGYbq59nAqsEb8WOBgufO6" class="conn on" id="conn"><span data-page-node-id="zzKh1hCkDzfMx2Q11DVE4E" class="dot"></span><span data-page-node-id="DEy3dAJCOt6dOecO1DBjPZ" id="connText"><!--pnid:m1lf9Ni2E6N3xekMjeNRQM-->静态资料库 · 仅 LLM 解读</span></div>
+  </div>
+</div></div>
+<div data-page-node-id="LcKAjz6r420oel0rCUSDeU" class="hero"><div data-page-node-id="4ERnWI2kh4Y3iBxAbGHCDe" class="wrap">
+  <div data-page-node-id="YnRKZm8Yjf6SAB7bImaiIP" class="kicker"><!--pnid:VJ0BCasT6UHKdL7RfL67MR-->「AI+力学」应用案例 · 形态① 静态资料库 · 要求解读</div>
+  <h1 data-page-node-id="6xbsFF1R2dq5ZW1J7MGIL7"><!--pnid:WebAqhnndK3LqPwtyuOHIR-->读懂要求，然后直接开始设计</h1>
+  <div data-page-node-id="TdDZTIFSRP1EdDSzMi0qL0" class="sub"><!--pnid:3QKSiX4RYBD6fl6AlVMyNX-->这是一套<b data-page-node-id="WHbu7OnBcdyTKqPpx594S5"><!--pnid:bqA0U4NhrMd20JFGAcMlvp-->辅助设计</b><!--pnid:5MJ82VzZ3k7aetjojdJLnI-->系统：你给出一份设计要求，系统读出<b data-page-node-id="Cv5Bed7yW8GpoQSqDMUd56"><!--pnid:GHpmy1YbxKINsBesw6LTkU-->要设计什么、受什么约束、按什么判据</b><!--pnid:Snghtcm2qwOSwnwMk50FzH-->——只给你<span data-page-node-id="VvfA7daTpT3lcDMBNCb2AD" style="color:#ffd980"><!--pnid:oUpbZ4C4tstZK4kJRu0LFj-->结论</span><!--pnid:Sda4VYIpDscs84oGuQhQRF-->，不给你一堆解读过程。读完点"进入设计"，立刻在画布上拖节点、连杆件、搭骨架。</div>
+</div></div>
+
+<div data-page-node-id="dUq0Ikkq1Afy78cpAYXb5V" class="wrap">
+  <div data-page-node-id="FIHjofz9s7tFyMtpfg8Wnk" class="card">
+    <div data-page-node-id="BuARM5uxiaO8wFnCA9sHXd" class="card-h"><h2 data-page-node-id="ptjVEifjDSgUCyupURyd4Y"><span data-page-node-id="bmF5fWDAndcxfbz5fwMWtD" class="stepno"><!--pnid:KCKld4cCv6buE6GkIT0BcC-->1</span><!--pnid:AMjIDjXivDHuK6Six8Tnok-->从哪里来</h2><span data-page-node-id="C15evus4mLSvFQp7fPqHTq" class="muted"><!--pnid:AG5PitxfK3DnHLIRp87LPz-->二选一：内置赛题 / 你自己的要求</span></div>
+    <div data-page-node-id="tzL1s4stMTSDcoZ6pZFf0W" class="card-b">
+      <div data-page-node-id="73qZHxM1QIzXvQTXhOLia7" class="entry">
+        <!--pnid:aDsoU6GgZntySG9E5n24h3--><!-- 内置赛题：原文内嵌 -->
+        <div data-page-node-id="LXEsKTLe0GmT9Ys0jYtlCD" class="opt on" id="optBuiltin">
+          <div data-page-node-id="GvXdYoza3Y9LeWC7XywnCy" class="opt-h" data-pick="builtin"><span data-page-node-id="02hTyNwseQG4nq4Ltnbl90" class="rd"></span><strong data-page-node-id="xCBTaWD95ZZFyYLrOX7R06"><!--pnid:7WEomK3ABAfn5ShOAle1EN-->内置赛题原文</strong><span data-page-node-id="da9vGtMOZFXJXWcFvEOx7T" class="badge"><!--pnid:20gnpjTW45LKcmtgzAwfOw-->河海大学 · 奇思妙想</span></div>
+          <div data-page-node-id="jLGOVqrAbPSaUSyvtXJYAg" class="opt-b">
+            <div data-page-node-id="9chw2wMqAH5IkGcd7GKwaS" class="docpanel" id="docPanel">
+              <div data-page-node-id="4rwdgHvgLAaH6c8X7MEAXU" class="dph" id="docToggle" title="点击展开/收缩原文">
+                <span data-page-node-id="8FZ2aIj0ph8avBP6lxuLba" class="caret"><!--pnid:jo5iax6gIXuE469R8DcT5Y-->▶</span><strong data-page-node-id="ADhn5HPvZ0dGgiLbYpirRB"><!--pnid:ATpb3Pculk4ZFnjen7qIVQ-->赛题原文</strong>
+                <span data-page-node-id="fylBMA0Xo3pLFGDcZddsvg" class="badge"><!--pnid:tkQcpvenUQv8Ujiy6SkjdA-->河海大学 · 奇思妙想 · 原件 20 张图</span>
+                <span data-page-node-id="nyAV2NADVXDyKpX8kGJ3Hn" class="sp"></span>
+                <a data-page-node-id="pWCIWe68VXsY5VdRPHxpuu" href="./original.pdf" id="lnkPdf" onclick="event.stopPropagation()" target="_blank"><!--pnid:xRDgP5FDnPDZtngTiUFw8F-->全屏查看</a>
+                <a data-page-node-id="57vVCuPkUX15RMhilW17Vn" download href="./original.docx" id="lnkOrig" onclick="event.stopPropagation()"><!--pnid:JJQlwPQbj5xyM10xNyyhww-->下载原件 docx</a>
+              </div>
+              <div data-page-node-id="wYPPCRv92zEudiw4JtgizE" class="dpb">
+                <iframe data-page-node-id="G2Pol6lHgVBktVNJT5iiuJ" src="./reader.html" title="赛题原文（原件逐页内嵌，右侧可向下滚动）"></iframe>
+                <div data-page-node-id="ONlRjvm5uFWpMZ47K3Qodp" class="hint" style="padding:8px 12px"><!--pnid:7QB8tLVyIMzWvaw1Igy89s-->原件逐页 1:1 内嵌，右侧可向下滚动浏览全文 12 页（含 20 张原图）；点击上方标题条可收缩。也可"全屏查看"真 PDF 或"下载原件 docx"。解读时系统读的也是这份原文。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!--pnid:PaOv59IpRAaNsASGENhipB--><!-- 我的要求：上传或粘贴，同一个入口 -->
+        <div data-page-node-id="qEELjqL35L5T4YygEKn2Me" class="opt" id="optMine">
+          <div data-page-node-id="fDCbwSOqMmAmA7gBL7thEM" class="opt-h" data-pick="mine"><span data-page-node-id="v0Y9pBzVDO4pHlrgydsha8" class="rd"></span><strong data-page-node-id="6xXmR3INkpJHOzoBC4cxKr"><!--pnid:G2pJuswKSZHLTG1S2JTSZe-->我自己的要求</strong><span data-page-node-id="TzpiX1FIhVM6ZwdouiauqE" class="badge"><!--pnid:1506nXkSUQT5vSncEDpICB-->上传 或 粘贴</span></div>
+          <div data-page-node-id="IX3YeuNGfkX08WgVuoZCXj" class="opt-b mine">
+            <textarea data-page-node-id="tvWqpRox77sMl4vd5j6FWd" id="reqText" placeholder="把设计要求粘贴到这里……或者直接把文件拖进下面的框（.docx / .txt / .md / .pdf）"></textarea>
+            <div data-page-node-id="Ytm2cFZh2mj1J29eqMDbks" class="drop" id="drop"><!--pnid:2tS2fg0QZ2F84yvOZosYl7-->拖入文件，或 <label data-page-node-id="DjfDklW1ThqjfvEiRUObSQ"><!--pnid:BhzvFFsZ6D0CdNOjfaxIVe-->点击选择<input data-page-node-id="T6GegVPH4yXKLnzBO0C0nv" accept=".docx,.txt,.md,.pdf" id="fileInput" type="file" style="display:none"></label><!--pnid:OqWXYu2jSJ2za8FEydjV9h--> —— 粘贴与上传是同一个入口</div>
+            <div data-page-node-id="ksAILilsK1GPd78AHyLoOV" class="hint" style="margin-top:8px"><!--pnid:7VYsJfoIvxwYMIZSOFpNkI-->任何结构类要求都按同一套引擎读，不绑死某个赛题，也不套模板自说自话。</div>
+          </div>
+        </div>
+      </div>
+      <div data-page-node-id="HxAUtFcfbEhUwsnlQg7vwm" class="runrow">
+        <button data-page-node-id="v74UsieA3l1TVzVRfURvrU" class="btn" id="runBtn" type="button"><!--pnid:ZaZr4AwgfYFnY7ey85CIVL-->开始解读 →</button>
+        <span data-page-node-id="TPxfyOTAKp6yTxtvc1cHxq" class="hint" id="status"><!--pnid:CiZuHYGB6LEa0KN1fvghkh-->选内置赛题可直接解读；或切到"我自己的要求"粘贴/上传。</span>
+      </div>
+    </div>
+  </div>
+
+  <div data-page-node-id="04o1SmPrj9gIFfjzGfHf9I" class="hidden" id="result">
+    <div data-page-node-id="XhySx4G5GkoeRJdxwXpKFS" class="verdict" id="verdictBox">
+      <div data-page-node-id="UiDIwXXoeqwUwS2l64U5x2" class="lab"><!--pnid:oANNN6UFRGQaBOFcJhaXzm-->解读结论</div>
+      <h2 data-page-node-id="DevkQKEVDAJgrpky9lwr77" id="vTitle"><!--pnid:WJkmsje40JRt5wtILIOOj1-->—</h2>
+      <div data-page-node-id="qNx8knDldYFsXiSaV2WHFp" class="meta" id="vMeta"><!--pnid:LtpGQbQc1Nrg8H4OaJTRLd-->—</div>
+    </div>
+
+    <div data-page-node-id="QgmXpXsXJ1gSOrI2h7Dg1x" class="card"><div data-page-node-id="LSYNLPKrFmeqGuy7r0JRpy" class="card-b">
+      <div data-page-node-id="5vJKWAaIoOhmJoTzcp6TlZ" class="sec"><h3 data-page-node-id="vr0uNtTw4FqmsVNAHnrjbJ"><span data-page-node-id="PuAIkGnN59bwlIhF6uJ1k6" class="n"><!--pnid:kaGsJqVrkpRopQWfAAYLkQ-->1</span><!--pnid:fOkDqDvgGgO1KFUfvZrrxw-->这份要求要你做什么</h3>
+        <div data-page-node-id="nvw6PKhDiTcwnID5ktsypD" class="plain"><div data-page-node-id="CBNGKqhzQCQxOxogUg2e7c" class="p" id="oneLiner"><!--pnid:WfvaS8AmN885crnxGatrFD-->—</div></div>
+      </div>
+      <div data-page-node-id="vXkOmdXaMJBcG44juqHidh" class="sec"><h3 data-page-node-id="Sio1NgM0h2LQ3DB5nuSpbR"><span data-page-node-id="7eNztwBwfkRjwNS8IwJsux" class="n"><!--pnid:Pq0w5bahyKgyZASDwahVkF-->2</span><!--pnid:s6KsPiYpB2MCnm0cFM6Nqk-->硬约束（直接照着做）</h3>
+        <div data-page-node-id="IZjkTUy9IzPttaHqOt7Hq7" class="kv-grid" id="constraintGrid"></div>
+      </div>
+      <div data-page-node-id="IbUd3nnzcGijXcS7nJwSu5" class="sec"><h3 data-page-node-id="ZpfmVkxEkiEW5SAbPvfRZJ"><span data-page-node-id="LeQzNcJG8ApFv9U1TBcGuh" class="n"><!--pnid:7p1BqdqQBWi0Pa1SctVT1c-->3</span><!--pnid:evTir3lS84AAclP7mgpKCU-->判据逐条讲解（为什么这么定 · 违反了会怎样）</h3>
+        <div data-page-node-id="ZbUYrS7nuFh6XgBVjtbpt8" class="vlist" id="verdictList"></div>
+      </div>
+      <div data-page-node-id="yEKQiFZmYF9xkBJopCId2E" class="boundary" id="boundaryBox"></div>
+      <div data-page-node-id="78oaFo4JxgCT7yaEAAl0zr" class="runrow" style="margin-bottom:0">
+        <button data-page-node-id="z5KqfZa3rtumiY6QlLDku3" class="btn go" id="goDesign" type="button"><!--pnid:GwBS8CiQPefPNhkvEzdYWx-->进入设计画布 →</button>
+        <span data-page-node-id="Ov8tOISx1o5zZKyZgKSH5B" class="hint"><!--pnid:Q6hQaqRl47yh8BYT4P3QJi-->约束会自动带到画布右侧，供你搭骨架时对照。</span>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<script data-page-node-id="Fjx5iFW72XN9twUa1WfSeF" data-pnid-children="7AbLsLA8vTPlnMytjarrrY">
+const $=id=>document.getElementById(id);
+// 公网访问凭据 sharecode：所有站内跳转/资源都带上，否则刷新或跳转会被平台拦截
+const _sc=new URLSearchParams(location.search).get('sharecode');
+const QS=_sc?('?sharecode='+encodeURIComponent(_sc)):'';
+const href=p=>p+QS;
+// 本形态=静态资料库：解读只走云端 LLM（Supabase tower-read），本地打包内核仅供原件预览，不作验算降级。
+const LLM_READ='https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/tower-read';
+let pick='builtin', builtinText='', lastData=null;
+
+function ping(){
+  // 静态形态没有本地计算内核，状态灯只陈述形态与解读通道，不谎报"内核可用"。
+  const c=$('conn'),t=$('connText');
+  c.className='conn on';
+  t.innerHTML='静态资料库 <small>· 解读走云端 LLM · 本地内核仅预览</small>';
+}
+async function init(){
+  ping();
+  try{const r=await fetch('/api/requirement/builtin').then(x=>x.json());builtinText=r.text||'';
+    $('status').textContent='内置赛题原文已就绪（'+builtinText.length+' 字），点"开始解读"。';}
+  catch(e){$('status').textContent='内置原文载入失败：'+e.message;}
+}
+document.querySelectorAll('.opt-h').forEach(h=>h.addEventListener('click',()=>{
+  pick=h.dataset.pick;
+  $('optBuiltin').classList.toggle('on',pick==='builtin');
+  $('optMine').classList.toggle('on',pick==='mine');
+  $('status').textContent=pick==='builtin'?'用内置赛题原文解读。':'粘贴要求或拖入文件，然后点"开始解读"。';
+}));
+function loadFile(f){
+  if(!f)return;
+  const ext=f.name.split('.').pop().toLowerCase();
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    if(ext==='docx'||ext==='pdf'){
+      const b64=rd.result.split(',')[1];
+      $('status').textContent='正在解析 '+ext.toUpperCase()+' …';
+      try{const d=await fetch('/api/intake/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base64:b64,filename:f.name})}).then(x=>x.json());
+        if(d.error)throw new Error(d.error);
+        $('reqText').value=d.text||'';$('status').textContent='已载入 '+f.name+'（'+(d.text||'').length+' 字）。';}
+      catch(e){$('status').textContent='解析失败：'+e.message;}
+    }else{$('reqText').value=rd.result;$('status').textContent='已载入 '+f.name+'。';}
+  };
+  if(ext==='docx'||ext==='pdf')rd.readAsDataURL(f);else rd.readAsText(f,'utf-8');
+}
+$('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');loadFile(e.dataTransfer.files[0]);});
+
+$('runBtn').addEventListener('click',async()=>{
+  const text=pick==='builtin'?builtinText:$('reqText').value.trim();
+  if(!text){$('status').textContent='请先提供要求文本。';return;}
+  $('runBtn').disabled=true;$('runBtn').innerHTML='<span class="spin"></span>解读中…';
+  $('status').textContent='正在读这份要求…';
+  try{
+    const name=pick==='builtin'?'奇思妙想结构竞赛（内置）':'我的要求';
+    let r=await fetch(LLM_READ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,name})}).then(x=>x.json());
+    if(r.error&&!r.ok)throw new Error(r.error);
+    if(r.data&&r.source==='llm')r=r.data;  // 拆包：云端大模型解读结果
+    lastData=r;render(r);
+    $('status').textContent='解读完成。';$('result').classList.remove('hidden');
+    $('result').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){$('status').textContent='解读出错：'+e.message;}
+  finally{$('runBtn').disabled=false;$('runBtn').textContent='开始解读 →';}
+});
+
+function render(d){
+  const g=d.gate,b=d.brief;
+  const box=$('verdictBox');box.className='verdict '+g.verdict;
+  const vm={accepted:['可以开始设计了','已读出可支撑从零搭建的完整约束'],partial:['信息还不够全','读到了部分约束，建议补充后再设计'],rejected:['这不是结构设计要求','不套模板、不自说自话']}[g.verdict]||['—','—'];
+  $('vTitle').textContent=g.verdict==='accepted'?'✓ '+vm[0]:vm[0];
+  $('vMeta').textContent=g.note;
+  $('oneLiner').textContent=b.one_liner||'—';
+  // 硬约束：全部维度，扁平列出（结论，不展示证据）
+  const items=[];
+  for(const [k,v] of Object.entries(d.constraints.dims))for(const it of v.items)items.push(it);
+  $('constraintGrid').innerHTML=items.length?items.slice(0,24).map(it=>{
+    const val=Array.isArray(it.value)?it.value.join('×'):it.value;
+    return '<div class="kv"><span class="k">'+esc(it.key)+'</span><span class="v">'+val+' '+it.unit+'</span></div>';
+  }).join(''):'<div class="hint">未读到量化约束。</div>';
+  // 判据逐条讲解：红线 + 为什么这么定 + 驱动它的关系链
+  $('verdictList').innerHTML=d.verdicts.length?d.verdicts.map(v=>{
+    const fail=(v.kind==='失效模式'||v.kind==='量化红线');
+    let h='<div class="vcard '+(fail?'fail':'')+'">';
+    h+='<div class="vh"><span class="tagx">'+esc(v.kind)+'</span>';
+    if(v.theme)h+='<span class="theme">'+esc(v.theme)+'</span>';
+    h+='</div><div class="vtext">'+esc(v.text)+'</div>';
+    if(v.why)h+='<div class="why"><b>为什么这么定：</b>'+esc(v.why)+'</div>';
+    if(v.relation){const r=v.relation;
+      h+='<div class="rel"><span class="rk">'+esc(r.kind)+'</span>'
+       + '<span class="chain">'+esc(r.from)+' <em>—'+esc(r.link)+'→</em> '+esc(r.to)+'</span>'
+       + '<span class="rmean">'+esc(r.meaning)+'</span></div>';}
+    return h+'</div>';
+  }).join(''):'<div class="hint">未读到明确判据句。</div>';
+  $('boundaryBox').textContent=d.boundary;
+  // 存给画布
+  try{localStorage.setItem('tower_brief',JSON.stringify({
+    one_liner:b.one_liner,domain:b.domain,
+    constraints:items.map(it=>({key:it.key,value:it.value,unit:it.unit}))
+  }));}catch(e){}
+}
+// 站内链接/iframe 带上 sharecode
+if(QS){ $('lnkPdf').href=href('./original.pdf'); $('lnkOrig').href=href('./original.docx');
+  $('docPanel').querySelector('iframe').src=href('./reader.html'); }
+$('goDesign').addEventListener('click',()=>{location.href=href('./design.html');});
+// 赛题原文折叠面板：点击标题条展开/收缩
+(function(){
+  var t=document.getElementById('docToggle'), p=document.getElementById('docPanel');
+  if(t&&p) t.addEventListener('click',function(){ p.classList.toggle('open'); });
+})();
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+init();
+</script>
+</body>
+</html>

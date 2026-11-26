@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html data-page-node-id="B9z4gcSxUGBWpMtXeGemXy" lang="zh-CN">
+<head data-page-node-id="daQ4j6SOSIrCgDEqsrNxZB">
+<script data-page-node-id="Nek2jWzrlDxqSu8VZk2zeH" src="/page/page_comm/inject.js"></script>
+<script data-page-node-id="O1b3aRAo7TZJmv2Lj0iDWS" src="./engine.js"></script>
+<script data-page-node-id="VLfEtaTNvqNXMYyJMiSB3Y" src="./shim.js"></script>
+
+<meta data-page-node-id="E5Z0iUi8nh6whrflxkkkE5" charset="utf-8">
+<meta data-page-node-id="hfg3t56urmpZqYjunlrNXH" content="width=device-width,initial-scale=1" name="viewport">
+<title data-page-node-id="2iRkJPXoUjxxn60JXwFLua" data-pnid-children="8Wo5ov17WWyMSDGqmTupkC">AI 对辅助输电塔结构的设计与仿真建模 · 三维设计台</title>
+<style data-page-node-id="4kTt0f8NcWXfp3OoghODq9" data-pnid-children="mRTvoiaCmtYeW3Q69H7GqK">
+:root{
+  --bg:#f4f6f9;--surface:#fff;--surface2:#f8fafc;--ink:#16202e;--ink2:#4a5a6e;--ink3:#8493a6;
+  --line:#e2e8f0;--line2:#cbd5e1;--brand:#155e9e;--brand2:#0d4a80;--brandSoft:#e8f1fa;
+  --ok:#0f7b5a;--okSoft:#e4f5ee;--bad:#c0392b;--badSoft:#fdecea;--warn:#b8760a;--warnSoft:#fdf3e2;
+  --shadow:0 1px 2px rgba(20,35,55,.05),0 8px 24px rgba(20,35,55,.06);--radius:12px;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{cursor:pointer;font-family:inherit}
+.wrap{max-width:1720px;margin:0 auto}
+.topbar{background:#0a3d6b;color:#fff;padding:9px 0}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.topbar .proj{font-size:12.5px;font-weight:700;letter-spacing:.4px}
+.topbar .proj small{font-weight:400;opacity:.7;margin-left:8px}
+.conn{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;padding:4px 11px;border-radius:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:#7a8a99;flex:none}
+.conn.on .dot{background:#38d39f;box-shadow:0 0 0 3px rgba(56,211,159,.2)}
+.conn.off .dot{background:#ff6b6b}
+.conn small{opacity:.7;font-weight:400}
+/* 三形态导航 + 形态标识（与解读页同一套结构/样式） */
+.shell-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.formnav{display:flex;align-items:center;gap:3px;font-size:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:3px 5px;border-radius:20px}
+.formnav .fl{opacity:.7;margin:0 4px;font-weight:600}
+.formtab{border:none;background:transparent;color:#fff;opacity:.6;padding:3px 9px;border-radius:14px;font-size:11px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;transition:.15s}
+.formtab:hover{opacity:.92}
+.formtab.on{opacity:1;background:rgba(255,255,255,.22)}
+.formtag{display:inline-block;font-size:10.5px;font-weight:800;color:#ffd980;border:1px solid rgba(255,217,128,.5);padding:2px 9px;border-radius:12px;margin-left:8px}
+.subbar{background:#fff;border-bottom:1px solid var(--line);padding:7px 0}
+.subbar .wrap{display:flex;align-items:center;gap:14px;padding:0 20px}
+.linkbtn{background:none;border:none;color:var(--brand);font-size:12.5px;font-weight:700;padding:4px 0}
+.linkbtn:hover{text-decoration:underline}
+.briefline{font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.briefline b{color:var(--ink)}
+.tag{font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:12px;letter-spacing:.5px;white-space:nowrap}
+.tag.brief{background:var(--brandSoft);color:var(--brand)}
+.workspace{display:grid;grid-template-columns:206px minmax(0,1fr) 318px;gap:0;height:calc(100vh - 88px)}
+.panel{background:var(--surface);overflow:auto}
+.panel.tool{border-right:1px solid var(--line)}
+.panel.inspect{border-left:1px solid var(--line);border-top:none}
+.right-col{display:flex;flex-direction:column;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.right-col .panel{overflow:visible;flex:none}
+.right-col .panel.inspect{border-left:none}
+.right-col .panel.inspect:first-child{border-bottom:4px solid var(--line)}
+.panel-h{padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;color:var(--ink2);letter-spacing:.5px;background:var(--surface2)}
+.tools{padding:12px}
+.tsec{margin-bottom:16px}
+.tsec .lbl{font-size:10.5px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin-bottom:7px;text-transform:uppercase}
+.tbtn{display:flex;align-items:center;gap:9px;width:100%;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);
+      padding:9px 11px;border-radius:8px;font-size:12.5px;font-weight:600;margin-bottom:7px;text-align:left;transition:.12s}
+.tbtn:hover{border-color:var(--brand);color:var(--brand);background:var(--brandSoft)}
+.tbtn.on{border-color:var(--brand);background:var(--brand);color:#fff;box-shadow:0 2px 8px rgba(21,94,158,.25)}
+.tbtn .ic{font-size:15px;width:18px;text-align:center}
+.tbtn kbd{margin-left:auto;font-family:var(--mono);font-size:9.5px;opacity:.6;border:1px solid currentColor;border-radius:3px;padding:0 4px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.slider-row{font-size:11.5px;color:var(--ink2);margin-bottom:9px}
+.slider-row label{display:flex;justify-content:space-between;margin-bottom:3px}
+.slider-row input[type=range]{width:100%}
+.tip{font-size:11px;color:var(--ink3);line-height:1.7;background:var(--surface2);border-radius:7px;padding:9px 10px;margin-top:8px}
+.tip b{color:var(--brand2)}
+.canvas-panel{display:flex;flex-direction:column;background:var(--bg);min-width:0;overflow:hidden}
+.canvas-bar{padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.canvas-bar .mode{font-size:11.5px;font-weight:700;color:var(--brand2);background:var(--brandSoft);padding:3px 10px;border-radius:12px}
+.canvas-bar .stat{font-size:11.5px;color:var(--ink2);font-family:var(--mono)}
+.canvas-bar .grow{flex:1}
+.mini{border:1px solid var(--line2);background:var(--surface);color:var(--ink2);font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:6px}
+.mini:hover{border-color:var(--brand);color:var(--brand)}
+.mini.danger:hover{border-color:var(--bad);color:var(--bad)}
+.viewtabs{display:flex;gap:3px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.viewtabs .vt{border:none;background:transparent;color:var(--ink2);font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:5px}
+.viewtabs .vt.active{background:var(--brand);color:#fff}
+.svg-wrap{flex:1;min-height:0;position:relative;margin:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas.mode-node,canvas.mode-link,canvas.mode-del{cursor:crosshair}
+.axis{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--ink3);background:rgba(255,255,255,.82);padding:4px 8px;border-radius:6px;pointer-events:none}
+.axis b{color:var(--brand2)}
+.hud{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--ink3);background:rgba(255,255,255,.82);padding:4px 8px;border-radius:6px;pointer-events:none}
+.inspect-body{padding:13px 14px}
+.metric{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:15px}
+.metric .m{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 11px}
+.metric .m .v{font-family:var(--mono);font-size:22px;font-weight:800;color:var(--brand2);line-height:1}
+.metric .m .k{font-size:11px;color:var(--ink2);margin-top:4px}
+.chk{margin-bottom:16px}
+.chk h4{font-size:12px;margin:0 0 8px;color:var(--ink);font-weight:800}
+.chk .row{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;padding:6px 9px;border-radius:6px;margin-bottom:5px;line-height:1.5}
+.chk .row.ok{background:var(--okSoft);color:#0b5c44}
+.chk .row.warn{background:var(--warnSoft);color:#8a5605}
+.chk .row.bad{background:var(--badSoft);color:#a32c20}
+.chk .row .mk{font-weight:800;flex:none}
+.constraints-box{background:var(--surface2);border-radius:8px;padding:10px 11px;max-height:170px;overflow:auto}
+.constraints-box .k{font-size:11.5px;color:var(--ink2);padding:3px 0;border-bottom:1px dashed var(--line)}
+.constraints-box .k:last-child{border:none}
+.constraints-box .k b{font-family:var(--mono);color:var(--brand2)}
+.empty{font-size:11.5px;color:var(--ink3);padding:8px 0}
+.boundary{font-size:11px;color:var(--ink2);background:#fbfcfe;border-left:3px solid var(--brand);padding:8px 10px;border-radius:0 6px 6px 0;margin-top:10px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:5px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;padding:8px 16px;border-radius:20px;z-index:20;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:.92}
+/* 模板库 / 配色 / 仿真 */
+.tpl-list{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.tpl-item{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:11.5px;background:var(--surface2)}
+.tpl-item .nm{flex:1;cursor:pointer;font-weight:700;color:var(--brand2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl-item .nm:hover{text-decoration:underline}
+.tpl-item .del{border:none;background:none;color:var(--ink3);font-size:13px;padding:0 2px}
+.tpl-item .del:hover{color:var(--bad)}
+.color-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ink2);margin-bottom:6px}
+.color-row input[type=color]{width:34px;height:22px;border:1px solid var(--line2);border-radius:4px;padding:0;background:none;cursor:pointer}
+.sim-panel{border-top:2px solid var(--brand);margin-top:4px}
+.sim-panel .panel-h{background:var(--brandSoft);color:var(--brand2)}
+.sim-case{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.sim-case button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:6px 9px;font-size:11.5px;font-weight:600;color:var(--ink2);text-align:left}
+.sim-case button:hover{border-color:var(--brand)}
+.sim-case button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.sim-case button small{float:right;opacity:.75;font-family:var(--mono)}
+.sim-readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.sim-readout .r{background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.sim-readout .r .v{font-family:var(--mono);font-size:17px;font-weight:800;color:var(--brand2)}
+.sim-readout .r .k{font-size:10.5px;color:var(--ink2);margin-top:2px}
+.mode-switch{display:flex;gap:3px;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:2px;margin-bottom:9px}
+.mode-switch button{flex:1;border:none;background:transparent;color:var(--ink2);font-size:11px;font-weight:700;padding:5px 2px;border-radius:5px}
+.mode-switch button.active{background:var(--brand);color:#fff}
+.anim-ctl{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.anim-ctl button{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:5px 12px;font-size:11.5px;font-weight:700;color:var(--brand2)}
+.anim-ctl button:hover{border-color:var(--brand)}
+.anim-ctl .spd{font-size:11px;color:var(--ink2);margin-left:auto}
+.legend{margin-top:8px}
+.legend .bar{height:12px;border-radius:3px;border:1px solid var(--line)}
+.legend .lb{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--ink2);margin-top:3px}
+.sim-note{font-size:10.5px;color:var(--ink3);line-height:1.6;background:var(--surface2);border-radius:6px;padding:7px 9px;margin-top:9px}
+.disp-tag{position:absolute;right:12px;top:12px;background:rgba(10,61,107,.9);color:#fff;font-size:10.5px;padding:5px 10px;border-radius:6px;pointer-events:none;font-family:var(--mono)}
+@media(max-width:1180px){.workspace{grid-template-columns:186px 1fr}.right-col{display:none}}
+</style>
+</head>
+<body data-page-node-id="kPkwN0kygTsUGlxXDO0ioH">
+
+<div data-page-node-id="GAqecYOOiZ6jQsezNS35tM" class="topbar"><div data-page-node-id="Ig9b9XbendzpCLnPpFNt6o" class="wrap">
+  <div data-page-node-id="YODqIjkKQEWKpZtbwNidzO" class="proj"><!--pnid:uxTCcgU5YrH4of8iKJSogK-->AI 对辅助输电塔结构的设计与仿真建模 <small data-page-node-id="FtBIc2O34HY1NavqHkUfl4"><!--pnid:JK1jnoMGfJ5LW7kK2ItdsM-->三维设计台 · 轴测 / 三视图 / 真轨道拖动</small><span data-page-node-id="ka57wlH5Uaahqnr7IqXu5i" class="formtag"><!--pnid:ui74AN1pf4v4xsMDnkMWfC-->形态① · 静态资料库</span></div>
+  <div data-page-node-id="UHasjMcGO6GR7bT09J6DpI" class="shell-right">
+    <div data-page-node-id="3knCMJdFhAJctRHfv9PPIr" class="formnav" title="三种形态：静态资料库（仅 LLM）/ 云端内核 / 本地兜底">
+      <span data-page-node-id="XpSbruuyru5ItMjYcwW8GF" class="fl"><!--pnid:iizTSVxh3rcrdPKrgKbssO-->形态</span>
+      <a data-page-node-id="V5HAN8HulpR7Da7hIFcUn5" class="formtab" href="./index.html" id="formReq"><!--pnid:qNrvCeHsfQ8IhHpePW5Sku-->① 静态资料库</a>
+      <a data-page-node-id="kOSX2Iun7dAOfjR2Bin7FF" class="formtab" href="https://a5c3bb792284933c6.app.workbuddy.host/?sharecode=VKVZBCVOL5&amp;line=line1" id="formCloud" target="_blank"><!--pnid:cDEvYzX0YOBHSqs9JnsL6E-->② 云端内核</a>
+      <a data-page-node-id="BHgDphSFi0XALGHOVubDTz" class="formtab" href="https://a5c3bb792284933c6.app.workbuddy.host/?sharecode=VKVZBCVOL5&amp;line=line2" id="formLocal" target="_blank"><!--pnid:ic8fxREaqMcfbJPFAoBFIe-->③ 本地兜底</a>
+    </div>
+    <div data-page-node-id="pRJ0HGchpYTaucy4NUhHVA" class="conn on" id="conn"><span data-page-node-id="N3t9SpYLyjKedS1g1ZnXDI" class="dot"></span><span data-page-node-id="qlhyiRinBROgpObaNB7SrM" id="connText"><!--pnid:Kbd4ZTOa5cEEkK9ueZjmAm-->静态资料库 · 三维预览</span></div>
+  </div>
+</div></div>
+
+<div data-page-node-id="0ZqgblH1vKIeni9wl02QlH" class="subbar"><div data-page-node-id="U47Ax2OV8TWNjTeZ9o0ADr" class="wrap">
+  <button data-page-node-id="HpJpQdx0N41cRpR9JTj06R" class="linkbtn" id="backBtn"><!--pnid:wBVFzVz87AsmtD0F6N1Xwq-->← 返回要求解读</button>
+  <span data-page-node-id="T3TNd3IIOcoKR9XnIgXGYi" class="tag brief" id="srcTag"><!--pnid:EyfwjMJm5cu0mn4vap9RF0-->自由模式</span>
+  <div data-page-node-id="25iaTQ0oxeHR5kSNn6A6f3" class="briefline" id="briefLine"><!--pnid:1yKRgx2AdVKjEW5eJ6e5VJ-->尚未导入要求——可直接搭建，或先去解读一份设计要求。</div>
+</div></div>
+
+<div data-page-node-id="qhQo6kZz6AAy4HPRRVMRjG" class="workspace">
+
+  <!--pnid:BWycVF3elT6mLLr3CPkQU4--><!-- 左：工具 -->
+  <div data-page-node-id="sbM9p5pQiQql1HES5riFdK" class="panel tool">
+    <div data-page-node-id="Azf3BeSX6t3zR3Rw64ZYmY" class="panel-h"><!--pnid:g4R3Wb5v6NvmocbSijv7jI-->工具箱</div>
+    <div data-page-node-id="pPR9VIFWpVItnNyE5P0siK" class="tools">
+      <div data-page-node-id="nLHliPg9WoQkr2nxz2qYD4" class="tsec">
+        <div data-page-node-id="8cpvPkkj9dFPHULUIUC8PS" class="lbl"><!--pnid:pPdsLEknMbOCclEg48IdQr-->操作模式</div>
+        <button data-page-node-id="hDKUrDh3FrZppXJHCFdMXt" class="tbtn on" data-mode="select"><span data-page-node-id="1zVOCTTS7JifhVDMymtDTN" class="ic"><!--pnid:choFmeJGPdQxAkeCg2QQkf-->✥</span><!--pnid:6v5ilFkuudfkSVHW6JwYox-->选择 / 旋转<kbd data-page-node-id="SFKfntujPNJA82HqQyl8a1"><!--pnid:bImCOHjzHLK39AAsjhhzoy-->V</kbd></button>
+        <button data-page-node-id="he3bS4xBoEVTU7XpLl7YxO" class="tbtn" data-mode="node"><span data-page-node-id="LEgWxVDBwFHecispUmXLnv" class="ic"><!--pnid:FdZCVGl5HJlebtxmSL9DEp-->＋</span><!--pnid:VAnRKhBIDOpOvkMPxMOSAf-->画节点<kbd data-page-node-id="uoE5B8WcNJGOKQBvj3OtEy"><!--pnid:UT3chBJmZvPytSYNxwLasr-->N</kbd></button>
+        <button data-page-node-id="Nd7gWZa6r7JBUhNZGbgAjr" class="tbtn" data-mode="link"><span data-page-node-id="zkNklGHdKEbxJNr7hgAa9z" class="ic"><!--pnid:Ew20RaPchjByK3XmBgLu9G-->╱</span><!--pnid:kwcx218mdAT6tSTDXBh4d2-->连杆件<kbd data-page-node-id="W9bBsdKziQm3mcFSG4Z9XM"><!--pnid:E35P3Sv38sIXlFooFSj2ht-->L</kbd></button>
+        <button data-page-node-id="b6MGOA4L596KSZoHeg3h9V" class="tbtn" data-mode="del"><span data-page-node-id="wq0NwODOprCypevLQLISVF" class="ic"><!--pnid:9dSZwqsM52lgiM1PQGRQFF-->✕</span><!--pnid:fpkDPFAicvr5lfUUhidKYu-->删除<kbd data-page-node-id="SrjS4WXYjJojh7iuvctlNb"><!--pnid:whVaLCTHJPjvfVOlm1UfYV-->D</kbd></button>
+        <div data-page-node-id="EYE7sgG5BFsbOlM91iOXLP" class="tip"><!--pnid:B8l13MtAxeOKJG5esqGlyj-->选择模式下：<b data-page-node-id="pMNUA310SADjHxqFV1M1Kq"><!--pnid:xVUfTzp2zOFeINy1LtrqcY-->拖空白=旋转视角</b><!--pnid:Of6jiNu3wCOX1ZBW1PeMfV-->、<b data-page-node-id="f2thaGtnbp5sdou6ABNp5x"><!--pnid:qO3ubTmwXGe7gBQm9WHPaZ-->滚轮=缩放</b><!--pnid:ChSFQAzC0S0IZ9WOe6ZNQN-->、<b data-page-node-id="GkbI7ZFDXk3MC8X7Tbv3I0"><!--pnid:GutHB5mZmhKY94fFeF9OaS-->拖节点=移动节点</b><!--pnid:EsUZLpGyhcauWnM4QJ6QG5-->、<b data-page-node-id="G4qiuInTsayBrZNYmuDeS2"><!--pnid:4tu9wBacMmstoGtoeI8qw8-->双击节点=设/取消支座</b><!--pnid:VumsCJeNvWtDjKjdU91jzr-->。</div>
+      </div>
+      <div data-page-node-id="uVp4hamzMz8fs69wX7LiXP" class="sep"></div>
+      <div data-page-node-id="pTTWfia7CUTtwvQ22OFK90" class="tsec">
+        <div data-page-node-id="fEbrPZjyijC3lVpG15af5x" class="lbl"><!--pnid:mWvAlkFMoWdHmzC3yGmtY0-->① 从资料开始</div>
+        <button data-page-node-id="1JmnXPZTd4ACrEgQKs89Cm" class="tbtn" id="impCalcBtn"><span data-page-node-id="CeZnSX2rf3tlapzp8YsZgd" class="ic"><!--pnid:g7QIaf7d71sp09jaoADC4L-->📄</span><!--pnid:H8Uj5Ypb9PAQfq61RF0tqh-->导入计算书</button>
+        <button data-page-node-id="oQ1yvLDldsnPiKxObE14E6" class="tbtn" id="impCadBtn"><span data-page-node-id="cykEghrJNTaAKr6dBWvkGH" class="ic"><!--pnid:uweM3i1Q0dMwGJ2bAo1ThB-->📐</span><!--pnid:sNOKr72e1BYX0eZXY6HfTn-->导入 CAD（DXF）</button>
+        <input data-page-node-id="dNomqdKnKk0gvtYv1wMOUe" accept=".docx,.txt,.md,.dxf" id="impFile" type="file" style="display:none">
+        <div data-page-node-id="mLLqV9TCYP5L0GifUR4WB1" class="tip"><!--pnid:EZShSZPNmHdGPDIs1zyliu-->把真实资料带进来：计算书抽取尺寸/材料/截面作参考；CAD 的杆件几何直接变成可编辑节点与杆件。<b data-page-node-id="MIW42JxGdfxSLo2vrhEckL"><!--pnid:XmlfPyDBJYCarFYYH0wjfa-->导入只是起点，不代你决策。</b></div>
+      </div>
+      <div data-page-node-id="5M1Nn7ePIljJBvY8jmBFAY" class="sep"></div>
+      <div data-page-node-id="P9cOdzTPJriR8O0kzBPxbv" class="tsec">
+        <div data-page-node-id="1370ZxVlQV25mkkeFxR9rT" class="lbl"><!--pnid:lzdDua4eVgALXMJRsrJwOC-->② 模板库（可保存自定义）</div>
+        <button data-page-node-id="hAVAJDfEoE0vtbKhuZcZsA" class="tbtn" id="tplBtn"><span data-page-node-id="ynLX0mSdI2heoTO3rOwwLN" class="ic"><!--pnid:mfAGjNy0SBMtzoadwqAkpb-->🏗</span><!--pnid:IIGbWX1u1V7JyLG7kcyjmp-->加载内置最小模板</button>
+        <button data-page-node-id="M3c2U17hqz1r6bzgLrUr78" class="tbtn" id="saveTplBtn"><span data-page-node-id="A9Ln3N480maH8mwElA8ma4" class="ic"><!--pnid:tMJWsVoA3nPhoRpZm2DjNG-->💾</span><!--pnid:fBgAqBNNNcVf90xazm9Eak-->保存当前为模板</button>
+        <div data-page-node-id="NrzUyF1qYv5Hx3yL6aV6kC" class="tpl-list" id="tplList"><div data-page-node-id="WDQTccvViHi5VQF3UtPsBK" class="empty" style="padding:4px 0"><!--pnid:z7ZRdN30VA8wWWFJc2ZOae-->尚无自定义模板</div></div>
+        <div data-page-node-id="jeavBFeTgHrwOh3Bm7PKuW" class="tip"><!--pnid:qyiYKMPvASuXG1XFOUXWWd-->内置模板是赛题包络的最小塔。<b data-page-node-id="p3rx1FjrRh9Blhg5RVZn38"><!--pnid:JznB7gb55sqOpgnVFRNLzv-->自定义模板</b><!--pnid:EhzJlOTnK6Dsjg7iCxyt0R-->把你改好的画布存到浏览器，刷新不丢（强制刷新 Ctrl+F5 才清空）。点名字即可加载。</div>
+      </div>
+      <div data-page-node-id="vW5Pt9Amatx9F86qQGpICV" class="sep"></div>
+      <div data-page-node-id="QGK2gD2I9mE3Nk3ZSc5fI3" class="tsec">
+        <div data-page-node-id="5G5jifshruxHTS1kdHxlHq" class="lbl"><!--pnid:EMB1TmVO7n5EESjVfCr2Ia-->配色（可定义 · 自动保存）</div>
+        <div data-page-node-id="bYiSiOt88g6FcXcisRHQPD" class="color-row"><span data-page-node-id="MLFGcmwr6lJRFc2jiEjG28"><!--pnid:meRXfgCtRrQxLhKnbpjnhi-->杆件</span><input data-page-node-id="lNFRuYAGfTEU35pDUG4qlG" id="cEdge" type="color" value="#8fa4b8"></div>
+        <div data-page-node-id="g4T5XBQVJe5BaR3fvQ4UGa" class="color-row"><span data-page-node-id="K4eaeFCDmw07Yz4bUGkGvI"><!--pnid:RBOaGROSKtzcEo87cIjB2b-->长杆预警</span><input data-page-node-id="w7eInuhbOIKeKu1MTtr2Z2" id="cLong" type="color" value="#b8760a"></div>
+        <div data-page-node-id="cYWLwHc65TWLOdn935GGaP" class="color-row"><span data-page-node-id="3SQHdEt9zMIhDd7PAjAMhc"><!--pnid:g9YZIAXF70dI8J3cphu1N1-->自由节点</span><input data-page-node-id="n6cyLmCoKi3wBesJ03LtGs" id="cNode" type="color" value="#155e9e"></div>
+        <div data-page-node-id="qeQlllb4aXcz0ftyTjDfuS" class="color-row"><span data-page-node-id="HU9iDRP4M4lIfS9wZzNSIv"><!--pnid:Yp2mVMqSFgG00PfpBOTFtK-->固定支座</span><input data-page-node-id="mQrIvSCWK21teRvT5tly9U" id="cFix" type="color" value="#0d4a80"></div>
+        <div data-page-node-id="43oePpkZCbenUqMejAKoZc" class="color-row"><span data-page-node-id="VlGUNXjNn08C8nZuppDUXE"><!--pnid:duGE77zEyIKdYyLXVZP5VR-->选中/拉伸</span><input data-page-node-id="1Hx9mLmnfDaiSg8OWMyvgt" id="cSel" type="color" value="#c0392b"></div>
+        <button data-page-node-id="NiAiyfRq3obWJIepUEuaTJ" class="tbtn" id="resetColorBtn" style="margin-top:4px"><span data-page-node-id="RgKvM62rbQctI113DQ29qv" class="ic"><!--pnid:RNDfzmF2JCEtNUdWzoy2ca-->↺</span><!--pnid:tBpkbnKhcdj4iIVK5aV73k-->恢复默认配色</button>
+      </div>
+      <div data-page-node-id="vR4xLmz9jCR99tpFxe8LuC" class="sep"></div>
+      <div data-page-node-id="NAmvQCyHmEu4xf3EBFRj5q" class="tsec">
+        <div data-page-node-id="tUep47JXY91Eodquv1v1Ug" class="lbl"><!--pnid:zmsuvtIxtqqJp1PSURMkGm-->节点属性</div>
+        <button data-page-node-id="30qF5UwbEUonJl08yholYo" class="tbtn" id="fixBtn"><span data-page-node-id="9pfSELVrXEXETgCMo7MyL5" class="ic"><!--pnid:dO42hGlEssgGXfrHJPToQM-->⚓</span><!--pnid:n8ej0b4jx7Iwm6a0MHskdQ-->设为固定支座<kbd data-page-node-id="dbWrTq9J7obI8X5t5YsH5H"><!--pnid:Fpv4B1Xc4pZWj42MskRVRY-->F</kbd></button>
+      </div>
+      <div data-page-node-id="SEConTr4LKM02fs3tsg3EA" class="sep"></div>
+      <div data-page-node-id="jSXntMyZmtf2L8NV4sbgJ2" class="tsec">
+        <div data-page-node-id="KgxDMYJxzCRxFrb8ZQp3ho" class="lbl"><!--pnid:4BAw1a9x3ibQVJYNd9MwX9-->③ 参数化生成 / 手动搭建</div>
+        <div data-page-node-id="ECNsGThe0OkB62YNc5RNbn" class="slider-row"><label data-page-node-id="8WZ5Enk2AQ7gRXl8RI7xsO"><span data-page-node-id="aQFWy4aw2lnvLyHyrbd4II"><!--pnid:xfMr92i3fgtJOrmfnmrp7H-->塔层数</span><b data-page-node-id="uAWJ9RZgHwgb6a8L3wmY0x" id="layersVal"><!--pnid:SKV6PLmw7mB18eqvMP0Qdl-->9</b></label><input data-page-node-id="LpFXCimD5kBbay8bj9ui16" id="layers" max="18" min="3" type="range" value="9"></div>
+        <div data-page-node-id="dUQrvZyI6wiSE3qb2PScfa" class="slider-row"><label data-page-node-id="GiEwtPNklTd8oAuyRlcf6e"><span data-page-node-id="GgAgbyGBFWCtvPlSEjbUEh"><!--pnid:5joxmDkBYW6HlnkjvODgdv-->横担悬挑</span><b data-page-node-id="gsJLAivm1YsY1ZdCKUbmoT" id="armVal"><!--pnid:vEvdezTNMsq0tO1H7NmTu2-->100</b></label><input data-page-node-id="kKGRRoHcFu9PZJ8sWgqKHW" id="arm" max="180" min="40" type="range" value="100"></div>
+        <div data-page-node-id="xkDlK6GfL2bAYwHJ2Inv9W" class="slider-row"><label data-page-node-id="LAeMyfB7uVTxNo3h2AuqxS"><span data-page-node-id="rJvXi2444aztb1gEaTDTy4"><!--pnid:ChvR7FwRGJuNQsRycLBNiX-->每面分格</span><b data-page-node-id="ng8LtI09sJZAZ6LJvBcHxY" id="bayVal"><!--pnid:x6Fgbo2LOJ7hk49SXXCwCI-->1</b></label><input data-page-node-id="DSkpM7V8QDU2X4nEshUtz4" id="bay" max="3" min="1" type="range" value="1"></div>
+        <button data-page-node-id="gveDBy99MPtZn8hPPj5wEi" class="tbtn" id="genBtn" style="background:var(--brand); color:#fff; border-color:var(--brand)"><span data-page-node-id="DI2ZjsjUJTHir2qv0CCWl2" class="ic"><!--pnid:IiF2jCkw6bodv8ipZ264dw-->🏗</span><!--pnid:zUjirO2lJDRPlszjGAMvIo-->生成三维格构塔</button>
+        <div data-page-node-id="XcCyaMmNmwPHtNa5F0KjjF" class="tip"><!--pnid:LlxUr7qqaaLAcINQZYpSrs-->按赛题尺寸比例（塔高 600、底 200×200、顶 50×50、横担总长 500）生成<b data-page-node-id="COqq2GgxtQruy5SrKfKa6p"><!--pnid:DVhZPPd92qZ7GpLMLU9W36-->真三维</b><!--pnid:GKFdtYYBn5M86XGhGXheTW-->格构塔：四柱收分 + 四面 X 斜撑 + 双侧横担。层数 3~18 可调，节点数不再是固定 30——可到 <b data-page-node-id="Y0SS2XJfUsYygNolixCavk"><!--pnid:ouZsMFKNbenY7Iadt8wmMw-->76+ 个</b><!--pnid:sSRPBRv8jtrmhJlhryviVB-->，每个都能拖动试验。</div>
+      </div>
+      <div data-page-node-id="e61wMJ2myLY6A8eJVEW4jf" class="sep"></div>
+      <div data-page-node-id="FYRxNHoHvaPux6XYmCJqq5" class="tsec">
+        <div data-page-node-id="f0LRtgJws42tUkuDYbNteL" class="lbl"><!--pnid:oPzAVx5qwAgt18YLGTQItc-->历史 / 导出</div>
+        <button data-page-node-id="UqLNM2rPREkYDMkyaCdztu" class="tbtn" id="undoBtn"><span data-page-node-id="WbMCEKr8Q3mjxY2We0bRed" class="ic"><!--pnid:MWIaeQGpmAYrZRIMnawFGh-->↶</span><!--pnid:wGUTNcHsltg6jJLHlB65of-->撤销<kbd data-page-node-id="LYc6S0ktbBWfVBpX8lmJZb"><!--pnid:2h4mL6A2MO9R78wGrMnlJa-->⌘Z</kbd></button>
+        <button data-page-node-id="YXEDkTncPr5JG8OCp22CWC" class="tbtn" id="exportBtn"><span data-page-node-id="fpNbrqdMHJsZpt99ENZjfA" class="ic"><!--pnid:ARRfzXSLJWEsXpXaF4wXTg-->⇩</span><!--pnid:lRegsZmTHyhSpXXawuq25f-->导出模型 JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!--pnid:zZaRPQfdxgyCVm089ZanEM--><!-- 中：3D画布 -->
+  <div data-page-node-id="P8kcKblTYyWsIHkUYMYoyD" class="canvas-panel">
+    <div data-page-node-id="2P8o5dFATZH3rhRgr7RmFm" class="canvas-bar">
+      <span data-page-node-id="ZGDhYLayKNXOEHf6hlhfUp" class="mode" id="modeLabel"><!--pnid:sAlh77gyNWcnV1gMVs3bD7-->模式：选择 / 旋转</span>
+      <div data-page-node-id="i2McoxpFpo7LmtsGOORiUL" class="viewtabs" id="viewTabs">
+        <button data-page-node-id="PGrjeLEu2fOhwYdIm1DEHD" class="vt active" data-view="iso" type="button"><!--pnid:NGx0ZF7TAu8fkKcMfmfDFF-->轴测</button>
+        <button data-page-node-id="9w9S26XxF8St1xuv3KO7NB" class="vt" data-view="front" type="button"><!--pnid:Mv0Cdx3bTdBUF7G8Qc3849-->正视</button>
+        <button data-page-node-id="ncc9H2aTghokOFBXyBawEL" class="vt" data-view="side" type="button"><!--pnid:FBpkR8un5QOyaOnFBCVoG5-->侧视</button>
+        <button data-page-node-id="EnPqLTLAETJNBoHY4T4GPK" class="vt" data-view="top" type="button"><!--pnid:zs89u9v3bPJHCeDjmqHGRG-->俯视</button>
+      </div>
+      <span data-page-node-id="RN7lswpzR9EjK7gCfBPUXj" class="stat" id="statLine"><!--pnid:uEibFVrWPmEWAKI0DEw8Qr-->节点 0 · 杆件 0</span>
+      <span data-page-node-id="tQbah7OBNxWzACQbWaA5to" class="grow"></span>
+      <button data-page-node-id="T4pJGYx79ZmpnwnqChnfnx" class="mini" id="fitBtn"><!--pnid:QgHAvQeyPle98zX5STpqua-->重置视图</button>
+      <button data-page-node-id="eY7wAUA37EWpiNewZx48HH" class="mini danger" id="clearBtn"><!--pnid:ZYBgEqBE7QgiOCAfV4Aykk-->清空画布</button>
+    </div>
+    <div data-page-node-id="ecSlBnOM74UJ3l1HYRRIDz" class="svg-wrap" id="wrap">
+      <div data-page-node-id="JRugRIMg6xQlIXG5mJR00o" class="toast" id="toast"></div>
+      <canvas data-page-node-id="ChyCK2AjIUHQP9rztZMT8p" id="cv"></canvas>
+      <div data-page-node-id="WLtWKPSFDEtweSuIklj4en" class="axis"><!--pnid:OLWIrF1I50tBwWndiJcLbs-->视角 <b data-page-node-id="xqRVfiCIP2NqhDzhTlG0yn" id="angLine"><!--pnid:sE48Mwu8vBG69qtIfGGLrq-->—</b><!--pnid:OdY0BdRUMCDilgVeqNHs1K--> · 缩放 <b data-page-node-id="NbMpHwFeAfhmgtlyNiZoGQ" id="zoomLine"><!--pnid:yXwp1daViXKLhkOGnHiAnH-->1.0×</b></div>
+      <div data-page-node-id="iV4bPvnEW8P85LpkhVzZvo" class="hud"><!--pnid:thTgfKCeh9u2Ur4AblXVQO-->左键拖空白旋转 · 滚轮缩放 · 拖节点改位置</div>
+      <div data-page-node-id="KUO0yNguFON8HG4zLiL7td" class="disp-tag" id="dispTag" style="display:none"></div>
+    </div>
+  </div>
+
+  <!--pnid:zxH4AZI2eFP1IuV9ReJQCQ--><!-- 右列：结构检查 + 仿真（同一列纵向滚动） -->
+  <div data-page-node-id="VK9GCAZqy6ZgfdzTwxTC53" class="right-col">
+  <div data-page-node-id="TyqOhr1VOCSILd4tTdfXsp" class="panel inspect">
+    <div data-page-node-id="1NS1K5fT1HyArhix6jX8VJ" class="panel-h"><!--pnid:hgP7CyuB6XRmdFTb2YROGC-->实时结构检查（辅助判据）</div>
+    <div data-page-node-id="7H32uP37Uf1V2Dp5IRhazi" class="inspect-body">
+      <div data-page-node-id="pZGGFO6UKxGVSkU3CZhgrY" class="metric">
+        <div data-page-node-id="nihLVsuHelUVezj288EejO" class="m"><div data-page-node-id="lsioLoj4IO8RbBagWbIi41" class="v" id="mNodes"><!--pnid:T5Qwb43eFJhaEGfNaJGZcr-->0</div><div data-page-node-id="r6GkpvpAmcPK4XjyuWC2U0" class="k"><!--pnid:kCmY4Jta2AmChB7pa5Oxci-->节点数</div></div>
+        <div data-page-node-id="YawYJSZ08P1KGSLuWXzin5" class="m"><div data-page-node-id="XSNzf5ThzUiqR0NS420sbk" class="v" id="mEdges"><!--pnid:cv5YUEneqPqI0ZHXvIOM3w-->0</div><div data-page-node-id="8IgGDjEMfLaOWLbI4PJF7A" class="k"><!--pnid:4buEaSxIlDXGxN1BTxOCmN-->杆件数</div></div>
+        <div data-page-node-id="228EkMhSU3DI0XdnyzBqFa" class="m"><div data-page-node-id="mqPfgzDfexaxm3qIZGPyNR" class="v" id="mFix"><!--pnid:RdjSUwVqpIDu9TBe0TU9Ks-->0</div><div data-page-node-id="aw6ETYHDNSeU0BtPcdMO40" class="k"><!--pnid:DGBiCOJDRSkBWDXShfIkKx-->固定支座</div></div>
+        <div data-page-node-id="5nFDiaKczm29vXNgUErtGs" class="m"><div data-page-node-id="Zt8OkzOBjn5gKMre2KFSbf" class="v" id="mTri"><!--pnid:ffLfnnIJ6IG3qX5f5umlMW-->0</div><div data-page-node-id="fgMmG9QcAam0ZjRUXJmrTq" class="k"><!--pnid:zbBJTL5uI514hpc3D82gBZ-->三角单元</div></div>
+      </div>
+      <div data-page-node-id="Pn8XyJxN8UUbrPiyLBYg71" class="chk" id="checkBox"></div>
+      <div data-page-node-id="CB5wiozNGb4CfSun9ZT8Pa" class="chk" id="importBox" style="display:none">
+        <h4 data-page-node-id="mrBG45xuw3I3EoaSDsdNgr"><!--pnid:4Urh2D7LkzEWNBMxqyWECv-->导入的资料（解析结果）</h4>
+        <div data-page-node-id="6HmoFNPY5OOA4mvqJNr7Dg" class="constraints-box" id="importDetail"></div>
+      </div>
+      <div data-page-node-id="ILzXF8o2QQkTVsAnH1jIdo" class="chk">
+        <h4 data-page-node-id="SfHO7dOP0EIqxMSLxdLhwH"><!--pnid:VQt9fabzwLTC0p1REe1EcF-->导入的硬约束（来自解读结论）</h4>
+        <div data-page-node-id="qayOvBOwiqJUJBVfnJH6EJ" class="constraints-box" id="constraintBox"><div data-page-node-id="K0O2e4DuFiZAvj30HNcx9U" class="empty"><!--pnid:a8uPL9zIVT6c091K8KWk7s-->未导入。去要求解读页解读后，约束会带到这里。</div></div>
+      </div>
+      <div data-page-node-id="yFCoF6JXHCOl1tZC375AdD" class="boundary"><!--pnid:tPXLTwYp9X317smvM1UcE9-->边界：这里只做结构拓扑与几何合理性提示，不承诺任何评分；承载/变形/失稳的量化验算由后端内核按你提供的真实资料计算。</div>
+    </div>
+  </div>
+
+  <!--pnid:jav2K8fbceZxf9JGLBMeyt--><!-- 仿真后处理（对标 MIDAS 结果）——并入右列 -->
+  <div data-page-node-id="jy3YdTMjmD7WJufII1Iusp" class="panel inspect sim-panel">
+    <div data-page-node-id="BnK1MUQXZQ75vWFtMyI8QK" class="panel-h"><!--pnid:ekaH9yoTvxJM2GuAPZtcW8-->仿真后处理 · 位移 / 内力（动态）</div>
+    <div data-page-node-id="aeSxMXwPUXgOR9Y3iWeRyD" class="inspect-body">
+      <div data-page-node-id="TRHrrUg1HUlKY1u5GJKNoy" class="lbl" style="font-size:10.5px; color:var(--ink3); font-weight:800; letter-spacing:1px; margin-bottom:7px"><!--pnid:lZo3jKCTEkfLJ3RHcxcTVP-->荷载工况</div>
+      <div data-page-node-id="YEj1FpXVxAphPjGoDymICQ" class="sim-case" id="simCase">
+        <button data-page-node-id="AWiYKaqcnXtov7BbYxrDbe" data-case="level1_4kg_sym"><!--pnid:d2J5Q3uitsEzBbkIOT5yGc-->一级 · 4kg 对称 <small data-page-node-id="nwpNQLjlhNeznM2LrzmX9i"><!--pnid:dDyUj5RnEHsGIyeGP66bIV-->2+2</small></button>
+        <button data-page-node-id="zGyJfooaQQtbYjkdchxdcT" class="active" data-case="level2_6kg_asym"><!--pnid:yBfIkcxRJ9LZdj0XLCGqdg-->二级 · 6kg 不对称 <small data-page-node-id="wQ5nGxdVuZUGEYGn2h8Q8u"><!--pnid:en6djRSE7PjLNc9UW5w6nr-->4+2</small></button>
+        <button data-page-node-id="90xcdQqcRtTjWBwZGYRq8v" data-case="level3_12kg_sym"><!--pnid:Ci4UZtPxcPdHMqajSwj4Ee-->三级 · 12kg 对称 <small data-page-node-id="giGoEbghrY9Jwo2XHUimfZ"><!--pnid:H4AaXMnDj2AoeMIUsu8vsW-->6+6</small></button>
+      </div>
+      <div data-page-node-id="HZg5IEWazJZhka5TyPECS0" class="mode-switch" id="simMode">
+        <button data-page-node-id="43k2KT8IZpmJ57OLBhEb5e" class="active" data-sim="disp"><!--pnid:YTTxBWIkDaTQiGO66h6VuH-->位移云图</button>
+        <button data-page-node-id="zIiVBmUtA9Bqy2ZNnyQnT7" data-sim="force"><!--pnid:ubknXuz1CcjHE6bDt4Egvx-->杆件内力</button>
+        <button data-page-node-id="ABNJS0Te3oEnl368JG9Vqo" data-sim="none"><!--pnid:O8lZD4ULTZvCdDGtBTFU5V-->原始</button>
+      </div>
+      <button data-page-node-id="2Dx4ZK5A4HsCmSme0Yhvxc" class="tbtn" id="runSimBtn" style="background:var(--brand); color:#fff; border-color:var(--brand)"><span data-page-node-id="rzELeWm3yTcQoiGG0WV3xL" class="ic"><!--pnid:6zuj9TfTsI43kBtKA6q97s-->▶</span><!--pnid:HbKMzGFCcNJOHWJ8gYO0VZ-->运行仿真</button>
+      <div data-page-node-id="SSkxPZQLk1YU8ztUIhLRhD" class="anim-ctl">
+        <button data-page-node-id="nf6gPRquLxBoRGw9ATWSoP" id="animBtn"><!--pnid:sCq6XHAYS86UN8spEoczjl-->⏵ 变形动画</button>
+        <span data-page-node-id="TSgaM3AyQrCI1VmKM9pQsH" class="spd"><!--pnid:gttr2TPIc99elBuN2aUWzP-->放大 <b data-page-node-id="IXe8ewmQxxCdX3tWwSA2ME" id="ampVal"><!--pnid:iuOPR4drCWvEP5gORygNT4-->30</b><!--pnid:FxwhpD1CsL4DbWiZKKmnPt-->×</span>
+      </div>
+      <div data-page-node-id="ZSZW0BmCDIIKueo0iqn8bw" class="slider-row"><label data-page-node-id="wdlvJXuq4KnYnhLwjCEJTc"><span data-page-node-id="P8Hn4lnDc1xuMFibJSHPD2"><!--pnid:uoy1KJ5bw6FKWSHFcgQOAq-->变形放大倍数</span><b data-page-node-id="oNjBdI3sCDfFwiLGlEPe0S" id="ampLabel"><!--pnid:blSF9WWyQSWzcM8kcVooof-->30×</b></label><input data-page-node-id="0R0tODsdV6oQpXP8AudaS7" id="amp" max="120" min="5" type="range" value="30"></div>
+      <div data-page-node-id="ekwGqHqwBSrDIvwAPz3eqc" class="sim-readout">
+        <div data-page-node-id="O24TIQwqsDDvY3mVo6yQ9V" class="r"><div data-page-node-id="iL8cQRAAKIpqYiM4WWBkKF" class="v" id="simMaxD"><!--pnid:UQhXOEJbcIXa5xKeA8EDws-->—</div><div data-page-node-id="SbOkD1UlP5mJcB794PaIyX" class="k"><!--pnid:Yh7LJ2O4ME84ijoxdCG8tF-->最大位移 (mm)</div></div>
+        <div data-page-node-id="LlpLINt3Dym8LqFjQ6mAkK" class="r"><div data-page-node-id="Z7sI1fCLbp4z4s7zoAiQyE" class="v" id="simMaxS"><!--pnid:5HBuMSeI9Qw9bVZnA4yB4u-->—</div><div data-page-node-id="wmLoo7uxA4WbudgPgc55FT" class="k"><!--pnid:2x2x4PyLv0XvyZDNqm630L-->最大应力 (MPa)</div></div>
+      </div>
+      <div data-page-node-id="Vo8Rp5stlAm1jdwB7vvdIE" class="legend" id="simLegend" style="display:none">
+        <div data-page-node-id="UHTTmOqxkWvGi88sUzPfRl" class="lb"><span data-page-node-id="ik06B3xGaJ7ZU01RkmUmcW" id="legMin"><!--pnid:GS4ZbeuR0wm271gZX2Ykaj-->0</span><span data-page-node-id="efF6YVWpT5oK8ccEbcUtT7" id="legTitle"><!--pnid:KapEw6wwnlSdKrHLLs2QsD-->合位移 (mm)</span><span data-page-node-id="eTQhmtWAt0JonePCW2hb2O" id="legMax"><!--pnid:ent5HvsJcH6nr3vno3ZNj9-->max</span></div>
+        <div data-page-node-id="LfAZ9f1W3Ofih33ESReVtY" class="bar" id="legBar"></div>
+      </div>
+      <div data-page-node-id="S8DsrlQNEUZsl8jvuJYESz" class="sim-note" id="simNote"><!--pnid:APyQOdi8FfcHNYuSN5FFrT-->点「运行仿真」用当前画布模型 + 选定工况做真实杆系求解（空间刚架）。结果给节点位移与杆件内力，可切云图/内力/动画查看。<b data-page-node-id="j6EAxGvBpXWXCtXLmIYmho"><!--pnid:EwlnlZFba23BJeJoNTztQv-->不作评分承诺</b><!--pnid:udchkbO6Lg94Sl9COaXMLE-->；材料/截面为参考值未经实测标定。</div>
+    </div>
+  </div>
+  </div><!--pnid:55TCBcMxGgZ3ksKgPCk7mb--><!-- /right-col -->
+
+</div>
+
+<script data-page-node-id="UCwSUcDFacxjVvIKWOISAF" data-pnid-children="LPFdqNkNmTlAqZcfT1ElYT">
+const $=id=>document.getElementById(id);
+const _sc=new URLSearchParams(location.search).get('sharecode');
+const QS=_sc?('?sharecode='+encodeURIComponent(_sc)):'';
+const href=p=>p+QS;
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+
+/* ---------- 本地持久化（刷新不丢，强制刷新 Ctrl+F5 才清） ---------- */
+const LS={
+  get(k,d){try{const v=localStorage.getItem('tower3d_'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('tower3d_'+k,JSON.stringify(v));}catch(e){}},
+  del(k){try{localStorage.removeItem('tower3d_'+k);}catch(e){}},
+};
+const DEFAULT_THEME={edge:'#8fa4b8',long:'#b8760a',node:'#155e9e',fix:'#0d4a80',sel:'#c0392b'};
+let theme=Object.assign({},DEFAULT_THEME,LS.get('theme',{}));
+let myTemplates=LS.get('templates',[]);   // [{id,name,ts,nodes,edges}]
+let simResult=null;                        // 最近一次仿真结果
+let simMode='disp';                        // disp / force / none
+let simCase='level2_6kg_asym';
+let animTimer=null,animT=0,amp=30;
+
+/* 三维模型：沿用结构工程图的节点语义 {x,y,z}，x/y 为水平面、z 为高度 */
+let nodes=[],edges=[],seqN=1,seqE=1;
+let mode='select',selNode=null,selEdge=null,linkFrom=null;
+let history=[];
+const LONG=160; // 长杆预警（3D 距离）
+
+/* 相机：方位角 az、仰角 el、缩放 zoom */
+let az=Math.PI/4, el=0.52, zoom=1;
+let W=0,H=0,CX=0,CY=0,DPR=window.devicePixelRatio||1;
+let drag=null, pointer={x:0,y:0}, anim=null;
+
+/* ---------- 态势灯 ---------- */
+function ping(){
+  // 静态形态不谎报本地内核：这里只做几何/拓扑预览，正式验算请切到云端内核或本地兜底形态。
+  const c=$('conn');
+  c.className='conn on';
+  $('connText').innerHTML='静态资料库 <small>· 三维几何预览 · 不作验算依据</small>';
+}
+
+/* ---------- 画布尺寸 ---------- */
+function resize(){
+  const r=wrap.getBoundingClientRect();
+  W=r.width;H=r.height;CX=W/2;CY=H/2;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  draw();
+}
+window.addEventListener('resize',resize);
+
+/* ---------- 3D 投影（正交工程投影） ---------- */
+function modelScale(){
+  // 固定基准尺度（像素/模型单位），不随节点包围盒剧烈跳变——保证画节点/拖动坐标稳定
+  return Math.min(W,H)/760;
+}
+function scale(){return modelScale()*zoom;}
+function proj(n){
+  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+  const x1=n.x*ca-n.y*sa;
+  const y1=n.x*sa+n.y*ca;
+  const sy=n.z*ce-y1*se;
+  const dep=n.z*se+y1*ce;
+  const s=scale();
+  return {x:CX+x1*s,y:CY-sy*s,dep};
+}
+function nodeById(id){return nodes.find(n=>n.id===id);}
+function dist3(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);}
+
+/* 屏幕位移反投影到水平面（保持 z），用于拖动节点 */
+function unprojectMove(dsx,dsy){
+  const ca=Math.cos(az),sa=Math.sin(az),se=Math.sin(el);
+  const s=scale();
+  const A=dsx/s;
+  const sef=Math.abs(se)<0.15?(se<0?-0.15:0.15):se;
+  const B=dsy/(s*sef);
+  return {dx:A*ca+B*sa,dy:-A*sa+B*ca};
+}
+
+/* ---------- 云图色标（蓝→青→绿→黄→红） ---------- */
+const HEAT=[[13,71,161],[0,150,199],[15,158,110],[250,193,7],[230,81,20]];
+function heatColor(t){ // t∈[0,1]
+  t=Math.max(0,Math.min(1,t));const x=t*(HEAT.length-1),i=Math.min(HEAT.length-2,Math.floor(x)),f=x-i;
+  const c=HEAT[i].map((v,k)=>Math.round(v+(HEAT[i+1][k]-v)*f));
+  return 'rgb('+c.join(',')+')';
+}
+function forceColor(N){ // 拉红 压蓝 零灰
+  const m=simResult?simResult._maxAbsN||1:1,t=Math.max(0,Math.min(1,Math.abs(N)/m));
+  return N>=0?'rgb('+Math.round(120+115*t)+','+Math.round(120-60*t)+','+Math.round(120-60*t)+')'
+             :'rgb('+Math.round(60-40*t)+','+Math.round(120-30*t)+','+Math.round(150+80*t)+')';
+}
+/* 当前渲染用的节点坐标（仿真动画时叠加变形） */
+function viewNode(n){
+  if(!simResult||!simResult.nodeMap||animT<=0)return n;
+  const u=simResult.nodeMap[String(n.id)];
+  if(!u)return n;
+  const k=amp*animT; // 位移(mm)×放大倍数×动画相位
+  return {x:n.x+u.ux*k,y:n.y+u.uy*k,z:n.z+u.uz*k,fixed:n.fixed,id:n.id};
+}
+function hex2rgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function legGradient(stops){return 'linear-gradient(90deg,'+stops+')';}
+
+/* ---------- 渲染 ---------- */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // 地面网格
+  ctx.strokeStyle='#eef2f6';ctx.lineWidth=1;
+  const g=60;
+  for(let x=-300;x<=300;x+=g){
+    const a=proj({x,y:-300,z:0}),b=proj({x,y:300,z:0});
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+  for(let y=-300;y<=300;y+=g){
+    const a=proj({x:-300,y,z:0}),b=proj({x:300,y,z:0});
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+  // 坐标轴指示（地面）
+  const o=proj({x:0,y:0,z:0}),ex=proj({x:60,y:0,z:0}),ey=proj({x:0,y:60,z:0}),ez=proj({x:0,y:0,z:60});
+  ctx.lineWidth=2;
+  [[o,ex,'#c0392b','X'],[o,ey,'#0f7b5a','Y'],[o,ez,'#155e9e','Z']].forEach(([a,b,c])=>{
+    ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.fillStyle=c;ctx.font='bold 10px '+getComputedStyle(document.body).fontFamily;
+    ctx.fillText(c[3],b.x+3,b.y-3);
+  });
+  // 杆件（按深度远→近排序）；云图/内力模式按仿真结果给每根杆上色
+  const vnodes={};nodes.forEach(n=>vnodes[n.id]=viewNode(n));
+  const ea=edges.map(e=>{
+    const a=vnodes[e.a],b=vnodes[e.b];
+    return a&&b?{e,a,b,pa:proj(a),pb:proj(b),dep:(proj(a).dep+proj(b).dep)/2}:null;
+  }).filter(Boolean).sort((u,v)=>u.dep-v.dep);
+  for(const {e,a,b,pa,pb} of ea){
+    const len=dist3(a,b);
+    let color=len>LONG?theme.long:theme.edge;
+    if(simResult&&simMode==='disp'&&simResult.barMap&&simResult.barMap[e.id]!=null)
+      color=heatColor(simResult.barMap[e.id]);
+    else if(simResult&&simMode==='force'&&simResult.barForce&&simResult.barForce[e.id]!=null)
+      color=forceColor(simResult.barForce[e.id]);
+    if(selEdge===e.id)color=theme.sel;
+    ctx.strokeStyle=color;
+    ctx.lineWidth=selEdge===e.id?3.6:(len>LONG?2.4:2.2);
+    ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.stroke();
+  }
+  // 节点（按深度远→近）
+  const na=nodes.map(n=>({n,p:proj(vnodes[n.id])})).sort((u,v)=>u.p.dep-v.p.dep);
+  for(const {n,p} of na){
+    const r=n.fixed?7.5:6.2;
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle=selNode===n.id?theme.sel:(n.fixed?theme.fix:'#fff');
+    ctx.fill();ctx.strokeStyle=n.fixed?theme.fix:theme.node;ctx.lineWidth=2.2;ctx.stroke();
+    if(nodes.length<=80&&simMode!=='disp'){ctx.fillStyle=n.fixed?'#fff':'#4a5a6e';ctx.font='9px '+getComputedStyle(document.body).fontFamily;ctx.fillText('N'+n.id,p.x+9,p.y+3);}
+  }
+  $('statLine').textContent=`节点 ${nodes.length} · 杆件 ${edges.length}`;
+  // 轻量指标实时更新（检查面板的重计算在操作完成后由 check() 触发）
+  $('mNodes').textContent=nodes.length;$('mEdges').textContent=edges.length;
+  $('mFix').textContent=nodes.filter(n=>n.fixed).length;
+  const deg=((az*180/Math.PI)%360+360)%360;
+  $('angLine').textContent=`方位 ${deg.toFixed(0)}° / 仰角 ${(el*180/Math.PI).toFixed(0)}°`;
+  $('zoomLine').textContent=zoom.toFixed(1)+'×';
+  check();
+}
+
+/* ---------- 命中测试 ---------- */
+function hitNode(px,py){
+  let best=null,bd=14;
+  for(const n of nodes){const p=proj(n),d=Math.hypot(p.x-px,p.y-py);if(d<bd){bd=d;best=n;}}
+  return best;
+}
+function hitEdge(px,py){
+  let best=null,bd=8;
+  for(const e of edges){const a=nodeById(e.a),b=nodeById(e.b);if(!a||!b)continue;
+    const pa=proj(a),pb=proj(b);
+    const d=segDist(px,py,pa.x,pa.y,pb.x,pb.y);
+    if(d<bd){bd=d;best=e;}}
+  return best;
+}
+function segDist(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
+  const t=L?Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L)):0;
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
+/* ---------- 交互 ---------- */
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  pointer={x:px,y:py};
+  const n=hitNode(px,py),ed=!n?hitEdge(px,py):null;
+  if(mode==='select'){
+    if(n){snap();selNode=n.id;selEdge=null;drag={type:'node',id:n.id,px,py};cv.setPointerCapture(e.pointerId);}
+    else if(ed){selEdge=ed.id;selNode=null;}
+    else {selNode=selEdge=null;drag={type:'orbit',px,py};cv.setPointerCapture(e.pointerId);stopAnim();}
+    draw();
+  }else if(mode==='node'){
+    snap();
+    // 在当前视锥的水平面 z=0 放置新节点
+    const s=scale(),ca=Math.cos(az),sa=Math.sin(az),se=Math.sin(el);
+    const x1=(px-CX)/s, sy0=(CY-py)/s;
+    const sef=Math.abs(se)<0.15?(se<0?-0.15:0.15):se;
+    const y1=-sy0/sef;
+    const id=seqN++;nodes.push({id,x:x1*ca+y1*sa,y:-x1*sa+y1*ca,z:0,fixed:false});
+    selNode=id;draw();
+  }else if(mode==='link'){
+    if(n){const id=n.id;
+      if(linkFrom==null){linkFrom=id;toast('已选起点 N'+id+'，再点另一个节点连杆');}
+      else if(linkFrom===id){linkFrom=null;toast('已取消连线');}
+      else{snap();addEdge(linkFrom,id);linkFrom=null;draw();}}
+    else{linkFrom=null;draw();}
+  }else if(mode==='del'){
+    if(n){snap();delNode(n.id);draw();}
+    else if(ed){snap();edges=edges.filter(x=>x.id!==ed.id);draw();}
+  }
+});
+cv.addEventListener('pointermove',e=>{
+  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(!drag)return;
+  if(drag.type==='orbit'){
+    const ddx=px-drag.px,ddy=py-drag.py;
+    az+=ddx*0.009;
+    el=Math.max(-1.25,Math.min(1.52,el+ddy*0.007));
+    drag.px=px;drag.py=py;
+    setViewActive(null);draw();
+  }else if(drag.type==='node'){
+    const n=nodeById(drag.id);if(n){
+      const d=unprojectMove(px-drag.px,py-drag.py);
+      n.x+=d.dx;n.y+=d.dy;drag.px=px;drag.py=py;draw();
+    }
+  }
+});
+cv.addEventListener('pointerup',e=>{if(drag){try{cv.releasePointerCapture(e.pointerId);}catch(_){}drag=null;}});
+cv.addEventListener('dblclick',e=>{
+  const r=cv.getBoundingClientRect(),n=hitNode(e.clientX-r.left,e.clientY-r.top);
+  if(n){snap();toggleFix(n.id);}
+});
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();zoom=Math.max(0.35,Math.min(4.5,zoom*(e.deltaY>0?0.9:1.1)));draw();
+},{passive:false});
+
+/* ---------- 视图切换（内置合成过渡） ---------- */
+const VIEWS={iso:[Math.PI/4,0.52],front:[0,0.02],side:[Math.PI/2,0.02],top:[Math.PI/4,1.5]};
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;}}
+function setView(name,target){
+  stopAnim();
+  const [ta,te]=target;
+  let a0=az,e0=el,t0=performance.now(),dur=380;
+  (function step(t){
+    const k=Math.min(1,(t-t0)/dur),s=k*k*(3-2*k);
+    az=a0+(ta-a0)*s;el=e0+(te-e0)*s;draw();
+    if(k<1)anim=requestAnimationFrame(step);else anim=null;
+  })(t0);
+  setViewActive(name);
+}
+function setViewActive(name){
+  document.querySelectorAll('#viewTabs .vt').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+}
+document.querySelectorAll('#viewTabs .vt').forEach(b=>b.addEventListener('click',()=>{
+  const v=b.dataset.view;setView(v,VIEWS[v]);
+}));
+
+/* ---------- 模型操作 ---------- */
+function addEdge(a,b){
+  if(edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))){toast('这两点之间已有杆件');return;}
+  edges.push({id:seqE++,a,b});
+}
+function delNode(id){
+  nodes=nodes.filter(n=>n.id!==id);
+  edges=edges.filter(e=>e.a!==id&&e.b!==id);
+  if(selNode===id)selNode=null;
+}
+function toggleFix(id){const n=nodeById(id);if(n){n.fixed=!n.fixed;toast(n.fixed?'N'+id+' 已设为固定支座':'N'+id+' 已取消固定');}}
+function snap(){history.push(JSON.stringify({nodes,edges,seqN,seqE}));if(history.length>40)history.shift();}
+function undo(){
+  if(!history.length){toast('没有可撤销的操作');return;}
+  const s=JSON.parse(history.pop());nodes=s.nodes;edges=s.edges;seqN=s.seqN;seqE=s.seqE;
+  selNode=selEdge=linkFrom=null;draw();toast('已撤销');
+}
+function genTower(){
+  snap();nodes=[];edges=[];seqN=1;seqE=1;selNode=selEdge=linkFrom=null;
+  // 赛题尺寸比例：塔高600 / 底200×200 / 顶50×50 / 横担总长500
+  const L=+$('layers').value,arm=+$('arm').value,bay=+$('bay').value;
+  const H=600,b0=100,b1=25;
+  const rows=[];
+  const levels=L*bay;
+  for(let i=0;i<=levels;i++){
+    const t=i/levels,b=b0-(b0-b1)*t,z=H*t;
+    const row=[];
+    for(const [x,y] of [[-b,-b],[b,-b],[b,b],[-b,b]]){
+      const id=seqN++;row.push(id);nodes.push({id,x,y,z,fixed:i===0});
+    }
+    rows.push(row);
+  }
+  // 四面横杆 + 水平格 + X 斜撑
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];
+    for(let k=0;k<4;k++)addEdge(r[k],r[(k+1)%4]);
+    if(i<rows.length-1){
+      const q=rows[i+1];
+      for(let k=0;k<4;k++){
+        addEdge(r[k],q[k]);
+        addEdge(r[k],q[(k+1)%4]);
+        addEdge(r[(k+1)%4],q[k]);
+      }
+    }
+  }
+  // 双侧横担：自顶部往下第二层，沿 X 向伸出（左右挂载点相距约 500）
+  const ar=rows[Math.max(0,rows.length-2)];
+  const zc=nodes.find(n=>n.id===ar[0]).z;
+  const half=arm; // 半悬挑
+  const lTip=seqN++,rTip=seqN++,lMid=seqN++,rMid=seqN++;
+  nodes.push(
+    {id:lMid,x:-b1-8,y:0,z:zc,fixed:false},
+    {id:lTip,x:-b1-half,y:0,z:zc,fixed:false},
+    {id:rMid,x:b1+8,y:0,z:zc,fixed:false},
+    {id:rTip,x:b1+half,y:0,z:zc,fixed:false}
+  );
+  addEdge(ar[0],lMid);addEdge(ar[3],lMid);addEdge(lMid,lTip);
+  addEdge(ar[1],rMid);addEdge(ar[2],rMid);addEdge(rMid,rTip);
+  addEdge(lMid,rMid);
+  zoom=1;setView('iso',VIEWS.iso);check();
+  toast('已生成 '+nodes.length+' 节点 / '+edges.length+' 杆件的三维格构塔');
+}
+
+/* ---------- 结构检查 ---------- */
+let _lastSig='';
+function check(){
+  // 拓扑签名：坐标拖动不改变拓扑，跳过 O(n³) 的三角重算
+  const sig=nodes.length+'/'+edges.length+'/'+nodes.filter(n=>n.fixed).length+'/'+
+            edges.map(e=>e.a+'-'+e.b).join(',');
+  if(sig===_lastSig)return;
+  _lastSig=sig;
+  const deg={};nodes.forEach(n=>deg[n.id]=0);edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1;});
+  const iso=nodes.filter(n=>(deg[n.id]||0)===0).length;
+  const fix=nodes.filter(n=>n.fixed).length;
+  let tri=0;const es=new Set(edges.map(e=>e.a<e.b?e.a+'-'+e.b:e.b+'-'+e.a));
+  const ck=(a,b)=>es.has(a<b?a+'-'+b:b+'-'+a);
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)for(let k=j+1;k<nodes.length;k++){
+    const a=nodes[i].id,b=nodes[j].id,c=nodes[k].id;
+    if(ck(a,b)&&ck(b,c)&&ck(a,c))tri++;
+  }
+  $('mNodes').textContent=nodes.length;$('mEdges').textContent=edges.length;
+  $('mFix').textContent=fix;$('mTri').textContent=tri;
+  const rows=[];
+  rows.push(['ok','模型规模','三维 '+nodes.length+' 节点 / '+edges.length+' 杆件，均可拖动试验']);
+  if(iso>0)rows.push(['bad','悬空节点 '+iso+' 个','这些节点没有任何杆件连接，不参与受力，请删除或补杆']);
+  else rows.push(['ok','无悬空节点','所有节点都已接入杆件']);
+  if(fix<3)rows.push(['bad','固定支座不足','至少 3 个固定支座才能约束整体刚体运动，当前 '+fix+' 个']);
+  else rows.push(['ok','支座约束','固定支座 '+fix+' 个，满足整体约束基本要求']);
+  if(tri<3)rows.push(['warn','三角化不足','三角单元仅 '+tri+' 个，四面尚未形成稳定几何，建议补斜杆']);
+  else rows.push(['ok','空间三角化','三角单元 '+tri+' 个，格构空间体系基本成型']);
+  $('checkBox').innerHTML=rows.map(([k,t,d])=>'<div class="row '+k+'"><span class="mk">'+(k==='ok'?'✓':k==='warn'?'!':'✕')+'</span><span><b>'+t+'</b> · '+d+'</span></div>').join('');
+}
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- 事件绑定 ---------- */
+document.querySelectorAll('.tbtn[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.mode;selNode=selEdge=linkFrom=null;
+  document.querySelectorAll('.tbtn[data-mode]').forEach(x=>x.classList.toggle('on',x===b));
+  $('modeLabel').textContent='模式：'+b.textContent.trim().replace(/[A-Z⌘Z]$/,'').trim();
+  draw();
+}));
+$('layers').addEventListener('input',()=>$('layersVal').textContent=$('layers').value);
+$('arm').addEventListener('input',()=>$('armVal').textContent=$('arm').value);
+$('bay').addEventListener('input',()=>$('bayVal').textContent=$('bay').value);
+$('genBtn').addEventListener('click',genTower);
+
+/* ---------- 内置最小模板 / 资料导入 ---------- */
+function showImport(title, lines){
+  $('importBox').style.display='';
+  $('importDetail').innerHTML='<div class="k" style="font-weight:800;color:var(--brand2)">'+esc(title)+'</div>'+
+    lines.map(x=>'<div class="k">'+x+'</div>').join('');
+}
+// 三轴按几何中心归中 + 按投影高度适配缩放（塔顶/塔底对称不被裁）
+function fitModel(view){
+  if(nodes.length){
+    const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),zs=nodes.map(n=>n.z);
+    const mx=(Math.min(...xs)+Math.max(...xs))/2,
+          my=(Math.min(...ys)+Math.max(...ys))/2,
+          mz=(Math.min(...zs)+Math.max(...zs))/2;
+    nodes.forEach(n=>{n.x-=mx;n.y-=my;n.z-=mz;});
+    const spanZ=Math.max(...zs)-Math.min(...zs);
+    const spanXY=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
+    const projH=(spanZ*Math.cos(el)+spanXY*Math.sin(el))*modelScale() || modelScale();
+    zoom=Math.min(2.2,Math.max(0.3,(H*0.76)/projH));
+  }
+  setView(view||'iso',VIEWS[view||'iso']);check();draw();
+}
+// 把外部几何（后端 geometry 的 nodes/bars）灌进画布，并自动归中+适配缩放
+function loadExternal(nodesIn, edgesIn, opts){
+  opts=opts||{};
+  snap();nodes=[];edges=[];seqN=1;seqE=1;selNode=selEdge=linkFrom=null;
+  const idMap={};
+  for(const n of nodesIn){const id=seqN++;idMap[n.id]=id;nodes.push({id,x:+n.x,y:+n.y,z:+n.z,fixed:!!n.fixed});}
+  for(const e of edgesIn){const a=idMap[e.a!=null?e.a:e.n1],b=idMap[e.b!=null?e.b:e.n2];if(a&&b)edges.push({id:seqE++,a,b});}
+  fitModel(opts.view);
+}
+
+$('tplBtn').addEventListener('click',async()=>{
+  toast('正在加载最小模板…');
+  try{
+    const d=await fetch(href('/api/template/tower')).then(x=>x.json());
+    if(!d.ok)throw new Error(d.error||'模板加载失败');
+    loadExternal(d.nodes,d.edges,{view:'iso'});
+    showImport('内置输电塔最小模板 · '+d.name,[
+      '<div class="k">来源：<b>'+esc(d.source)+'</b>（赛题固定包络）</div>',
+      '<div class="k">'+esc(d.note)+'</div>',
+      '<div class="k">规模：<b>'+d.nodes.length+'</b> 节点 / <b>'+d.edges.length+'</b> 杆件 / <b>'+(d.feet||[]).length+'</b> 固定支座</div>',
+      '<div class="k">包络：塔高 '+esc(d.envelope.tower_height_mm)+'mm · 底 '+esc(d.envelope.base_mm.join('×'))+' · 横担总长 '+esc(d.envelope.arm_total_mm)+'mm</div>',
+      '<div class="k" style="color:var(--warn)">未经实测，仅作结构起点；请拖动改造后按真实资料验算。</div>',
+    ]);
+    toast('已加载最小模板 '+d.nodes.length+' 节点 / '+d.edges.length+' 杆件');
+  }catch(e){toast('模板加载失败：'+e.message);}
+});
+
+let impKind='calc';
+$('impCalcBtn').addEventListener('click',()=>{impKind='calc';$('impFile').accept='.docx,.txt,.md';$('impFile').value='';$('impFile').click();});
+$('impCadBtn').addEventListener('click',()=>{impKind='cad';$('impFile').accept='.dxf';$('impFile').value='';$('impFile').click();});
+$('impFile').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  toast('正在解析 '+file.name+'…');
+  try{
+    const buf=await file.arrayBuffer();
+    let bytes=new Uint8Array(buf),bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    const base64=btoa(bin);
+    const ex=await fetch(href('/api/intake/extract'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({filename:file.name,base64})}).then(x=>x.json());
+    if(ex.error)throw new Error(ex.error);
+    if(impKind==='cad'){
+      const r=await fetch(href('/api/parse/cad'),{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:ex.text,filename:file.name})}).then(x=>x.json());
+      const g=r.geometry||{nodes:[],bars:[]};
+      if(!g.bars.length)throw new Error((r.notes&&r.notes[0])||'未解析到杆件');
+      loadExternal(g.nodes,g.bars.map((b,i)=>({id:i+1,a:b.n1,b:b.n2})),{view:'iso'});
+      showImport('CAD 导入 · '+esc(file.name),[
+        '<div class="k">实体 <b>'+r.stats.entities+'</b> · 节点 <b>'+r.stats.nodes+'</b> · 杆件 <b>'+r.stats.bars+'</b> · 图层 '+r.stats.layers+'</div>',
+        (r.annotations.texts||[]).slice(0,8).map(t=>'<div class="k">文字：'+esc(t.text)+'</div>').join(''),
+        (r.annotations.dims||[]).slice(0,6).map(d=>'<div class="k">标注：'+esc(d.text||d.measured)+'</div>').join(''),
+        '<div class="k" style="color:var(--warn)">'+esc(r.note||'')+'</div>',
+        '<div class="k">CAD 几何已变成可拖动节点/杆件；截面·材料·荷载未从 CAD 推断，请另行声明。</div>',
+      ]);
+      toast('已导入 '+g.bars.length+' 根杆件');
+    }else{
+      const r=await fetch(href('/api/parse/design-book'),{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({text:ex.text,filename:file.name})}).then(x=>x.json());
+      const exd=r.extracted||{},ev=r.evidence||{};
+      const label={structure_name:'结构名称',section_id:'截面规格',E_GPa:'弹性模量(GPa)',density_g_cm3:'密度(g/cm³)',
+        tensile_MPa:'抗拉(MPa)',compressive_MPa:'抗压(MPa)',tower_height_mm:'塔高(mm)',arm_mentioned:'含横担',
+        hang_mentioned:'含挂点/导线',taper_mentioned:'塔身收分',screw_count:'柱脚螺钉数'};
+      const lines=Object.keys(label).filter(k=>exd[k]!=null&&exd[k]!=='').map(k=>{
+        const e=ev[k];const src=e?(' <span style="color:var(--ink3)">（原文行'+e.line+'）</span>'):'';
+        return '<div class="k"><b>'+label[k]+'</b> = '+esc(String(exd[k]))+src+'</div>';
+      });
+      if(!lines.length)lines.push('<div class="k" style="color:var(--warn)">未从文字中抽取到明确尺寸/材料项；计算书可能是表格或图片为主，请对照原文人工声明。</div>');
+      lines.push('<div class="k" style="color:var(--brand2)">结构判定：'+(r.structure_classification&&r.structure_classification.is_tower?'识别为输电塔类':'未判定为输电塔')+'（置信 '+((r.structure_classification&&r.structure_classification.confidence)||0)+'）</div>');
+      lines.push('<div class="k" style="color:var(--warn)">'+esc(r.note||'')+'</div>');
+      showImport('计算书导入 · '+esc(file.name),lines);
+      toast('计算书已解析，'+lines.length+' 项结果见右侧');
+    }
+  }catch(e){toast('解析失败：'+e.message);}
+  e.target.value='';
+});
+
+/* ---------- 本地持久化：画布状态刷新不丢 ---------- */
+function persistCanvas(){LS.set('canvas',{nodes,edges,seqN,seqE});}
+function restoreCanvas(){
+  const c=LS.get('canvas',null);
+  if(c&&Array.isArray(c.nodes)&&c.nodes.length){
+    nodes=c.nodes;edges=c.edges||[];seqN=c.seqN||nodes.length+1;seqE=c.seqE||edges.length+1;
+    selNode=selEdge=linkFrom=null;
+    toast('已恢复上次的画布（'+nodes.length+' 节点）');
+    return true;
+  }
+  return false;
+}
+// 在任何结构变化后自动保存：包装 draw（draw 被高频调用，用浅签名节流）
+let _lastPersist='';
+const _origDraw=draw;
+draw=function(){
+  _origDraw();
+  const sig=nodes.length+'/'+edges.length+'/'+nodes.map(n=>n.id+':'+Math.round(n.x)+','+Math.round(n.y)+','+Math.round(n.z)).join(';');
+  if(sig!==_lastPersist){_lastPersist=sig;persistCanvas();}
+};
+
+/* ---------- 自定义模板库 ---------- */
+function renderTplList(){
+  const box=$('tplList');
+  if(!myTemplates.length){box.innerHTML='<div class="empty" style="padding:4px 0">尚无自定义模板</div>';return;}
+  box.innerHTML=myTemplates.map(t=>'<div class="tpl-item"><span class="nm" data-load="'+t.id+'" title="'+esc(t.name)+'">'+esc(t.name)+'</span>'+
+    '<span style="font-size:10px;color:var(--ink3)">'+t.nodes.length+'n</span>'+
+    '<button class="del" data-del="'+t.id+'" title="删除">×</button></div>').join('');
+  box.querySelectorAll('[data-load]').forEach(el=>el.addEventListener('click',()=>{
+    const t=myTemplates.find(x=>x.id===el.dataset.load);if(!t)return;
+    snap();nodes=JSON.parse(JSON.stringify(t.nodes));edges=JSON.parse(JSON.stringify(t.edges));
+    seqN=Math.max(0,...nodes.map(n=>n.id))+1;seqE=Math.max(0,...edges.map(e=>e.id))+1;
+    selNode=selEdge=linkFrom=null;fitModel();toast('已加载模板「'+t.name+'」');
+  }));
+  box.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click',()=>{
+    myTemplates=myTemplates.filter(x=>x.id!==el.dataset.del);LS.set('templates',myTemplates);renderTplList();toast('模板已删除');
+  }));
+}
+$('saveTplBtn').addEventListener('click',()=>{
+  if(!nodes.length){toast('画布为空，无可保存的模板');return;}
+  const name=prompt('给这个模板起个名字：','我的塔模板 '+(myTemplates.length+1));
+  if(!name)return;
+  myTemplates.push({id:'t'+Date.now(),name,ts:Date.now(),nodes:JSON.parse(JSON.stringify(nodes)),edges:JSON.parse(JSON.stringify(edges))});
+  LS.set('templates',myTemplates);renderTplList();toast('已保存模板「'+name+'」（刷新不丢）');
+});
+
+/* ---------- 配色可定义 ---------- */
+function applyTheme(){
+  ['edge','long','node','fix','sel'].forEach(k=>{const el=$('c'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.value=theme[k];});
+  LS.set('theme',theme);draw();
+}
+['edge','long','node','fix','sel'].forEach(k=>{
+  const el=$('c'+k.charAt(0).toUpperCase()+k.slice(1));
+  if(el)el.addEventListener('input',()=>{theme[k]=el.value;LS.set('theme',theme);draw();});
+});
+$('resetColorBtn').addEventListener('click',()=>{theme=Object.assign({},DEFAULT_THEME);applyTheme();toast('已恢复默认配色');});
+
+/* ---------- 仿真后处理（真实杆系求解 → 位移云图/内力/动画） ---------- */
+function inferSimInputs(){
+  const fixed=nodes.filter(n=>n.fixed).map(n=>String(n.id));
+  // 加载点：最高 25% 高度里水平距中心最远的两个节点（横担端点）
+  const zs=nodes.map(n=>n.z),zmax=Math.max(...zs),zmin=Math.min(...zs);
+  const top=nodes.filter(n=>n.z>=zmin+(zmax-zmin)*0.6);
+  const loads=top.slice().sort((a,b)=>Math.hypot(b.x,b.y)-Math.hypot(a.x,a.y)).slice(0,2).map(n=>({id:String(n.id)}));
+  return {fixed,loads};
+}
+async function runSim(){
+  if(nodes.length<2||edges.length<1){toast('画布节点/杆件太少，无法求解');return;}
+  const {fixed,loads}=inferSimInputs();
+  if(fixed.length<1){toast('请先把柱脚节点设为固定支座（双击节点）');return;}
+  if(loads.length<1){toast('未找到加载节点');return;}
+  $('runSimBtn').innerHTML='<span class="spin"></span>求解中…';
+  const payload={schema_version:'1.0',solver:'formula',case_id:'design_canvas',load_case:simCase,
+    source:'canvas_edit',material:{E_GPa:6,density_g_cm3:0.8},
+    structure:{preset:'generic',
+      nodes:nodes.map(n=>({id:String(n.id),x:n.x,y:n.y,z:n.z})),
+      bars:edges.map((e,i)=>({id:'b'+(i+1),n1:String(e.a),n2:String(e.b),section:'3x3'})),
+      fixed_nodes:fixed,load_nodes:loads}};
+  try{
+    const r=await fetch(href('/api/design/simulate'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(x=>x.json());
+    if(!r.ok)throw new Error((r.details&&r.details.join('; '))||r.error||'求解失败');
+    simResult=r;
+    // 建映射：节点 key 与画布 id 对齐（simulate 返回 id 是字符串）
+    simResult.nodeMap={};(r.nodes||[]).forEach(n=>simResult.nodeMap[String(n.id)]=n);
+    simResult.barMap={};simResult.barForce={};
+    (r.bars||[]).forEach((b,i)=>{const eid=edges[i]&&edges[i].id;if(eid!=null){simResult.barMap[eid]=b.N_N!=null?Math.abs(b.stress_MPa)/r.max_stress_MPa:0;simResult.barForce[eid]=b.N_N;}});
+    simResult._maxAbsN=Math.max(1,...(r.bars||[]).map(b=>Math.abs(b.N_N||0)));
+    animT=1; // 默认显示最大变形
+    $('simMaxD').textContent=r.max_disp_mm.toFixed(3);
+    $('simMaxS').textContent=r.max_stress_MPa.toFixed(2);
+    updateLegend();
+    draw();
+    toast('求解完成：最大位移 '+r.max_disp_mm.toFixed(3)+' mm');
+  }catch(e){toast('仿真失败：'+e.message);}
+  $('runSimBtn').innerHTML='<span class="ic">▶</span>运行仿真';
+}
+function updateLegend(){
+  const lg=$('simLegend');
+  if(!simResult||simMode==='none'){lg.style.display='none';return;}
+  lg.style.display='';
+  if(simMode==='disp'){
+    $('legTitle').textContent='合位移 (mm)';
+    $('legMin').textContent='0';$('legMax').textContent=simResult.max_disp_mm.toFixed(3);
+    $('legBar').style.background=legGradient(HEAT.map(c=>'rgb('+c.join(',')+')').join(','));
+  }else{
+    $('legTitle').textContent='杆件内力 (拉/压)';
+    $('legMin').textContent='压 '+(-simResult._maxAbsN).toFixed(0)+'N';
+    $('legMax').textContent='拉 '+simResult._maxAbsN.toFixed(0)+'N';
+    $('legBar').style.background='linear-gradient(90deg,rgb(20,90,230),rgb(120,120,120),rgb(235,60,60))';
+  }
+}
+// 工况切换
+$('simCase').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  simCase=b.dataset.case;
+  $('simCase').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+  if(simResult)runSim(); // 已跑过就按新工况重算
+}));
+// 显示模式切换
+$('simMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  simMode=b.dataset.sim;
+  $('simMode').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+  if(simMode==='none'){animT=0;stopSimAnim();}
+  else if(!animTimer)animT=1;
+  updateLegend();draw();
+}));
+$('runSimBtn').addEventListener('click',runSim);
+// 变形放大
+$('amp').addEventListener('input',()=>{amp=+$('amp').value;$('ampVal').textContent=amp;$('ampLabel').textContent=amp+'×';if(simResult){animT=1;draw();}});
+// 变形动画：相位 0↔1 往复
+function stopSimAnim(){if(animTimer){cancelAnimationFrame(animTimer);animTimer=null;}$('animBtn').textContent='⏵ 变形动画';}
+$('animBtn').addEventListener('click',()=>{
+  if(!simResult){toast('请先运行仿真');return;}
+  if(animTimer){stopSimAnim();return;}
+  $('animBtn').textContent='⏸ 暂停动画';
+  let dir=1,last=performance.now();
+  (function step(now){
+    const dt=Math.min(50,now-last);last=now;animT+=dir*dt/700;
+    if(animT>=1){animT=1;dir=-1;}if(animT<=0){animT=0;dir=1;}
+    draw();animTimer=requestAnimationFrame(step);
+  })(last);
+});
+
+$('undoBtn').addEventListener('click',undo);
+$('fixBtn').addEventListener('click',()=>{if(selNode!=null){snap();toggleFix(selNode);}else toast('请先选中一个节点');});
+$('clearBtn').addEventListener('click',()=>{snap();nodes=[];edges=[];seqN=seqE=1;selNode=selEdge=linkFrom=null;draw();toast('已清空画布');});
+$('fitBtn').addEventListener('click',()=>{zoom=1;setView('iso',VIEWS.iso);toast('视图已重置');});
+$('exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({name:'输电塔三维骨架',view:'3d',nodes,edges},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tower-3d-model.json';a.click();toast('已导出 tower-3d-model.json');
+});
+$('backBtn').addEventListener('click',()=>{location.href=href('./index.html');});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return;}
+  const map={v:'select',n:'node',l:'link',d:'del'};
+  if(map[e.key.toLowerCase()]){
+    const m=map[e.key.toLowerCase()];
+    document.querySelector('.tbtn[data-mode='+m+']').click();
+  }
+  if(e.key.toLowerCase()==='f'&&selNode!=null){snap();toggleFix(selNode);}
+});
+
+/* ---------- 约束带入 ---------- */
+(function(){
+  try{
+    const b=JSON.parse(localStorage.getItem('tower_brief')||'null');
+    if(b&&b.constraints){
+      $('srcTag').textContent='已导入要求';
+      $('briefLine').innerHTML='<b>'+(b.domain||'结构任务')+'</b> · '+(b.one_liner||'');
+      $('constraintBox').innerHTML=b.constraints.slice(0,40).map(c=>
+        '<div class="k"><b>'+esc(String(c.key))+'</b> = '+esc(String(c.value))+' '+(c.unit||'')+'</div>').join('');
+    }
+  }catch(e){}
+})();
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- 启动 ---------- */
+// 关键顺序：先恢复画布数据，再 resize/draw。否则 draw 的自动保存会用空画布覆盖已存状态。
+const hadCanvas=restoreCanvas();
+resize();                       // 建立画布尺寸并首次绘制
+applyTheme();                   // 应用已保存配色
+renderTplList();                // 渲染自定义模板库
+if(!hadCanvas){                 // 首次（无存档）才自动加载内置模板作为起点
+  fetch(href('/api/template/tower')).then(x=>x.json()).then(d=>{
+    if(d.ok){loadExternal(d.nodes,d.edges,{view:'iso'});toast('首次进入：已加载输电塔最小模板作为起点');}
+  }).catch(()=>{});
+}else{check();}
+ping();setInterval(ping,15000);
+</script>
+</body>
+</html>

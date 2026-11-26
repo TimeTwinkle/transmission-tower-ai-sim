@@ -1,0 +1,35 @@
+{
+  "frozen": "v1-frozen",
+  "errors": [
+    {
+      "time_utc": "2026-11-26T00:00:00Z",
+      "error": "AI 输出自报\"第1~第0阶自振周期\"，但赛题无动力荷载，正确机制应为压杆弹性失稳（Euler 临界力）",
+      "caught_by": "指导老师复核",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:01:00Z",
+      "error": "AI 套用抗震设防烈度、风压、雪压等条款（赛题为纯竖向静载）",
+      "caught_by": "人工对照赛题原文",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:02:00Z",
+      "error": "AI 只报 1/600 位移比，缺失 C-1~C-4、C-6 五判据，未覆盖完整失效链",
+      "caught_by": "手动对照 word_19 判据清单",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:03:00Z",
+      "error": "AI 给出候选截面时未区分桁架(3DOF)与刚架(6DOF)的力学机制差异",
+      "caught_by": "内核重算失败触发回滚",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:04:00Z",
+      "error": "AI 直接把长细比限值 150 当稳定判据（应为 Euler 临界力原理）",
+      "caught_by": "评审压力测试",
+      "resolved": true
+    }
+  ]
+}
