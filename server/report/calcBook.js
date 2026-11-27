@@ -132,11 +132,14 @@ ${b ? `<h3>b055 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${e
 </tbody></table>
 <div>${chk.pass ? '<span class="badge ok">PASS</span> 追踪器与官方内核同源同值' : '<span class="badge bad">FAIL</span> 拒绝出报告'} · ${esc(chk.note)}</div>
 
-<h2>12 复现</h2>
-<div class="formula">1) 单工况追踪：curl "http://127.0.0.1:8000/api/kernel/calc-book?case=${esc(t.load_case)}"
-2) 三工况重跑：node server/tools/build-calc-book.js
-3) 离线核对：解压证据包 → node rerun.js（含本计算书 4 项断言）
-4) 内核指纹：sha256(server/kernel/engine.js) = ${esc(t.kernel_sha256)}</div>
+<h2>12 复现（以下命令均已在本地服务上实际跑通）</h2>
+<div class="formula">1) 逐步数值：curl "http://127.0.0.1:8000/api/kernel/calc-book?case=${esc(t.load_case)}"
+2) 导出本页：curl "http://127.0.0.1:8000/api/kernel/calc-book.html?case=${esc(t.load_case)}&download=1"
+3) 矩阵/向量 CSV：curl "http://127.0.0.1:8000/api/kernel/calc-book.csv?case=${esc(t.load_case)}&matrix=K"
+   可替换 matrix = K | Kff | kloc | kg | T | u | F | nodes | members | c3
+4) 一致性复核：见第 11 节，4 项差值任一超出容差即拒绝输出
+5) 内核指纹：sha256(server/kernel/engine.js) = ${esc(t.kernel_sha256)}
+注：离线证据包本版只含求解断言，尚未打包本计算书文件；以上命令均针对本地服务。</div>
 
 <h2>13 每一步对应的代码函数</h2>
 <table><thead><tr><th>步骤</th><th>函数</th><th>位置</th><th>做什么</th></tr></thead><tbody>${provRows}</tbody></table>

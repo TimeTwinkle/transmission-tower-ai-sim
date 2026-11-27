@@ -27,7 +27,7 @@ function sectionProps(sid, E_MPa, schema) {
 }
 
 const PROVENANCE = [
-  { step: '1 荷载', fn: 'resolveLoadCase', file: 'server/kernel/engine.js', lines: 'L~', role: 'kg → N，左右挂点分配；持荷时间取自工况表' },
+  { step: '1 荷载', fn: 'resolveLoadCase / buildLoadVector', file: 'server/kernel/engine.js', lines: 'L57-L69 / L569-L582', role: 'kg → N，左右挂点分配；持荷时间取自工况表' },
   { step: '2 几何', fn: 'buildTowerModel', file: 'server/kernel/engine.js', lines: 'L217-L297', role: '四棱台节点坐标、柱/环/斜撑/横担锥/拉杆连接表' },
   { step: '3 单元刚度', fn: 'frameElement / trussElement', file: 'server/kernel/engine.js', lines: 'L485-L568', role: '局部 12×12（刚架）或 6×6（桁架）单元刚度 + 坐标变换' },
   { step: '4 总刚组装', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L695-L701', role: '按自由度映射累加总刚 K' },
