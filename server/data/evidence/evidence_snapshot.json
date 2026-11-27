@@ -38,7 +38,8 @@
     "server/data/evidence/ai_error_timeline.json",
     "server/data/evidence/limitation_chapter.json",
     "server/data/evidence/import_probe.json",
-    "server/data/evidence/ocr_probe.json"
+    "server/data/evidence/ocr_probe.json",
+    "server/data/evidence/upload_chain_probe.json"
   ],
   "ai_error_timeline": [
     {

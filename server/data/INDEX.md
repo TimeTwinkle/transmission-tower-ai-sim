@@ -42,6 +42,7 @@
 | `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、60 项核对、包内清单）。提交时随作品一起打包，评委离线可验证。 |
 | `import_probe.json` | 计算书/MIDAS 导入能力摸底：PDF（扫描件无文字层）、DOCX（抽 3419 字但 params=null）、requirement/read 字段缺口、解析器→内核映射缺口、MIDAS 适配器未配置。逐项量化，不补估算。 |
 | `ocr_probe.json` | OCR 可行性评估：tesseract.js + 本地 chi_sim/eng 已接入（12 页 6.6s、无外部请求），但 original.pdf 内嵌扫描图仅约 40–70 DPI，识别置信度 30%、总字符 260 → 不可用。替代方案：≥300 DPI 原件 / 直接用 DOCX / 人工录入。 |
+| `upload_chain_probe.json` | **网页上传链路实测**：真实 PDF/DOC/DOCX/DXF/扫描件经设计页 `#impFile` 上传——PDF 226 字 11 项、DOC 164 字 12 项、DOCX 164 字 12 项、DXF 4 节点 5 杆并进画布、扫描件 260 字/置信 40%/页均 22 字 → 判为不可用且不写面板。含样本生成方式与逐项控制台/网络结果。 |
 
 ### 离线证据包（断网复核）
 

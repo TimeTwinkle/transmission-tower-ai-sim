@@ -151,12 +151,12 @@ function readBody(req) {
   });
 }
 
-function serveStatic(res, pathname, headOnly) {
+function serveStatic(res, pathname, headOnly, base = PUBLIC) {
   let rel = pathname;
   try { rel = decodeURIComponent(pathname); } catch { /* 保留原样 */ }
   if (rel === '/' || rel === '') rel = '/index.html';
-  const file = path.join(PUBLIC, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
-  if (!file.startsWith(PUBLIC)) return sendJson(res, 403, { error: '禁止访问' }, headOnly);
+  const file = path.join(base, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!file.startsWith(base)) return sendJson(res, 403, { error: '禁止访问' }, headOnly);
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return sendJson(res, 404, { error: '未找到资源', path: pathname }, headOnly);
     if (st.size > 30 * 1024 * 1024) return sendJson(res, 413, { error: '静态资源超过 30MB' }, headOnly);
@@ -492,6 +492,7 @@ const server = http.createServer(async (req, res) => {
         evidence: {
           independent_benchmarks: 'independent_benchmarks.json', ai_error_timeline: 'ai_error_timeline.json',
           limitation_chapter: 'limitation_chapter.json', evidence_snapshot: 'evidence_snapshot.json',
+          upload_chain_probe: 'upload_chain_probe.json',
         },
       };
       const out = { frozen_group: null, layers: {}, layer_meta: {} };
@@ -551,7 +552,31 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    /* 旧版页面由设计工具导出，引用了编辑器注入脚本；本地无此文件，返回空脚本避免 404 噪声。
+     * 该脚本只用于编辑器定位节点，不影响页面自身逻辑。 */
+    if (p === '/page/page_comm/inject.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('/* legacy page-editor inject stub (local review only) */\n');
+    }
+    if (p === '/favicon.ico') {
+      res.writeHead(204, { 'Cache-Control': 'public, max-age=86400' });
+      return res.end();
+    }
+
     if (p.startsWith('/api/')) return sendJson(res, 404, { error: '未知 API', path: p });
+
+    /* 旧版对照：/legacy/ 指向仓库根目录替换前的三页（只读白名单，防止读到 server/ 等目录）。
+     * 新版仍在 /，两版共用同一后端 API，便于逐页对照。 */
+    if (p.startsWith('/legacy/')) {
+      const rel0 = p.slice('/legacy'.length);
+      const rel = (rel0 === '/' || rel0 === '') ? '/index.html' : rel0;
+      const allowed = /^\/(index|design|reader)\.html$/.test(rel)
+        || /^\/pages\/page-\d{2}\.png$/.test(rel)
+        || /^\/(engine\.js|shim\.js)$/.test(rel)
+        || /^\/(original\.pdf|original\.docx)$/.test(rel);
+      if (!allowed) return sendJson(res, 403, { error: '旧版对照仅开放三页与赛题原件', path: p });
+      return serveStatic(res, rel, headOnly, ROOT);
+    }
 
     return serveStatic(res, p, headOnly);
   } catch (e) {

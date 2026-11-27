@@ -25,7 +25,7 @@ const RESULT_FILES = [
 ];
 const EVIDENCE_FILES = [
   'independent_benchmarks.json', 'ai_error_timeline.json', 'limitation_chapter.json',
-  'evidence_snapshot.json', 'import_probe.json', 'ocr_probe.json',
+  'evidence_snapshot.json', 'import_probe.json', 'ocr_probe.json', 'upload_chain_probe.json',
 ];
 
 function readJsonFile(p) {

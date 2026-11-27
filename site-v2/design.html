@@ -409,7 +409,7 @@ input[type=range]{accent-color:var(--brand)}
         <button data-page-node-id="1JmnXPZTd4ACrEgQKs89Cm" class="tbtn" id="impCalcBtn"><span data-page-node-id="CeZnSX2rf3tlapzp8YsZgd" class="ic"><!--pnid:g7QIaf7d71sp09jaoADC4L-->📄</span><!--pnid:H8Uj5Ypb9PAQfq61RF0tqh-->导入计算书</button>
         <button data-page-node-id="oQ1yvLDldsnPiKxObE14E6" class="tbtn" id="impCadBtn"><span data-page-node-id="cykEghrJNTaAKr6dBWvkGH" class="ic"><!--pnid:uweM3i1Q0dMwGJ2bAo1ThB-->📐</span><!--pnid:sNOKr72e1BYX0eZXY6HfTn-->导入 CAD（DXF）</button>
         <input data-page-node-id="dNomqdKnKk0gvtYv1wMOUe" accept=".pdf,.doc,.docx,.txt,.md,.dxf" id="impFile" type="file" style="display:none">
-        <div data-page-node-id="mLLqV9TCYP5L0GifUR4WB1" class="tip"><!--pnid:EZShSZPNmHdGPDIs1zyliu-->计算书支持 PDF / DOC / DOCX：服务端真实抽取文字层与结构，扫描件会明确提示需 OCR；DXF 几何转为可编辑节点与杆件。</div>
+        <div data-page-node-id="mLLqV9TCYP5L0GifUR4WB1" class="tip"><!--pnid:EZShSZPNmHdGPDIs1zyliu-->计算书导入（线上可用）：PDF / DOC / DOCX 在网页上传后由服务端抽取文字层与参数；扫描件识别质量不足会明确提示，不把乱码当正文；DXF 转为可编辑节点与杆件，直接进设计台。</div>
       </div>
       <div data-page-node-id="5M1Nn7ePIljJBvY8jmBFAY" class="sep"></div>
       <div data-page-node-id="P9cOdzTPJriR8O0kzBPxbv" class="tsec">
@@ -546,7 +546,7 @@ input[type=range]{accent-color:var(--brand)}
         <li><b>计算内核</b><span>手写直接刚度法（桁架 3DOF / 空间刚架 6DOF），Node 原生实现，不调用外部求解器黑箱</span></li>
         <li><b>服务端</b><span>Node 原生 http，零框架；/api/solve 等全部在服务端真实计算，前端只呈现</span></li>
         <li><b>独立交叉验证</b><span>解析封闭解基准 + PyNiteFEA 第三方求解器，与自研内核逐项对比</span></li>
-        <li><b>文档解析</b><span>docx/pdf 文本层抽取；扫描件用本地 tesseract.js OCR（无外部请求、无 API key）</span></li>
+        <li><b>文档解析</b><span>PDF / DOC / DOCX 文本层抽取；扫描件用本地 tesseract.js OCR（无外部请求、无 API key），质量不足时拒绝写入参数</span></li>
         <li><b>数据链路</b><span>冻结脚本实跑写入 server/data 三层，页面只读；不做前端模拟计算</span></li>
       </ul>
       <div style="font-size:10px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin:9px 0 5px">AI 出错档案（真实记录，均由人工 / 复算拦下）</div>
@@ -1185,9 +1185,11 @@ $('impFile').addEventListener('change',async e=>{
           '<div class="k">OCR 引擎 <b>'+esc(ocrRes.engine||'tesseract.js')+'</b> · 页数 <b>'+(ocrRes.page_count||0)+'</b> · 字符 <b>'+(ocrRes.total_chars||0)+'</b> · 平均置信度 <b>'+avgConf+'%</b> · 耗时 <b>'+(ocrRes.elapsed_ms||0)+'ms</b></div>',
           pages.slice(0,4).map(p=>'<div class="k" style="color:var(--ink3)">P'+p.index+'：'+p.text_len+' 字，置信 '+p.confidence+'% · '+esc((p.text||'').replace(/\s+/g,' ').slice(0,60))+'</div>').join(''),
         ]);
-        if(!ocrRes.total_chars || avgConf<40){
-          ocrLines.push('<div class="k" style="color:var(--bad)">识别质量不可用：原 PDF 内嵌扫描图分辨率过低（实测约 300–640px 宽 / 约 40–70 DPI），本地 OCR 已跑通但达不到可用字符量。</div>');
-          ocrLines.push('<div class="k" style="color:var(--warn)">替代：① 提供 ≥300 DPI 的高清扫描件；② 直接用原始 DOCX（本已有 3419 字可解析）；③ 组委会电子版原件。OCR 不会把低置信度乱码当正文。</div>');
+        const pageN=ocrRes.page_count||pages.length||1;
+        const charsPerPage=(ocrRes.total_chars||0)/pageN;
+        if(!ocrRes.total_chars || avgConf<55 || charsPerPage<30){
+          ocrLines.push('<div class="k" style="color:var(--bad)">识别质量不可用：平均置信度 <b>'+avgConf+'%</b>、页均 <b>'+Math.round(charsPerPage)+'</b> 字，低于可用门槛（置信 ≥55% 且页均 ≥30 字）；本地 OCR 已跑通，但这份扫描件分辨率不足，识别结果不能当正文。</div>');
+          ocrLines.push('<div class="k" style="color:var(--warn)">替代：① 提供 ≥300 DPI 的高清扫描件；② 直接用原始 DOC/DOCX 电子版；③ 组委会电子版原件。OCR 不会把低置信度乱码写进参数面板。</div>');
           showImport('上传识别 · '+esc(file.name),ocrLines);
           toast('OCR 完成但质量不足，见右侧结论');e.target.value='';return;
         }
@@ -1196,12 +1198,18 @@ $('impFile').addEventListener('change',async e=>{
           body:JSON.stringify({text:ocrRes.consolidated_text,filename:file.name})}).then(x=>x.json());
         const mp=await fetch(href('/api/parse/map-to-model'),{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({extracted:rr.extracted,filename:file.name})}).then(x=>x.json());
+        const cov=(mp.coverage&&mp.coverage.ratio)||0;
+        if(!cov){
+          ocrLines.push('<div class="k" style="color:var(--bad)">OCR 未识别出任何可用参数（映射覆盖率 0%），未回填参数面板；这份识别结果不能当正文使用。</div>');
+          showImport('扫描件 OCR · '+esc(file.name),ocrLines);
+          toast('OCR 未识别出参数，未回填');e.target.value='';return;
+        }
         const miss=(mp.missing||[]).map(x=>x.label).join('、')||'无';
-        ocrLines.push('<div class="k" style="color:var(--brand2)">映射覆盖率 <b>'+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%</b>，缺失字段（用默认值占位，需人工确认）：'+esc(miss)+'</div>');
+        ocrLines.push('<div class="k" style="color:var(--brand2)">映射覆盖率 <b>'+Math.round(cov*100)+'%</b>，缺失字段（用默认值占位，需人工确认）：'+esc(miss)+'</div>');
         ocrLines.push('<div class="k" style="color:var(--warn)">OCR 文字为机器识别草稿，所有数值须对照原件核对后才可进入计算。</div>');
         if(window.applyMapped)window.applyMapped(mp);
         showImport('扫描件 OCR · '+esc(file.name),ocrLines);
-        toast('OCR 完成并映射，覆盖 '+Math.round((mp.coverage&&mp.coverage.ratio||0)*100)+'%');e.target.value='';return;
+        toast('OCR 完成并映射，覆盖 '+Math.round(cov*100)+'%');e.target.value='';return;
       }
       const r=await fetch(href('/api/parse/design-book'),{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({text:ex.text,filename:file.name})}).then(x=>x.json());

@@ -30,11 +30,12 @@ function parseDesignBook(text, filename) {
   // 材料参数
   const density = t.match(/密度[^\d]{0,8}([\d.]+)\s*g\/?cm|密度[^\d]{0,8}([\d.]+)/);
   if (density) found.density_g_cm3 = num(density[1] || density[2]);
-  const tensile = t.match(/(?:顺纹)?抗拉[^\d]{0,8}([\d.]+)\s*MPa/);
+  // 单位允许字母间夹空格：PDF 文字层常把 "GPa/MPa" 拆成 "GP a / MP a"
+  const tensile = t.match(/(?:顺纹)?抗拉[^\d]{0,8}([\d.]+)\s*M\s*P\s*a/);
   if (tensile) found.tensile_MPa = num(tensile[1]);
-  const comp = t.match(/(?:顺纹)?抗压[^\d]{0,8}([\d.]+)\s*MPa/);
+  const comp = t.match(/(?:顺纹)?抗压[^\d]{0,8}([\d.]+)\s*M\s*P\s*a/);
   if (comp) found.compressive_MPa = num(comp[1]);
-  const emod = t.match(/(?:弹性模量|E\s*=)[^\d]{0,8}([\d.]+)\s*GPa/);
+  const emod = t.match(/(?:弹性模量|E\s*=)[^\d]{0,8}([\d.]+)\s*G\s*P\s*a/);
   if (emod) found.E_GPa = num(emod[1]);
 
   // 几何：塔高/底宽/横担/挂点

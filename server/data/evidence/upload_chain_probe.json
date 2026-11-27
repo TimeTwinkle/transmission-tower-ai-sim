@@ -1,0 +1,82 @@
+{
+  "probe_id": "upload-chain-web-v1",
+  "generated_at_utc": "2026-11-27T02:40:00Z",
+  "scope": "设计台页面 #impFile 真实上传链路（不是只测服务端接口）",
+  "method": "用 Chrome DevTools Protocol 的 DOM.setFileInputFiles 把真实文件放入页面文件输入框，触发页面自身 change 处理；之后读取右侧导入结果、参数面板与画布统计。",
+  "samples": {
+    "text_pdf": "Chrome headless --print-to-pdf 生成，含真实文字层（1 页 / 226 字），非扫描件",
+    "doc": "本机 Word COM 另存为 Word 97-2003（wdFormatDocument=0），9,728 字节真实 OLE 复合文档",
+    "docx": "同一 Word COM 另存为 .docx，10,458 字节",
+    "dxf": "手写最小 DXF：4 个角点 + 5 条 LINE + 1 条 TEXT，共 346 字节",
+    "scanned_pdf": "赛题原件 site-v2/original.pdf（12 页、38 个图像对象、无 ToUnicode 字体）"
+  },
+  "cases": [
+    {
+      "id": "pdf-text-layer",
+      "file": "upload_text.pdf",
+      "bytes": 71827,
+      "extract": { "pages": 1, "chars": 226, "text_layer": true, "readable_ratio": 1.0, "fonts_with_cmap": 2 },
+      "params_extracted": 11,
+      "mapped_coverage": "7/13 = 54%",
+      "applied_to_panel": { "section_id": "3x3", "E_GPa": 6, "tower_height_mm": 600, "screw_count": 6 },
+      "ui_prompt": "计算书导入 · upload_text.pdf；页数 1 · 文字层可用 · 可读率 100%",
+      "console_errors": 0,
+      "http_errors": 0,
+      "note": "PDF 文字层会把 GPa/MPa 拆成 “GP a / MP a”，解析器已按允许字母间空格修正，修正后 E/抗拉/抗压在网页上可被抽出。"
+    },
+    {
+      "id": "doc-binary",
+      "file": "upload_text.doc",
+      "bytes": 9728,
+      "extract": { "format": "doc", "chars": 164, "notes": "OLE 复合文档 · nFib 193 · 文本分片 1 段（word97）" },
+      "params_extracted": 12,
+      "mapped_coverage": "8/13 = 62%",
+      "applied_to_panel": { "section_id": "3x3", "E_GPa": 6, "tensile_MPa": 60, "compressive_MPa": 30, "load_case": "level2_6kg_asym" },
+      "ui_prompt": "计算书导入 · upload_text.doc；格式 doc · 字节 9728 · 服务端抽取",
+      "console_errors": 0,
+      "http_errors": 0
+    },
+    {
+      "id": "docx",
+      "file": "upload_text.docx",
+      "bytes": 10458,
+      "extract": { "format": "docx", "chars": 164 },
+      "params_extracted": 12,
+      "mapped_coverage": "8/13 = 62%",
+      "applied_to_panel": { "section_id": "3x3", "E_GPa": 6, "tensile_MPa": 60, "compressive_MPa": 30, "load_case": "level2_6kg_asym" },
+      "ui_prompt": "计算书导入 · upload_text.docx；格式 docx · 字节 10458 · 服务端抽取",
+      "console_errors": 0,
+      "http_errors": 0
+    },
+    {
+      "id": "scanned-pdf",
+      "file": "original.pdf",
+      "bytes": 627692,
+      "extract": { "pages": 12, "chars": 0, "text_layer": false, "readable_ratio": 0.877, "images": 38, "fonts_with_cmap": 0 },
+      "ocr": { "engine": "tesseract.js", "page_count": 12, "total_chars": 260, "avg_confidence_pct": 40, "chars_per_page": 22, "elapsed_ms": 7947 },
+      "quality_gate": "平均置信度 <55% 或页均字符 <30 → 判为不可用",
+      "result": "明确提示“识别质量不可用”，未把 OCR 乱码写入正文或参数面板；参数面板保持原值",
+      "ui_prompt": "OCR 引擎 tesseract.js · 页数 12 · 字符 260 · 平均置信度 40% · 识别质量不可用：页均 22 字，低于可用门槛",
+      "console_errors": 0,
+      "http_errors": 0
+    },
+    {
+      "id": "dxf",
+      "file": "upload_tower.dxf",
+      "bytes": 346,
+      "geometry": { "entities": 6, "nodes": 4, "bars": 5, "layers": 2, "texts": 1, "dims": 0 },
+      "ui_prompt": "CAD 导入 · upload_tower.dxf；实体 6 · 节点 4 · 杆件 5 · 图层 2",
+      "canvas": "导入后画布统计变为“节点 4 · 杆件 5”，节点与杆件可继续选择/拖动/连线",
+      "console_errors": 0,
+      "http_errors": 0,
+      "note": "DXF 不含截面/材料/荷载，页面明确提示须另行声明；默认截面 3x3 仅占位。"
+    }
+  ],
+  "copy_after": "计算书导入（线上可用）：PDF / DOC / DOCX 在网页上传后由服务端抽取文字层与参数；扫描件识别质量不足会明确提示，不把乱码当正文；DXF 转为可编辑节点与杆件，直接进设计台。",
+  "limitations": [
+    "PDF 文字层抽取依赖 PDF 自带 ToUnicode 字体映射；无文字层的扫描件必须走 OCR 或提供电子版。",
+    "低分辨率扫描件（本样本约 40–70 DPI）即使 OCR 引擎可跑，也判为不可用，不进入参数面板。",
+    "DOC 仅支持 Word 97-2003 二进制格式；加密文档会明确报错并建议另存为 DOCX。",
+    "DXF 只提取 LINE/LWPOLYLINE 几何与 TEXT/DIMENSION 注记，不推断截面、材料、固定与加载点。"
+  ]
+}
