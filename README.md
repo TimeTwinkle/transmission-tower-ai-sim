@@ -21,8 +21,31 @@ node server/index.js
 - 生成器 / 选型迭代 / 材料用量核对：http://127.0.0.1:8000/generator.html
 - 要求解读工作台：http://127.0.0.1:8000/index.html
 - 赛题原文阅读：http://127.0.0.1:8000/reader.html
+- V&V 报告：http://127.0.0.1:8000/vv-report/vv-report.html
 
-页面地图与目录说明见下文。
+## 复现断言（离线全量核对）
+
+服务启动后可直接下载离线证据包并复算 186 项：
+
+```bash
+# 1. 下载离线证据包
+curl -O http://127.0.0.1:8000/api/evidence/package.zip
+unzip tower-evidence-offline-v3-mat.zip
+
+# 2. 在解压目录执行离线重跑核对（断网、不需要本机起服务）
+node rerun.js
+```
+
+看到 `[OK] 共 186 项核对全部通过` 即复现成功。
+
+也可以不下载，直接用服务内冻结数据核对：
+
+```bash
+curl -s http://127.0.0.1:8000/api/evidence/frozen | node -e "
+const d=JSON.parse(require('fs').readFileSync(0,'utf8'));
+console.log('冻结组:', d.frozen_group, '| 核对项:', d.checks, '| 结果:', d.status);
+"
+```
 
 ## 页面地图
 

@@ -1,9 +1,0 @@
-{
-  "name": "tower-solve-serve",
-  "version": "0.3.0",
-  "private": true,
-  "description": "Node 薄 HTTP 层：仅转发到 Python core，不重实现任何力学计算（需求书 §9.3）",
-  "scripts": {
-    "start": "node server.js"
-  }
-}

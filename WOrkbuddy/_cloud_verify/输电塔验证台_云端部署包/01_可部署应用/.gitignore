@@ -1,9 +1,0 @@
-__pycache__/
-*.pyc
-node_modules/
-*.log
-*.pid
-http_test.json
-result*.json
-final_verify.json
-.DS_Store
