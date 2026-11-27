@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 辅助输电塔结构设计 · 生成器解剖</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#070809;--surface:#0b0e12;--surface2:#0f1319;--surface3:#141920;
+  --ink:#eef1f6;--ink2:#a2acba;--ink3:#69737f;
+  --line:#1b212a;--line2:#28313d;
+  --brand:#c8f751;--brand2:#e9f1ff;--brandSoft:rgba(200,247,81,.09);--brandLine:rgba(200,247,81,.24);
+  --ok:#4ade9b;--okSoft:rgba(74,222,155,.10);
+  --bad:#ff6b5a;--badSoft:rgba(255,107,90,.12);
+  --warn:#f2b84b;--warnSoft:rgba(242,184,75,.10);
+  --blue:#6aa8ff;--teal:#43d3c6;--orange:#ffa257;--yellow:#ffe16b;
+  --mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Inter","HarmonyOS Sans SC","PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.55}
+button,select,input{font-family:inherit}
+.topbar{background:rgba(8,10,13,.92);border-bottom:1px solid var(--line);padding:8px 0;position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
+.wrap{max-width:1760px;margin:0 auto;padding:0 20px}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.proj{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.proj small{color:var(--ink3);font-weight:500;font-size:10.5px;letter-spacing:.02em}
+.formtag{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--brand);border:1px solid var(--brandLine);border-radius:4px;padding:2px 6px}
+.formnav{display:flex;align-items:center;gap:2px;background:#0d1015;border:1px solid var(--line);padding:2px;border-radius:6px}
+.formtab{color:var(--ink2);text-decoration:none;border-radius:4px;padding:4px 11px;font-size:11.5px;font-weight:600}
+.formtab:hover{background:#161b22;color:var(--ink)}
+.formtab.on{background:var(--brand);color:#070809;font-weight:750}
+.subbar{background:#090b0f;border-bottom:1px solid var(--line);padding:8px 0}
+.subbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.subbar .txt{font-size:12px;color:var(--ink2);flex:1;min-width:280px}
+.subbar .txt b{color:var(--ink)}
+.chip{font-family:var(--mono);font-size:10px;color:var(--ink3);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr) 420px;gap:14px;padding:14px 20px 40px;max-width:1760px;margin:0 auto;align-items:start}
+@media(max-width:1380px){.layout{grid-template-columns:250px minmax(0,1fr)}.col.right{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.col.right{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card>h3{margin:0;padding:10px 13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);background:var(--surface2);font-weight:800}
+.card .body{padding:12px 13px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:none}
+.kv span{color:var(--ink2)}
+.kv b{font-family:var(--mono);color:var(--brand2);font-weight:700}
+.slider{margin-bottom:10px}
+.slider label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.slider label b{font-family:var(--mono);color:var(--brand)}
+.slider input[type=range]{width:100%;accent-color:var(--brand);height:18px}
+.btn{border:1px solid var(--line2);background:var(--surface2);color:var(--ink2);border-radius:6px;padding:6px 11px;font-size:11.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.on{background:var(--brand);border-color:var(--brand);color:#070809}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.canvas-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.canvas-head .grow{flex:1}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+svg{display:block;width:100%;height:auto;background:#070a0d;touch-action:none;user-select:none;cursor:grab}
+svg:active{cursor:grabbing}
+.barline{stroke-linecap:round}
+.stepbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--line);background:var(--surface2)}
+.stepbar .pos{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.stepbar .pos b{color:var(--brand);font-size:13px}
+.rulelist{display:flex;flex-direction:column;gap:7px}
+.rule{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--surface2)}
+.rule.on{border-color:var(--brand);background:var(--brandSoft)}
+.rule .h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;color:var(--ink)}
+.rule .h .id{font-family:var(--mono);font-size:10px;color:var(--brand);border:1px solid var(--brandLine);border-radius:4px;padding:0 5px}
+.rule .h .code{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--ink3);font-weight:400}
+.rule p{margin:4px 0 0;font-size:11px;color:var(--ink2);line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink3);font-weight:700;font-size:10px;letter-spacing:.04em}
+td{font-family:var(--mono);color:var(--ink2)}
+.tag{display:inline-block;font-size:9.5px;font-weight:800;border-radius:4px;padding:1px 6px;font-family:var(--mono)}
+.tag.ok{background:var(--okSoft);color:var(--ok)}
+.tag.bad{background:var(--badSoft);color:var(--bad)}
+.tag.warn{background:var(--warnSoft);color:var(--warn)}
+.mono{font-family:var(--mono)}
+.note{font-size:11px;color:var(--ink3);line-height:1.65;background:var(--surface2);border-left:3px solid var(--brandLine);border-radius:0 6px 6px 0;padding:8px 10px;margin-top:8px}
+.note b{color:var(--brand2)}
+details{border:1px solid var(--line);border-radius:7px;margin-bottom:7px;background:var(--surface2)}
+details>summary{cursor:pointer;padding:7px 10px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+details[open]>summary{color:var(--brand);border-bottom:1px solid var(--line)}
+details .dbody{padding:8px 10px}
+.hard-item{font-size:11px;color:var(--ink2);padding:6px 0;border-bottom:1px dashed var(--line);line-height:1.6}
+.hard-item:last-child{border:none}
+.hard-item b{color:var(--ink)}
+.hard-item .where{font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
+.trace-step{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+.trace-step .n{width:20px;height:20px;flex:none;border-radius:50%;background:var(--brandSoft);border:1px solid var(--brandLine);color:var(--brand);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center}
+.trace-step .c{flex:1;min-width:0;font-size:11px;color:var(--ink2)}
+.trace-step .c b{font-family:var(--mono);color:var(--ink)}
+.force{font-family:var(--mono);font-size:10.5px;color:var(--brand)}
+.bigR{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.bigR .v{font-family:var(--mono);font-size:30px;font-weight:800;color:var(--brand);line-height:1}
+.bigR .k{font-size:11px;color:var(--ink3)}
+.linkrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.linkrow a{font-size:10.5px;text-decoration:none;color:var(--brand);border:1px solid var(--brandLine);border-radius:5px;padding:3px 8px;font-family:var(--mono)}
+.linkrow a:hover{background:var(--brandSoft)}
+.status{font-size:11.5px;color:var(--ink3);padding:10px 0}
+.err{color:var(--bad);font-size:11.5px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <div class="proj">输电塔 · 结构设计与仿真 <small>生成器解剖 / 内核传力路径</small><span class="formtag">NODE KERNEL</span></div>
+  <div class="formnav">
+    <a class="formtab" href="./index.html">要求解读</a>
+    <a class="formtab" href="./design.html">三维设计台</a>
+    <a class="formtab on" href="./generator.html">生成器解剖</a>
+    <a class="formtab" href="./reader.html">原件逐页</a>
+  </div>
+</div></div>
+
+<div class="subbar"><div class="wrap">
+  <div class="txt"><b>这一页只做一件事：把“参数进、塔出来”的黑箱摊开。</b> 左边参数真的驱动右边拓扑；每一步新增哪些节点、哪根杆、依据哪条规则，都能前后走；下方传力路径直接取内核 <span class="mono">/api/kernel/calc-book</span> 的真实解，不是示意图。</div>
+  <span class="chip" id="conn">API 连接中…</span>
+</div></div>
+
+<main class="layout">
+
+  <!-- 左：参数 -->
+  <div class="col left">
+    <section class="card">
+      <h3>生成参数（实时驱动拓扑）</h3>
+      <div class="body" id="sliders">
+        <div class="slider"><label>塔层数 L <b id="v-layers">9</b></label><input type="range" id="layers" min="2" max="18" step="1" value="9"></div>
+        <div class="slider"><label>每面分格 bay <b id="v-bay">1</b></label><input type="range" id="bay" min="1" max="3" step="1" value="1"></div>
+        <div class="slider"><label>横担半悬挑 arm / mm <b id="v-arm">100</b></label><input type="range" id="arm" min="40" max="180" step="10" value="100"></div>
+        <div class="slider"><label>塔高 H / mm <b id="v-height">600</b></label><input type="range" id="height" min="300" max="1200" step="50" value="600"></div>
+        <div class="slider"><label>底宽 B / mm <b id="v-base">200</b></label><input type="range" id="base" min="100" max="400" step="20" value="200"></div>
+        <div class="slider"><label>顶宽 T / mm <b id="v-top">50</b></label><input type="range" id="top" min="20" max="180" step="10" value="50"></div>
+        <div class="btnrow" style="margin-top:4px">
+          <button class="btn" id="replay">从头播放</button>
+          <button class="btn" id="resetView">复位视角</button>
+          <button class="btn" id="preset">恢复默认</button>
+        </div>
+        <div class="note">默认值 = 设计台 <span class="mono">genTower()</span> 里原来的写死值：H600 / B200 / T50 / arm100。改任意滑块都会重新请求服务端生成器，不是换图。</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>参数 → 拓扑计数</h3>
+      <div class="body" id="counts"><div class="status">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <h3>几何校验（服务端自检）</h3>
+      <div class="body" id="checks"><div class="status">加载中…</div></div>
+    </section>
+  </div>
+
+  <!-- 中：画布 + 步骤 -->
+  <div class="col mid">
+    <section class="card">
+      <div class="canvas-head">
+        <span class="mono" style="font-size:11px;color:var(--ink2)" id="modelTag">gen-v1.1</span>
+        <div class="legend">
+          <span><i style="background:var(--brand)"></i>主材 column</span>
+          <span><i style="background:#5b6b7d"></i>横杆 ring</span>
+          <span><i style="background:var(--blue)"></i>正斜 brace</span>
+          <span><i style="background:var(--teal)"></i>反斜 brace_x</span>
+          <span><i style="background:var(--orange)"></i>横担 arm</span>
+          <span><i style="background:var(--yellow)"></i>拉杆 arm_tie</span>
+        </div>
+        <span class="grow"></span>
+        <span class="chip" id="canvasHint">拖拽旋转 · 滚轮缩放</span>
+      </div>
+      <svg id="genSvg" viewBox="0 0 100 64" aria-label="生成器三维拓扑"></svg>
+      <div class="stepbar">
+        <button class="btn" id="first" title="回到起点">⏮</button>
+        <button class="btn" id="prev" title="上一步">◀ 上一步</button>
+        <span class="pos">第 <b id="stepNow">1</b> / <span id="stepAll">1</span> 步</span>
+        <button class="btn" id="next" title="下一步">下一步 ▶</button>
+        <button class="btn" id="last" title="跳到完成">⏭</button>
+        <button class="btn" id="play">▶ 自动播放</button>
+        <span class="grow" style="flex:1"></span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink3)" id="barCount"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>这一步做了什么（新增节点 / 新增杆件）</h3>
+      <div class="body" id="stepDetail"><div class="status">加载中…</div></div>
+    </section>
+  </div>
+
+  <!-- 右：规则 / 传力 / 硬编码 -->
+  <div class="col right">
+    <section class="card">
+      <h3>生成规则（逐条对应代码）</h3>
+      <div class="body"><div class="rulelist" id="rules"></div></div>
+    </section>
+
+    <section class="card">
+      <h3>传力路径 · 内核真实解</h3>
+      <div class="body">
+        <div class="btnrow" id="caseTabs" style="margin-bottom:8px"></div>
+        <svg id="kernSvg" viewBox="0 0 100 64" style="border:1px solid var(--line);border-radius:7px"></svg>
+        <div id="pathBox" style="margin-top:10px"><div class="status">加载内核解…</div></div>
+        <div class="note" id="modelMismatch"></div>
+        <div class="linkrow" id="bookLinks"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>生成器硬编码清单</h3>
+      <div class="body"><div id="hard"></div></div>
+    </section>
+  </div>
+
+</main>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const fmt = (x, n = 2) => (Number.isFinite(+x) ? (+x).toFixed(n) : String(x));
+
+const state = {
+  q: { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50 },
+  plan: null,
+  step: 0,
+  playing: null,
+  yaw: Math.PI / 4,
+  zoom: 1,
+  db: {},
+  caseId: 'level2_6kg_asym',
+  kb: null,
+  drag: null,
+};
+
+/* ---------------- 取生成计划 ---------------- */
+async function fetchPlan() {
+  const qs = new URLSearchParams(state.q).toString();
+  const r = await fetch('/api/generator/plan?' + qs, { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.plan = j;
+  state.step = j.steps.length - 1;
+  stopPlay();
+  renderAll();
+}
+
+/* ---------------- 三维投影 ---------------- */
+function projector(nodes, w, h, pad) {
+  const c30 = Math.cos(Math.PI / 6), s30 = Math.sin(Math.PI / 6);
+  const raw = nodes.map((n) => ({
+    X: ((+n.x - +n.y) * c30) * state.zoom,
+    Y: ((+n.x + +n.y) * s30 - +n.z) * state.zoom,
+  }));
+  const xs = raw.map((p) => p.X), ys = raw.map((p) => p.Y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+  const s = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+  const ox = (w - spanX * s) / 2 - minX * s, oy = (h - spanY * s) / 2 - minY * s;
+  return (n) => {
+    const i = nodes.indexOf(n);
+    return { x: ox + raw[i].X * s, y: oy + raw[i].Y * s };
+  };
+}
+
+function rotXY(x, y) {
+  const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+function projectFull(nodes, w, h, pad) {
+  const c30 = Math.cos(Math.PI / 6), s30 = Math.sin(Math.PI / 6);
+  const raw = nodes.map((n) => {
+    const r = rotXY(+n.x, +n.y);
+    return { X: r.x * c30, Y: (r.y * s30 - +n.z) };
+  });
+  const xs = raw.map((p) => p.X), ys = raw.map((p) => p.Y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+  const s = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY) * state.zoom;
+  const ox = (w - spanX * s) / 2 - minX * s, oy = (h - spanY * s) / 2 - minY * s;
+  const m = new Map();
+  nodes.forEach((n, i) => m.set(n.id, { x: ox + raw[i].X * s, y: oy + raw[i].Y * s }));
+  return m;
+}
+
+const GROUP_COLOR = {
+  column: 'var(--brand)', ring: '#5b6b7d', brace: 'var(--blue)',
+  brace_x: 'var(--teal)', arm: 'var(--orange)', arm_tie: 'var(--yellow)',
+};
+
+/* ---------------- 逐步可见集合 ---------------- */
+function visibleSet(plan, step) {
+  const nodes = new Set(), bars = new Set(), newNode = new Set(), newBar = new Set();
+  plan.steps.slice(0, step + 1).forEach((s, i) => {
+    (s.new_nodes || []).forEach((n) => { nodes.add(n.id); if (i === step) newNode.add(n.id); });
+    (s.new_bars || []).forEach((b) => { bars.add(b.id); if (i === step) newBar.add(b.id); });
+  });
+  return { nodes, bars, newNode, newBar };
+}
+
+/* ---------------- 画生成器 ---------------- */
+function renderGenerator() {
+  const plan = state.plan;
+  const svg = $('#genSvg');
+  const W = 100, H = 64, pad = 5;
+  const nodeById = new Map(plan.model.nodes.map((n) => [n.id, n]));
+  const vis = visibleSet(plan, state.step);
+  const P = projectFull(plan.model.nodes, W, H, pad);
+
+  const parts = [];
+  parts.push('<rect x="0" y="0" width="100" height="64" fill="#070a0d"/>');
+  // 地面参考线
+  const feet = plan.model.nodes.filter((n) => n.fixed).map((n) => P.get(n.id));
+  if (feet.length === 4) {
+    parts.push('<polygon points="' + feet.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ') +
+      '" fill="rgba(200,247,81,.06)" stroke="rgba(200,247,81,.18)" stroke-width="0.2"/>');
+  }
+  for (const b of plan.model.bars) {
+    if (!vis.bars.has(b.id)) continue;
+    const p1 = P.get(b.a), p2 = P.get(b.b);
+    if (!p1 || !p2) continue;
+    const isNew = vis.newBar.has(b.id);
+    const col = GROUP_COLOR[b.group] || '#7c8794';
+    const w = isNew ? 0.55 : 0.3;
+    parts.push('<line class="barline" x1="' + p1.x.toFixed(2) + '" y1="' + p1.y.toFixed(2) +
+      '" x2="' + p2.x.toFixed(2) + '" y2="' + p2.y.toFixed(2) +
+      '" stroke="' + col + '" stroke-width="' + w + '" opacity="' + (isNew ? 1 : 0.55) + '"><title>' +
+      b.id + ' · ' + b.group + ' · ' + b.a + '→' + b.b + '</title></line>');
+  }
+  for (const n of plan.model.nodes) {
+    if (!vis.nodes.has(n.id)) continue;
+    const p = P.get(n.id);
+    const isNew = vis.newNode.has(n.id);
+    const r = isNew ? 0.75 : (n.fixed ? 0.6 : 0.42);
+    parts.push('<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + r +
+      '" fill="' + (n.fixed ? '#070a0d' : (isNew ? '#c8f751' : '#8c98a6')) + '" stroke="' +
+      (n.fixed ? 'var(--brand)' : (isNew ? '#fff' : '#2a333f')) + '" stroke-width="' + (n.fixed ? 0.35 : 0.2) + '"><title>N' + n.id +
+      ' (' + n.x + ', ' + n.y + ', ' + n.z + ') ' + (n.fixed ? '固定支座' : '') + '</title></circle>');
+    if (isNew) {
+      parts.push('<text x="' + (p.x + 0.9).toFixed(2) + '" y="' + (p.y - 0.7).toFixed(2) +
+        '" font-size="1.9" fill="#c8f751" font-family="ui-monospace,monospace">' + n.id + '</text>');
+    }
+  }
+  svg.innerHTML = parts.join('');
+}
+
+/* ---------------- 步骤详情 ---------------- */
+function renderStep() {
+  const plan = state.plan, s = plan.steps[state.step];
+  $('#stepNow').textContent = state.step + 1;
+  $('#stepAll').textContent = plan.steps.length;
+  $('#prev').disabled = state.step === 0;
+  $('#first').disabled = state.step === 0;
+  $('#next').disabled = state.step === plan.steps.length - 1;
+  $('#last').disabled = state.step === plan.steps.length - 1;
+  $('#barCount').textContent = '当前可见：' + visibleSet(plan, state.step).bars.size + ' / ' + plan.counts.bars + ' 杆 · ' +
+    visibleSet(plan, state.step).nodes.size + ' / ' + plan.counts.nodes + ' 节点';
+  document.querySelectorAll('.rule').forEach((el) => el.classList.toggle('on', s.rule_ids.includes(el.dataset.rule)));
+
+  const nodes = (s.new_nodes || []).slice().sort((a, b) => a.id - b.id)
+    .map((n) => '<tr><td>N' + n.id + '</td><td>' + fmt(n.x) + '</td><td>' + fmt(n.y) + '</td><td>' + fmt(n.z) + '</td><td>' + (n.fixed ? '固定' : '自由') + '</td></tr>').join('');
+  const bars = (s.new_bars || []).slice().sort((a, b) => a.id - b.id)
+    .map((b) => '<tr><td>' + b.id + '</td><td>' + b.a + ' → ' + b.b + '</td><td>' + b.group + '</td></tr>').join('');
+  $('#stepDetail').innerHTML =
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<span class="tag warn">步骤 ' + (state.step + 1) + '</span>' +
+      '<b style="font-size:13px">' + s.title + '</b>' +
+      '<span style="font-size:10.5px;color:var(--ink3)">规则 ' + s.rule_ids.join(' / ') + '</span>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--ink2);margin-bottom:10px">' + s.detail + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="stepTables">' +
+      '<div><div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:4px">新增节点 (' + (s.new_nodes || []).length + ')</div>' +
+        '<div style="max-height:190px;overflow:auto"><table><thead><tr><th>ID</th><th>x</th><th>y</th><th>z</th><th>约束</th></tr></thead><tbody>' + nodes + '</tbody></table></div></div>' +
+      '<div><div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:4px">新增杆件 (' + (s.new_bars || []).length + ')</div>' +
+        '<div style="max-height:190px;overflow:auto"><table><thead><tr><th>ID</th><th>连接</th><th>组</th></tr></thead><tbody>' + bars + '</tbody></table></div></div>' +
+    '</div>';
+}
+
+/* ---------------- 计数 / 校验 / 规则 / 硬编码 ---------------- */
+function renderMeta() {
+  const p = state.plan.params, c = state.plan.counts;
+  $('#v-layers').textContent = p.layers;
+  $('#v-bay').textContent = p.bay;
+  $('#v-arm').textContent = p.arm;
+  $('#v-height').textContent = p.height;
+  $('#v-base').textContent = p.base;
+  $('#v-top').textContent = p.top;
+  $('#modelTag').textContent = state.plan.version + ' · 总分区 ' + p.levels + ' · 层高 ' + fmt(p.layer_height_mm, 1) + ' mm';
+
+  const arm = state.plan.model.nodes.slice(-4);
+  const tipL = arm.find((n) => n.x < 0 && Math.abs(Math.abs(n.x) - (p.top / 2 + p.arm)) < 1e-6);
+  const tipR = arm.find((n) => n.x > 0 && Math.abs(n.x - (p.top / 2 + p.arm)) < 1e-6);
+  const bottom = state.plan.model.nodes.filter((n) => Math.abs(n.z) < 1e-9);
+  const topRow = state.plan.model.nodes.filter((n) => Math.abs(n.z - p.height) < 1e-6);
+  $('#counts').innerHTML =
+    '<div class="kv"><span>节点数</span><b>' + c.nodes + '</b></div>' +
+    '<div class="kv"><span>杆件数</span><b>' + c.bars + '</b></div>' +
+    '<div class="kv"><span>总分区（L×bay）</span><b>' + p.levels + '</b></div>' +
+    '<div class="kv"><span>柱脚固定</span><b>' + c.feet + '</b></div>' +
+    '<div class="kv"><span>底层角点 N' + bottom[0].id + '</span><b>(' + fmt(bottom[0].x, 1) + ', ' + fmt(bottom[0].y, 1) + ', 0)</b></div>' +
+    '<div class="kv"><span>顶层角点 N' + topRow[0].id + '</span><b>(' + fmt(topRow[0].x, 1) + ', ' + fmt(topRow[0].y, 1) + ', ' + fmt(topRow[0].z, 1) + ')</b></div>' +
+    '<div class="kv"><span>左挂点 N' + (tipL ? tipL.id : '?') + '</span><b>x=' + (tipL ? fmt(tipL.x, 1) : '?') + '</b></div>' +
+    '<div class="kv"><span>右挂点 N' + (tipR ? tipR.id : '?') + '</span><b>x=' + (tipR ? fmt(tipR.x, 1) : '?') + '</b></div>' +
+    (state.plan.adjusted.length ? '<div class="note">参数被调整：' + state.plan.adjusted.join('；') + '</div>' : '');
+
+  $('#checks').innerHTML = state.plan.checks.map((c2) =>
+    '<div class="kv"><span>' + c2.name + ' <span style="color:var(--ink3);font-size:10px">' + c2.formula + '</span></span>' +
+    '<b>' + c2.actual + (c2.pass ? ' <span class="tag ok">PASS</span>' : ' <span class="tag bad">FAIL / 期望 ' + c2.expect + '</span>') + '</b></div>'
+  ).join('');
+
+  $('#rules').innerHTML = state.plan.rules.map((r) =>
+    '<div class="rule" data-rule="' + r.id + '"><div class="h"><span class="id">' + r.id + '</span>' + r.title +
+    '<span class="code">' + r.code + '</span></div><p>' + r.text + '</p></div>'
+  ).join('');
+
+  $('#hard').innerHTML = state.plan.hardcoded.map((h) =>
+    '<div class="hard-item"><b>' + h.item + '</b><div class="where">' + h.where + '</div>' + h.impact + '</div>'
+  ).join('');
+}
+
+function renderAll() {
+  renderMeta();
+  renderGenerator();
+  renderStep();
+  if (state.kb) renderPathBox(state.kb); // 参数变化后同步刷新“对账”里的生成器计数
+}
+
+/* ---------------- 交互 ---------------- */
+document.querySelectorAll('#sliders input[type=range]').forEach((el) => {
+  el.addEventListener('input', () => {
+    state.q[el.id] = +el.value;
+    $('#v-' + el.id).textContent = el.value;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => fetchPlan().catch(showErr), 180);
+  });
+});
+$('#preset').addEventListener('click', () => {
+  state.q = { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50 };
+  Object.entries(state.q).forEach(([k, v]) => { const el = $('#' + k); if (el) el.value = v; $('#v-' + k).textContent = v; });
+  fetchPlan().catch(showErr);
+});
+$('#replay').addEventListener('click', () => { state.step = 0; renderAll(); startPlay(); });
+$('#resetView').addEventListener('click', () => { state.yaw = Math.PI / 4; state.zoom = 1; renderGenerator(); renderKernel(); });
+
+function go(d) { state.step = Math.max(0, Math.min(state.plan.steps.length - 1, state.step + d)); renderGenerator(); renderStep(); }
+$('#prev').addEventListener('click', () => go(-1));
+$('#next').addEventListener('click', () => go(1));
+$('#first').addEventListener('click', () => { state.step = 0; renderGenerator(); renderStep(); });
+$('#last').addEventListener('click', () => { state.step = state.plan.steps.length - 1; renderGenerator(); renderStep(); });
+
+function startPlay() {
+  stopPlay();
+  if (state.step >= state.plan.steps.length - 1) state.step = 0;
+  renderGenerator(); renderStep();
+  $('#play').classList.add('on'); $('#play').textContent = '⏸ 暂停';
+  state.playing = setInterval(() => {
+    if (state.step >= state.plan.steps.length - 1) { stopPlay(); return; }
+    go(1);
+  }, 900);
+}
+function stopPlay() {
+  if (state.playing) clearInterval(state.playing);
+  state.playing = null;
+  $('#play').classList.remove('on'); $('#play').textContent = '▶ 自动播放';
+}
+$('#play').addEventListener('click', () => state.playing ? stopPlay() : startPlay());
+
+/* 拖拽旋转 + 滚轮缩放 */
+(function bindOrbit() {
+  const svg = $('#genSvg');
+  svg.addEventListener('pointerdown', (e) => { state.drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', (e) => {
+    if (!state.drag) return;
+    state.yaw += (e.clientX - state.drag.x) * 0.012;
+    state.drag = { x: e.clientX, y: e.clientY };
+    renderGenerator();
+  });
+  svg.addEventListener('pointerup', () => { state.drag = null; });
+  svg.addEventListener('pointercancel', () => { state.drag = null; });
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); state.zoom = Math.max(0.6, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); renderGenerator(); }, { passive: false });
+})();
+
+/* ---------------- 内核传力路径 ---------------- */
+const CASE_LABEL = { level1_4kg_sym: 'L1 4kg 对称', level2_6kg_asym: 'L2 6kg 不对称', level3_12kg_sym: 'L3 12kg 对称' };
+
+async function fetchCase(id) {
+  if (state.db[id]) return state.db[id];
+  const r = await fetch('/api/kernel/calc-book?case=' + encodeURIComponent(id), { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.db[id] = j;
+  return j;
+}
+
+function renderKernel() {
+  const t = state.kb;
+  if (!t) return;
+  const svg = $('#kernSvg');
+  const W = 100, H = 64, pad = 5;
+  const P = projectFull(t.model.nodes, W, H, pad);
+  const pathIds = new Set(t.load_path.bars.map((b) => b.id));
+  const pathNodeIds = new Set(t.load_path.nodes);
+  const parts = ['<rect x="0" y="0" width="100" height="64" fill="#070a0d"/>'];
+  for (const b of t.model.bars) {
+    const p1 = P.get(b.n1), p2 = P.get(b.n2);
+    if (!p1 || !p2) continue;
+    const on = pathIds.has(b.id);
+    parts.push('<line x1="' + p1.x.toFixed(2) + '" y1="' + p1.y.toFixed(2) + '" x2="' + p2.x.toFixed(2) + '" y2="' + p2.y.toFixed(2) +
+      '" stroke="' + (on ? '#c8f751' : '#2a333f') + '" stroke-width="' + (on ? 0.85 : 0.22) + '" stroke-linecap="round"><title>' +
+      b.id + ' · ' + b.group + '</title></line>');
+  }
+  for (const n of t.model.nodes) {
+    const p = P.get(n.id);
+    const isPath = pathNodeIds.has(n.id);
+    const isHang = n.id.startsWith('hang_');
+    parts.push('<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + (isPath ? 0.85 : (isHang ? 0.7 : 0.38)) +
+      '" fill="' + (n.fixed ? '#070a0d' : (isPath ? '#c8f751' : '#4a5563')) + '" stroke="' + (n.fixed ? '#c8f751' : (isHang ? '#ffa257' : '#1b212a')) +
+      '" stroke-width="0.25"><title>' + n.id + ' (' + n.x + ', ' + n.y + ', ' + n.z + ')</title></circle>');
+    if (isHang || n.fixed) {
+      parts.push('<text x="' + (p.x + 0.9).toFixed(2) + '" y="' + (p.y - 0.8).toFixed(2) +
+        '" font-size="1.9" fill="' + (isHang ? '#ffa257' : '#c8f751') + '" font-family="ui-monospace,monospace">' + n.id + '</text>');
+    }
+  }
+  // 路径内力标注
+  for (const b of t.load_path.bars) {
+    const bary = t.model.bars.find((x) => x.id === b.id);
+    if (!bary) continue;
+    const p1 = P.get(bary.n1), p2 = P.get(bary.n2);
+    if (!p1 || !p2) continue;
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+    parts.push('<text x="' + mx.toFixed(2) + '" y="' + (my - 0.6).toFixed(2) + '" font-size="1.8" fill="#c8f751" text-anchor="middle" font-family="ui-monospace,monospace">' +
+      b.id + ' ' + fmt(b.N_N) + 'N</text>');
+  }
+  svg.innerHTML = parts.join('');
+  renderPathBox(t);
+}
+
+function renderPathBox(t) {
+  const path = t.load_path;
+  const load = t.load.entries;
+  const steps = path.bars.map((b, i) =>
+    '<div class="trace-step"><div class="n">' + (i + 1) + '</div><div class="c">' +
+      '<b>' + b.from + '</b> → <b>' + b.to + '</b>　杆 <span class="force">' + b.id + '</span>（' + b.group + '）' +
+      '<div>轴力 N = <span class="force">' + fmt(b.N_N, 3) + ' N</span>　L = ' + fmt(b.L_mm, 1) + ' mm</div>' +
+    '</div></div>'
+  ).join('');
+  const feet = t.reactions.map((r) =>
+    '<tr><td>' + r.node + '</td><td>' + fmt(r.FX, 3) + '</td><td>' + fmt(r.FY, 3) + '</td><td>' + fmt(r.FZ, 3) + '</td></tr>'
+  ).join('');
+  const crit = (t.criteria_summary || []).map((c) =>
+    '<div class="kv"><span>' + c.id + ' ' + c.name + '</span><b>R=' + fmt(c.ratio, 4) +
+    ' <span class="tag ' + (c.pass ? 'ok' : 'bad') + '">' + (c.pass ? 'PASS' : 'FAIL') + '</span></b></div>' +
+    '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:5px">' + c.formula + '</div>' +
+    '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:6px">输入：' + JSON.stringify(c.inputs_trace) + '</div>'
+  ).join('');
+  const b = t.c3.b055;
+  const b55 = b ? (
+    '<div class="bigR"><span class="v">' + fmt(b.ratio, 2) + '</span><span class="k">控制杆 b055 的 C-3 比值 R</span></div>' +
+    b.steps.map((s, i) => '<div style="font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding:2px 0">' + (i + 1) + '. ' + s + '</div>').join('')
+  ) : '<div class="status">本工况 b055 不在杆件表</div>';
+
+  // 挂点相连的横担杆件，解释“横担”这一环
+  const hangBars = t.members.filter((m) => m.group === 'arm_cone' || m.group === 'arm_tie')
+    .map((m) => '<tr><td>' + m.id + '</td><td>' + m.group + '</td><td>' + fmt(m.N_N, 3) + '</td><td>' + fmt(m.L_mm, 1) + '</td></tr>').join('');
+
+  $('#pathBox').innerHTML =
+    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:6px">挂点荷载（' + t.load.load_case_label + '）</div>' +
+    load.map((l) => '<div class="kv"><span>' + l.side + ' · ' + l.node + '</span><b>' + l.kg + ' kg → ' + fmt(l.force_N, 3) + ' N</b></div>').join('') +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">主传力链：' + path.nodes.join(' → ') + '（合计 |N| ' + fmt(path.total, 2) + ' N）</div>' +
+    steps +
+    '<div style="font-size:10.5px;color:var(--ink3);margin:6px 0 10px">' + path.note + '</div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:4px">挂点相连的横担杆件（横担这一环）</div>' +
+    '<div style="max-height:150px;overflow:auto"><table><thead><tr><th>杆</th><th>组</th><th>N / N</th><th>L / mm</th></tr></thead><tbody>' + hangBars + '</tbody></table></div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">柱脚反力 FZ（与 C-1 上拔判定对账）</div>' +
+    '<table><thead><tr><th>节点</th><th>FX</th><th>FY</th><th>FZ / N</th></tr></thead><tbody>' + feet + '</tbody></table>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">C-1 / C-4（同一内核判据）</div>' + crit +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">控制杆 b055 的 C-3</div>' + b55;
+
+  $('#modelMismatch').innerHTML =
+    '<b>对账（必须说清）：</b>上面这张传力图用的是求解内核 <span class="mono">buildTowerModel</span> 的真实几何——' +
+    '<span class="mono">' + t.model.n_nodes + ' 节点 / ' + t.model.n_bars + ' 杆 / 4 个标高 [0,200,400,600]</span>；' +
+    '左侧逐步生成器是设计台画布的几何——按参数生成 ' + (state.plan ? state.plan.counts.nodes + ' 节点 / ' + state.plan.counts.bars + ' 杆' : '—') + '。' +
+    '两者不是同一张网：画布生成器只负责建模交互，<b>求解结论只来自内核那套固定 4 层模板</b>；这个差异本页不掩盖。';
+
+  const base = '/api/kernel/calc-book';
+  $('#bookLinks').innerHTML =
+    '<a href="' + base + '.html?case=' + state.caseId + '" target="_blank">查看计算书 HTML</a>' +
+    '<a href="' + base + '.html?case=' + state.caseId + '&download=1">下载计算书 HTML</a>' +
+    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=K" download>总刚 K.csv</a>' +
+    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=u" download>位移 u.csv</a>' +
+    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=c3" download>C-3 逐杆.csv</a>' +
+    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=members" download>杆件内力.csv</a>';
+}
+
+async function loadCase(id) {
+  state.caseId = id;
+  document.querySelectorAll('#caseTabs .btn').forEach((b) => b.classList.toggle('on', b.dataset.case === id));
+  $('#pathBox').innerHTML = '<div class="status">加载内核解…</div>';
+  try {
+    state.kb = await fetchCase(id);
+    renderKernel();
+  } catch (e) {
+    $('#pathBox').innerHTML = '<div class="err">内核解加载失败：' + e.message + '</div>';
+  }
+}
+
+$('#caseTabs').innerHTML = Object.entries(CASE_LABEL).map(([id, label]) =>
+  '<button class="btn" data-case="' + id + '">' + label + '</button>'
+).join('');
+$('#caseTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-case]');
+  if (b) loadCase(b.dataset.case);
+});
+
+/* ---------------- 启动 ---------------- */
+function showErr(e) {
+  $('#conn').textContent = 'API 异常：' + e.message;
+  $('#conn').style.color = 'var(--bad)';
+}
+
+(async function boot() {
+  try {
+    const h = await fetch('/api/health', { cache: 'no-store' });
+    $('#conn').textContent = h.ok ? 'API 已连接 · 本机 :8000' : 'API 异常';
+    $('#conn').style.color = h.ok ? 'var(--ok)' : 'var(--bad)';
+  } catch (e) { showErr(e); }
+  try {
+    await fetchPlan();
+    await loadCase('level2_6kg_asym');
+  } catch (e) {
+    $('#conn').textContent = '启动失败：' + e.message;
+    $('#conn').style.color = 'var(--bad)';
+  }
+})();
+</script>
+</body>
+</html>

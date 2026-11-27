@@ -72,6 +72,9 @@ const design = require('./design/review.js');
 const { runCombinations } = require('./design/combo.js');
 const calib = require('./data/calibrate.js');
 const { buildOfflinePackage } = require('./export/offline.js');
+const { buildTrace } = require('./kernel/trace.js');
+const { renderCalcBook } = require('./report/calcBook.js');
+const { planTower } = require('./design/towerGen.js');
 
 /** 兼容两种入参：{structure:{nodes,bars,...}} 或 {model:{...}}（直接是模型） */
 function pickModel(b) {
@@ -131,6 +134,36 @@ function send(res, code, body, type = 'application/json; charset=utf-8', headOnl
   res.end(headOnly ? undefined : buf);
 }
 const sendJson = (res, code, obj, headOnly) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', headOnly);
+
+const csvCell = (v) => {
+  if (v == null) return '';
+  const s = String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+/** 计算书矩阵/向量导出（CSV）。返回二维数组；未知矩阵返回 null。 */
+function matrixCsv(t, m) {
+  const idxMat = (M, label) => {
+    const out = [['i', 'j', label]];
+    (M || []).forEach((row, i) => Array.from(row, (v, j) => out.push([i, j, v])));
+    return out;
+  };
+  switch (m) {
+    case 'K': return idxMat(t.assembly.K, 'K');
+    case 'Kff': return idxMat(t.constraints.Kff, 'Kff');
+    case 'kloc': return idxMat(t.element_b055 && t.element_b055.kloc, 'kloc_b055');
+    case 'kg': return idxMat(t.element_b055 && t.element_b055.kg, 'kg_b055');
+    case 'T': return idxMat(t.element_b055 && t.element_b055.T, 'T_b055');
+    case 'u': return [['dof', 'u_mm'], ...t.system.u.map((v, i) => [i, v])];
+    case 'F': return [['dof', 'F_N'], ...t.system.F.map((v, i) => [i, v])];
+    case 'nodes': return [['id', 'x', 'y', 'z', 'ux', 'uy', 'uz', 'mag', 'fixed'],
+      ...t.model.nodes.map((n) => [n.id, n.x, n.y, n.z, n.ux, n.uy, n.uz, n.mag, n.fixed])];
+    case 'members': return [['id', 'group', 'L_mm', 'N_N', 'stress_MPa'],
+      ...t.members.map((x) => [x.id, x.group, x.L_mm, x.N_N, x.stress_MPa])];
+    case 'c3': return [['id', 'group', 'L_mm', 'A_mm2', 'I_min_mm4', 'r_mm', 'lambda', 'sigma_cr_MPa', 'N_N', 'sigma_MPa', 'ratio'],
+      ...t.c3.all.map((x) => [x.id, x.group, x.L_mm, x.A_mm2, x.I_min_mm4, x.r_mm, x.lambda, x.sigma_cr_MPa, x.N_N, x.sigma_MPa, x.ratio])];
+    default: return null;
+  }
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -525,6 +558,87 @@ const server = http.createServer(async (req, res) => {
         'Access-Control-Allow-Origin': '*',
       });
       return res.end(headOnly ? undefined : zip);
+    }
+
+    /* ---------- 格构塔生成器解剖 ---------- */
+    if (p === '/api/generator/plan' && (req.method === 'GET' || headOnly)) {
+      const u = new URL(req.url, 'http://local');
+      const q = {};
+      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top']) {
+        const v = u.searchParams.get(k);
+        if (v != null) q[k] = v;
+      }
+      try {
+        return sendJson(res, 200, { ok: true, ...planTower(q) }, headOnly);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '生成计划失败：' + e.message });
+      }
+    }
+
+    /* ---------- 结构计算书 / 内核解剖 ---------- */
+    const CALC_CASES = ['level1_4kg_sym', 'level2_6kg_asym', 'level3_12kg_sym'];
+    const calcBookParams = (caseId) => {
+      const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'param', 'criteria_frozen.json'), 'utf8'));
+      const dv = Object.assign({ tower_height_mm: f.structure.envelope.tower_height_mm }, f.structure.design_variables);
+      return {
+        schema_version: '1.0', case_id: 'CB-' + caseId, solver: 'formula',
+        load_case: caseId, material: {},
+        structure: { preset: 'transmission_tower', design_variables: dv },
+      };
+    };
+    if (p === '/api/kernel/calc-book' && (req.method === 'GET' || headOnly)) {
+      const u = new URL(req.url, 'http://local');
+      const c = u.searchParams.get('case');
+      if (!c) {
+        const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'param', 'criteria_frozen.json'), 'utf8'));
+        return sendJson(res, 200, {
+          ok: true, frozen_group: f.version, cases: CALC_CASES,
+          design_variables: f.structure.design_variables,
+          solver: 'formula', note: 'GET ?case=<id> 返回该工况逐步追踪；.html / .csv 为导出',
+        }, headOnly);
+      }
+      if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况，可选：' + CALC_CASES.join(', ') });
+      try {
+        const t = timed('calcbook', () => buildTrace(calcBookParams(c), kernel));
+        return sendJson(res, 200, { ok: true, ...t }, headOnly);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '计算书生成失败：' + e.message, details: e.details || null });
+      }
+    }
+    if (p === '/api/kernel/calc-book.html' && (req.method === 'GET' || headOnly)) {
+      const u = new URL(req.url, 'http://local');
+      const c = u.searchParams.get('case') || 'level2_6kg_asym';
+      if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况' });
+      try {
+        const t = buildTrace(calcBookParams(c), kernel);
+        const html = renderCalcBook(t);
+        const dispo = u.searchParams.get('download') === '1'
+          ? `attachment; filename="calc-book-${c}.html"` : 'inline';
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': dispo, 'Cache-Control': 'no-store' });
+        return res.end(headOnly ? undefined : html);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '计算书导出失败：' + e.message });
+      }
+    }
+    if (p === '/api/kernel/calc-book.csv' && (req.method === 'GET' || headOnly)) {
+      const u = new URL(req.url, 'http://local');
+      const c = u.searchParams.get('case') || 'level2_6kg_asym';
+      const m = u.searchParams.get('matrix') || 'K';
+      if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况' });
+      try {
+        const t = buildTrace(calcBookParams(c), kernel);
+        const rows = matrixCsv(t, m);
+        if (!rows) return sendJson(res, 400, { ok: false, error: '未知矩阵：' + m });
+        const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\n');
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="calc-${c}-${m}.csv"`,
+          'Cache-Control': 'no-store',
+        });
+        return res.end(headOnly ? undefined : csv);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: 'CSV 导出失败：' + e.message });
+      }
     }
 
     if (p === '/api/combo' && (req.method === 'GET' || headOnly)) {

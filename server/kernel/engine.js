@@ -4057,5 +4057,16 @@ var Engine = (() => {
       if (typeof module !== "undefined" && module.exports) module.exports = Engine;
     }
   });
-  return require_entry();
+  var __entry = require_entry();
+  // 计算书/内核解剖需要逐步调用同一批模块；这里只读暴露，不改变求解路径。
+  try {
+    __entry._internals = {
+      schema: require_schema(),
+      geometry: require_geometry(),
+      linalg: require_linalg(),
+      stiffness: require_stiffness(),
+      criteria: require_criteria(),
+    };
+  } catch (e) { /* 保持原行为 */ }
+  return __entry;
 })();
