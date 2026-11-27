@@ -871,17 +871,23 @@ var Engine = (() => {
         if (Array.isArray(model.bars) && model.bars.length) {
           // resp.member_forces: 每杆的轴力、或单独提供 compressive_N
           const memberForces = resp.member_forces || [];
+          // 符号约定：frame（本台 formula 路径）拉负压正；truss（surrogate）拉正压负。
+          // C-3 只校核压杆：受拉杆不会发生 Euler 屈曲，套 σ_cr 会得出假失稳。
+          const compressPositive = resp.model_kind !== "space_truss";
           for (let i = 0; i < model.bars.length; i++) {
             const b = model.bars[i];
             const sec = SECTIONS[b.section_id] || SECTIONS["2x2"];
             const L = Number(b.L_mm || b.L || 0);
             if (L <= 0) continue;
+            const f = memberForces[i];
+            const Nsigned = f ? Number(f.N_N || 0) : 0;
+            const isCompression = compressPositive ? Nsigned > 0 : Nsigned < 0;
+            if (!isCompression) continue;
+            const N_N = Math.abs(Nsigned);
             const r = Math.sqrt(sec.I_min_mm4 / sec.A_mm2); // 回转半径
             const lam = (mu * L) / r;
             if (!Number.isFinite(lam) || lam <= 0) continue;
             const sigma_cr = Math.PI * Math.PI * E / (lam * lam); // Euler 临界应力 MPa
-            const f = memberForces[i];
-            const N_N = f ? Math.abs(f.N_N || 0) : 0;
             const ratio_i = sigma_cr > 0 ? (N_N / sec.A_mm2) / sigma_cr : 9.9;
             if (ratio_i > c3_ratio) {
               c3_ratio = ratio_i;

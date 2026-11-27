@@ -139,11 +139,23 @@ details .dbody{padding:8px 10px}
         <div class="slider"><label>塔高 H / mm <b id="v-height">600</b></label><input type="range" id="height" min="300" max="1200" step="50" value="600"></div>
         <div class="slider"><label>底宽 B / mm <b id="v-base">200</b></label><input type="range" id="base" min="100" max="400" step="20" value="200"></div>
         <div class="slider"><label>顶宽 T / mm <b id="v-top">50</b></label><input type="range" id="top" min="20" max="180" step="10" value="50"></div>
-        <div class="slider"><label>杆件截面 section <b id="v-section">2x2</b></label>
+        <div class="slider"><label>拓扑版本 topology <b id="v-topology">v3</b></label>
+          <select id="topology" style="width:100%;background:#0f1319;color:#eef1f6;border:1px solid #28313d;border-radius:6px;padding:5px">
+            <option value="v1">v1 原画布（155 杆，无横担支撑）</option>
+            <option value="v2">v2 横担锥杆+拉杆（163 杆）</option>
+            <option value="v3" selected>v3 横担支撑+横隔斜杆（173 杆）</option>
+          </select>
+        </div>
+        <div class="slider"><label>杆件截面 section <b id="v-section">3x3</b></label>
           <select id="section" style="width:100%;background:#0f1319;color:#eef1f6;border:1px solid #28313d;border-radius:6px;padding:5px">
-            <option value="2x2" selected>2x2 竹条（A=4mm²）</option>
-            <option value="3x3">3x3 竹条（A=9mm²）</option>
+            <option value="2x2">2x2 竹条（A=4mm²，原设计）</option>
+            <option value="3x3" selected>3x3 竹条（A=9mm²，最小可行）</option>
             <option value="6x1">6x1 竹条（A=6mm²）</option>
+            <option value="bark_double">竹皮 0.35 双层（A=7mm²）</option>
+            <option value="box_5x5x0.4">箱形 5×5×0.4（A=7.36mm²）</option>
+            <option value="box_6x6x0.5">箱形 6×6×0.5（A=11mm²）</option>
+            <option value="tube_10x1">圆管 10×1（A=28.27mm²）</option>
+            <option value="box_10x10x1">箱形 10×10×1（A=36mm²）</option>
           </select>
         </div>
         <div class="btnrow" style="margin-top:4px">
@@ -164,6 +176,11 @@ details .dbody{padding:8px 10px}
       <h3>几何校验（服务端自检）</h3>
       <div class="body" id="checks"><div class="status">加载中…</div></div>
     </section>
+
+    <section class="card">
+      <h3>选型迭代（点任意一行回放该版）</h3>
+      <div class="body" id="iterBox"><div class="status">加载迭代矩阵…</div></div>
+    </section>
   </div>
 
   <!-- 中：画布 + 步骤 -->
@@ -177,7 +194,9 @@ details .dbody{padding:8px 10px}
           <span><i style="background:var(--blue)"></i>正斜 brace</span>
           <span><i style="background:var(--teal)"></i>反斜 brace_x</span>
           <span><i style="background:var(--orange)"></i>横担 arm</span>
+          <span><i style="background:#e07a5f"></i>锥杆 arm_cone</span>
           <span><i style="background:var(--yellow)"></i>拉杆 arm_tie</span>
+          <span><i style="background:#9c6ade"></i>隔板斜杆 ring_brace</span>
         </div>
         <span class="grow"></span>
         <span class="chip" id="canvasHint">拖拽旋转 · 滚轮缩放</span>
@@ -238,7 +257,7 @@ const $ = (s) => document.querySelector(s);
 const fmt = (x, n = 2) => (Number.isFinite(+x) ? (+x).toFixed(n) : String(x));
 
 const state = {
-  q: { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '2x2', screw: 6 },
+  q: { topology: 'v3', layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '3x3', screw: 6 },
   plan: null,
   step: 0,
   playing: null,
@@ -304,7 +323,8 @@ function projectFull(nodes, w, h, pad) {
 
 const GROUP_COLOR = {
   column: 'var(--brand)', ring: '#5b6b7d', brace: 'var(--blue)',
-  brace_x: 'var(--teal)', arm: 'var(--orange)', arm_tie: 'var(--yellow)',
+  brace_x: 'var(--teal)', arm: 'var(--orange)', arm_cone: '#e07a5f',
+  arm_tie: 'var(--yellow)', arm_cross: '#8c98a6', ring_brace: '#9c6ade',
 };
 
 /* ---------------- 逐步可见集合 ---------------- */
@@ -405,7 +425,8 @@ function renderMeta() {
   $('#v-base').textContent = p.base;
   $('#v-top').textContent = p.top;
   $('#v-section').textContent = p.section;
-  $('#modelTag').textContent = state.plan.version + ' · 总分区 ' + p.levels + ' · 层高 ' + fmt(p.layer_height_mm, 1) + ' mm';
+  $('#v-topology').textContent = p.topology;
+  $('#modelTag').textContent = state.plan.version + ' · ' + (state.plan.topology ? state.plan.topology.id : p.topology) + ' · 总分区 ' + p.levels + ' · 层高 ' + fmt(p.layer_height_mm, 1) + ' mm';
 
   const arm = state.plan.model.nodes.slice(-4);
   const tipL = arm.find((n) => n.x < 0 && Math.abs(Math.abs(n.x) - (p.top / 2 + p.arm)) < 1e-6);
@@ -426,7 +447,13 @@ function renderMeta() {
   $('#checks').innerHTML = state.plan.checks.map((c2) =>
     '<div class="kv"><span>' + c2.name + ' <span style="color:var(--ink3);font-size:10px">' + c2.formula + '</span></span>' +
     '<b>' + c2.actual + (c2.pass ? ' <span class="tag ok">PASS</span>' : ' <span class="tag bad">FAIL / 期望 ' + c2.expect + '</span>') + '</b></div>'
-  ).join('');
+  ).join('') +
+    '<div style="margin-top:12px;font-size:10.5px;color:var(--ink3);font-weight:800">塔身逐层回检（主材 / X 斜 / 横隔 / 支撑）</div>' +
+    (state.plan.body_review || []).map((r) =>
+      '<div class="kv"><span>' + r.item + ' <span style="color:var(--ink3);font-size:10px">期望 ' + r.expect + '</span></span>' +
+      '<b>' + r.actual + ' ' + (r.pass ? '<span class="tag ok">PASS</span>' : '<span class="tag bad">FAIL</span>') + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin:-2px 0 4px">' + r.note + '</div>'
+    ).join('');
 
   $('#rules').innerHTML = state.plan.rules.map((r) =>
     '<div class="rule" data-rule="' + r.id + '"><div class="h"><span class="id">' + r.id + '</span>' + r.title +
@@ -442,7 +469,82 @@ function renderAll() {
   renderMeta();
   renderGenerator();
   renderStep();
+  renderIteration();
   if (state.kb) renderPathBox(state.kb); // 参数变化后同步刷新“对账”里的生成器计数
+}
+
+/* ---------------- 选型迭代矩阵（点行回放） ---------------- */
+let ITER = null;
+async function loadIteration() {
+  try {
+    const r = await fetch('/api/generator/iteration', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    ITER = j;
+    renderIteration();
+  } catch (e) {
+    $('#iterBox').innerHTML = '<div class="err">迭代矩阵加载失败：' + e.message + '</div>';
+  }
+}
+function renderIteration() {
+  if (!ITER) return;
+  const rows = ITER.matrix.map((r) => {
+    const l2 = r.cases.level2_6kg_asym || {};
+    const c = l2.criteria || {};
+    const val = (id) => {
+      const x = c[id];
+      if (!x) return '—';
+      return '<b style="color:' + (x.pass ? 'var(--ok)' : 'var(--bad)') + '">' + fmt(x.ratio, 3) + '</b>';
+    };
+    const on = state.q.topology === r.topology && state.q.section === r.section;
+    return '<tr class="iter-row' + (on ? ' on' : '') + '" data-top="' + r.topology + '" data-sec="' + r.section + '" style="cursor:pointer' + (on ? ';outline:1px solid var(--brand)' : '') + '">' +
+      '<td>' + r.topology + '</td><td>' + r.section + '</td><td>' + r.counts.nodes + '/' + r.counts.bars + '</td>' +
+      '<td>' + val('C-1') + '</td><td>' + val('C-2') + '</td><td>' + val('C-3') + '</td>' +
+      '<td>' + val('C-4') + '</td><td>' + val('C-5') + '</td><td>' + val('C-6') + '</td>' +
+      '<td>' + (r.all_pass ? '<span class="tag ok">全通过</span>' : '<span class="tag bad">失败</span>') + '</td></tr>';
+  }).join('');
+  const concl = ITER.conclusion || {};
+  const first = concl.first_all_pass;
+  const base = ITER.matrix.find((r) => r.topology === 'v1' && r.section === '2x2');
+  const now = ITER.matrix.find((r) => r.topology === 'v3' && r.section === '3x3');
+  let cmp = '';
+  if (base && now) {
+    const CS = [['level1_4kg_sym', 'L1'], ['level2_6kg_asym', 'L2'], ['level3_12kg_sym', 'L3']];
+    const cell = (a, b, pick) => {
+      const va = pick(a), vb = pick(b);
+      return '<td>' + fmt(va, 3) + ' → <b>' + fmt(vb, 3) + '</b></td>';
+    };
+    cmp = '<div style="margin-top:10px;font-size:10.5px;color:var(--ink3);font-weight:800">44/155（v1, 2x2）→ 44/173（v3, 3x3）逐项对比</div>' +
+      '<div style="overflow:auto"><table style="font-size:10px"><thead><tr><th>工况</th><th>位移 mm</th><th>C-2</th><th>C-3</th><th>C-5</th></tr></thead><tbody>' +
+      CS.map(([id, lbl]) => {
+        const a = base.cases[id] || {}, b = now.cases[id] || {};
+        const c = (o, k) => ((o.criteria || {})[k] || {}).ratio;
+        return '<tr><td>' + lbl + '</td>' +
+          cell(a, b, (o) => o.deflection_mm) +
+          cell(a, b, (o) => c(o, 'C-2')) +
+          cell(a, b, (o) => c(o, 'C-3')) +
+          cell(a, b, (o) => c(o, 'C-5')) + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  $('#iterBox').innerHTML =
+    '<div class="note" style="margin-bottom:6px">' + (concl.note || '') + '</div>' +
+    (first ? '<div class="kv"><span>首个全通过</span><b>' + first.topology + ' + ' + first.section + '（' + first.counts.nodes + '/' + first.counts.bars + '）</b></div>' : '') +
+    (concl.two_by_two ? '<div class="note" style="color:var(--bad)">' + concl.two_by_two.verdict + '</div>' : '') +
+    '<div style="max-height:320px;overflow:auto;margin-top:6px"><table style="font-size:10px">' +
+    '<thead><tr><th>拓扑</th><th>截面</th><th>节点/杆</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>结论</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' + cmp +
+    '<div style="font-size:9.5px;color:var(--ink3);margin-top:4px">表内为 L2 6kg 不对称；三工况与完整数值见 data/result/gen_iteration.json。点任意一行把该版拓扑+截面装回画布并重算。</div>';
+  document.querySelectorAll('.iter-row').forEach((tr) => {
+    tr.addEventListener('click', () => {
+      state.q.topology = tr.dataset.top;
+      state.q.section = tr.dataset.sec;
+      const t = $('#topology'); if (t) t.value = tr.dataset.top;
+      const s = $('#section'); if (s) s.value = tr.dataset.sec;
+      $('#v-topology').textContent = tr.dataset.top;
+      $('#v-section').textContent = tr.dataset.sec;
+      fetchPlan().catch(showErr);
+    });
+  });
 }
 
 /* ---------------- 交互 ---------------- */
@@ -455,7 +557,7 @@ document.querySelectorAll('#sliders input[type=range]').forEach((el) => {
   });
 });
 $('#preset').addEventListener('click', () => {
-  state.q = { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '2x2', screw: 6 };
+  state.q = { topology: 'v3', layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '3x3', screw: 6 };
   Object.entries(state.q).forEach(([k, v]) => {
     const el = $('#' + k); if (el) el.value = v;
     const lab = $('#v-' + k); if (lab) lab.textContent = v;
@@ -465,6 +567,11 @@ $('#preset').addEventListener('click', () => {
 $('#section').addEventListener('change', (e) => {
   state.q.section = e.target.value;
   $('#v-section').textContent = e.target.value;
+  fetchPlan().catch(showErr);
+});
+$('#topology').addEventListener('change', (e) => {
+  state.q.topology = e.target.value;
+  $('#v-topology').textContent = e.target.value;
   fetchPlan().catch(showErr);
 });
 $('#replay').addEventListener('click', () => { state.step = 0; renderAll(); startPlay(); });
@@ -648,7 +755,7 @@ function renderPathBox(t) {
 
   $('#modelMismatch').innerHTML =
     '<b>统一网格：</b>画布 = 求解 = 计算书 = <span class="mono">' + t.model.n_nodes + ' 节点 / ' + t.model.n_bars +
-    ' 杆 / 截面 ' + (t.mesh.sections || []).join(' / ') + '</span>。节点、杆件、截面、支座、挂点全部由 <span class="mono">towerGen v1.2</span> 输出并直接送进内核，' +
+    ' 杆 / 截面 ' + (t.mesh.sections || []).join(' / ') + '</span>。节点、杆件、截面、支座、挂点全部由 <span class="mono">towerGen v1.3</span> 输出并直接送进内核，' +
     '不再有第二套 18/56 模板参与计算。旧模板只在右下“旧模板对照”卡片里出现，且已标为旧模板。';
 
   const qstr = new URLSearchParams(Object.assign({ mesh: 'generated' }, state.q)).toString();
@@ -719,7 +826,7 @@ function renderLegacy() {
     '<div class="kv"><span>L / λ / σ_cr</span><b>' + (b ? fmt(b.L_mm, 2) + ' / ' + fmt(b.lambda, 2) + ' / ' + fmt(b.sigma_cr_MPa, 4) : '—') + '</b></div>' +
     '<div class="kv"><span>C-3 比值 R</span><b style="color:var(--bad)">' + (b ? fmt(b.ratio, 2) : '—') + '</b></div>' +
     '<div class="kv"><span>最大位移</span><b>' + fmt(t.responses.deflection_mm, 3) + ' mm</b></div>' +
-    '<div style="margin-top:8px;font-size:10.5px;color:var(--ink3)">旧模板把横担做成 4 锥 + 2 拉杆，所以能算出 35.56 这个“长杆失稳”；新网没有锥杆/拉杆，数字换成 C-2/C-5 爆掉。两套数都保留，标签分清。</div>';
+    '<div style="margin-top:8px;font-size:10.5px;color:var(--ink3)">旧模板把横担做成 4 锥 + 2 拉杆，所以能算出 35.56 这个“长杆失稳”；v2 的 44/155 网没有锥杆/拉杆，数字换成 C-2/C-5 爆掉；v3 补回支撑后 C-3 降到 0.55（3x3）。三套数都保留，标签分清。</div>';
 }
 
 /* ---------------- 启动 ---------------- */
@@ -736,6 +843,7 @@ function showErr(e) {
   } catch (e) { showErr(e); }
   try {
     await loadLegacy();
+    await loadIteration();
     await fetchPlan();
     if (!state.kb) await loadCase('level2_6kg_asym');
   } catch (e) {

@@ -538,10 +538,37 @@ const server = http.createServer(async (req, res) => {
         out.layers[layer] = layerOut;
       }
       out.frozen_group = out.layers.param.criteria_frozen?.version || null;
-      // 统一网格（v2）：画布/求解/计算书共用 44/155 生成器网格；旧 v1 层保留作对照
+      // 统一网格：v3（完成构造，44/173，3x3）为当前冻结组；v2（44/155，2x2）保留作历史对照
       const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', rel), 'utf-8')); } catch { return null; } };
       const gp = readJson('param/criteria_frozen_genmesh.json');
-      if (gp) {
+      const gp3 = readJson('param/criteria_frozen_genmesh_v3.json');
+      const iter = readJson('result/gen_iteration.json');
+      if (gp3) {
+        out.frozen_group = gp3.version;
+        out.canonical = {
+          frozen_group: gp3.version,
+          mesh: gp3.mesh,
+          note: gp3.note,
+          change_reason: gp3.change_reason,
+          param: { criteria_frozen_genmesh_v3: gp3 },
+          result: {
+            gen3_result_level1: readJson('result/gen3_result_level1.json'),
+            gen3_result_level2: readJson('result/gen3_result_level2.json'),
+            gen3_result_level3: readJson('result/gen3_result_level3.json'),
+          },
+          iteration: iter,
+        };
+        if (gp) {
+          out.legacy_genmesh = {
+            version: gp.version, mesh: gp.mesh, note: 'v2（44/155，2x2）历史快照，仅作对照',
+            result: {
+              gen_result_level1: readJson('result/gen_result_level1.json'),
+              gen_result_level2: readJson('result/gen_result_level2.json'),
+              gen_result_level3: readJson('result/gen_result_level3.json'),
+            },
+          };
+        }
+      } else if (gp) {
         out.frozen_group = gp.version;
         out.canonical = {
           frozen_group: gp.version,
@@ -571,7 +598,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Length': zip.length,
-        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v2-genmesh.zip"',
+        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v3-genmesh.zip"',
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': '*',
       });
@@ -582,7 +609,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/generator/plan' && (req.method === 'GET' || headOnly)) {
       const u = new URL(req.url, 'http://local');
       const q = {};
-      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw']) {
+      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology']) {
         const v = u.searchParams.get(k);
         if (v != null) q[k] = v;
       }
@@ -593,9 +620,19 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    /* 选型迭代矩阵：拓扑 × 截面 × 三工况的真实求解结果（离线包同一份 JSON） */
+    if (p === '/api/generator/iteration' && (req.method === 'GET' || headOnly)) {
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'result', 'gen_iteration.json'), 'utf-8'));
+        return sendJson(res, 200, { ok: true, ...j }, headOnly);
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '迭代矩阵缺失：' + e.message });
+      }
+    }
+
     /* ---------- 结构计算书 / 内核解剖 ---------- */
     const CALC_CASES = ['level1_4kg_sym', 'level2_6kg_asym', 'level3_12kg_sym'];
-    const GEN_KEYS = ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'focus'];
+    const GEN_KEYS = ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology', 'focus'];
     const genQuery = (u) => {
       const q = {};
       for (const k of GEN_KEYS) {
@@ -633,7 +670,7 @@ const server = http.createServer(async (req, res) => {
           ok: true, frozen_group: f.version, cases: CALC_CASES,
           design_variables: f.structure.design_variables,
           meshes: {
-            generated: '画布生成器网格（默认参数 44 节点 / 155 杆）；可带 layers/bay/arm/height/base/top/section/screw',
+            generated: '画布生成器网格（默认 topology=v3、3x3：44 节点 / 173 杆）；可带 topology/layers/bay/arm/height/base/top/section/screw',
             template: '旧模板（18 节点 / 56 杆），仅作对照',
           },
           solver: 'formula', note: 'GET ?case=<id>&mesh=generated 返回该工况逐步追踪；.html / .csv 为导出',

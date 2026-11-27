@@ -179,21 +179,27 @@ function buildTrace(params, kernel) {
     };
   });
 
-  /* ---- 9. C-3 逐杆 ---- */
+  /* ---- 9. C-3 逐杆 ----
+   * 只对压杆套 Euler；受拉杆不会屈曲，ratio 记 0 并标 is_tension。
+   * frame（本台 formula 路径）拉负压正，truss（surrogate）拉正压负。 */
   const c3bars = model.bars.map((b, i) => {
     const sec = schema.SECTIONS[b.section_id] || schema.SECTIONS['2x2'];
     const Lb = Number(b.L_mm || b.L || 0);
     const r = Math.sqrt(sec.I_min_mm4 / sec.A_mm2);
     const lam = (mu * Lb) / r;
     const sigma_cr = Math.PI * Math.PI * E_MPa / (lam * lam);
-    const N = Math.abs(members[i]._N || 0);
+    const rawN = Number(members[i]._N || 0);
+    const isCompression = kind === 'frame' ? rawN > 0 : rawN < 0;
+    const N = Math.abs(rawN);
     const sigma = N / sec.A_mm2;
+    const ratio = isCompression && sigma_cr > 0 ? sigma / sigma_cr : 0;
     return {
       id: b.id, group: b.group, section_id: b.section_id,
       L_mm: round(Lb, 4), A_mm2: sec.A_mm2, I_min_mm4: sec.I_min_mm4,
       r_mm: round(r, 6), lambda: round(lam, 4), sigma_cr_MPa: round(sigma_cr, 6),
-      N_N: round(N, 6), sigma_MPa: round(sigma, 6), ratio: sigma_cr > 0 ? sigma / sigma_cr : 9.9,
-      _ratio: sigma_cr > 0 ? sigma / sigma_cr : 9.9,
+      N_N: round(N, 6), sigma_MPa: round(sigma, 6), ratio,
+      is_tension: !isCompression,
+      _ratio: ratio,
     };
   });
   let c3max = c3bars[0];
@@ -404,7 +410,8 @@ function buildTrace(params, kernel) {
       n_nodes: ids.length, n_bars: model.bars.length,
       sections: Array.from(new Set(model.bars.map((b) => b.section_id))),
     } : {
-      kind: 'generated', label: `生成器网格（${ids.length} 节点 / ${model.bars.length} 杆）`,
+      kind: 'generated', label: `生成器网格 ${(st.meta && st.meta.topology) || ''}（${ids.length} 节点 / ${model.bars.length} 杆）`,
+      topology: (st.meta && st.meta.topology) || null,
       n_nodes: ids.length, n_bars: model.bars.length,
       sections: Array.from(new Set(model.bars.map((b) => b.section_id))),
       source: 'server/design/towerGen.js → preset=generic',

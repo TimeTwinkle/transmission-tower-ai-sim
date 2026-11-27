@@ -133,8 +133,34 @@ for (const n of [1, 2, 3]) {
   }
 }
 
+/* 2d. v3（完成构造：横担锥杆/拉杆 + 横隔斜杆，44/173，3x3） */
+const mesh3 = readJson('data/model/generated_mesh_v3.json');
+const gen3Solve = (loadCase) => Engine.solve({
+  schema_version: '1.0', solver: 'formula', case_id: 'offline-gen3-' + loadCase,
+  load_case: loadCase, material: { value_kind: 'reference' },
+  structure: mesh3.solver,
+  criteria_config: { gamma_m: df.gamma_m, euler_mu: df.euler_mu },
+});
+for (const n of [1, 2, 3]) {
+  const exp = readJson(`data/result/gen3_result_level${n}.json`);
+  const got = gen3Solve(exp.load_case);
+  if (got.error) {
+    console.error(`[FAIL] v3 网格 ${exp.load_case} 求解失败：${got.error}`);
+    fails++;
+    continue;
+  }
+  check('H' + n, 'deflection_mm', got.responses.deflection_mm, exp.responses.deflection_mm);
+  check('H' + n, 'member_stress_MPa', got.responses.member_stress_MPa, exp.responses.member_stress_MPa);
+  for (const ec of exp.criteria || []) {
+    const gc = (got.criteria || []).find((c) => c.id === ec.id);
+    if (!gc) { fails++; rows.push({ case: 'H' + n, metric: ec.id, expected: 'present', got: 'missing', ok: false }); continue; }
+    check('H' + n, ec.id + ' ratio', gc.ratio, ec.ratio);
+    check('H' + n, ec.id + ' pass', gc.pass ? 1 : 0, ec.pass ? 1 : 0, 'bool');
+  }
+}
+
 /* ---------- 3. 打印核对表 ---------- */
-console.log('\n[1/3] 旧模板 18/56 · 三工况 + 六判据（仅对照，冻结组 v1）');
+console.log('\n[1/4] 旧模板 18/56 · 三工况 + 六判据（仅对照，冻结组 v1）');
 console.log('-'.repeat(78));
 const printRows = (list) => {
   for (const r of list) {
@@ -144,13 +170,17 @@ const printRows = (list) => {
   }
 };
 printRows(rows.filter((r) => /^L\d$/.test(r.case)));
-console.log('\n[2/3] 旧模板 · C-3 截面阶梯（控制工况 ' + seq.load_case + '）');
+console.log('\n[2/4] 旧模板 · C-3 截面阶梯（控制工况 ' + seq.load_case + '）');
 console.log('-'.repeat(78));
-printRows(rows.filter((r) => !/^[LG]\d$/.test(r.case)));
-console.log('\n[3/3] 统一网格 ' + meshDoc.counts.nodes + '/' + meshDoc.counts.bars +
-  ' · 三工况 + 六判据（画布/计算书/判据共用这张网，冻结组 v2）');
+printRows(rows.filter((r) => !/^[LGH]\d$/.test(r.case)));
+console.log('\n[3/4] 统一网格 v2 ' + meshDoc.counts.nodes + '/' + meshDoc.counts.bars +
+  ' · 三工况 + 六判据（44/155，2x2，历史快照，冻结组 v2）');
 console.log('-'.repeat(78));
 printRows(rows.filter((r) => /^G\d$/.test(r.case)));
+console.log('\n[4/4] 统一网格 v3 ' + mesh3.counts.nodes + '/' + mesh3.counts.bars +
+  ' · 三工况 + 六判据（44/173，3x3，横担支撑 + 横隔斜杆，冻结组 v3）');
+console.log('-'.repeat(78));
+printRows(rows.filter((r) => /^H\d$/.test(r.case)));
 
 /* ---------- 4. 结论 ---------- */
 console.log('\n' + '='.repeat(78));

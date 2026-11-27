@@ -1,0 +1,2714 @@
+{
+  "version": "gen-iteration-v1",
+  "generated_at_utc": "2026-11-27T03:18:30.981Z",
+  "kernel_sha256": "9a597d22ee6ff4ce667373c30050b1a8e687fefdd344cbfbab12ecb5bc6fa09c",
+  "envelope": {
+    "layers": 9,
+    "bay": 1,
+    "height": 600,
+    "base": 200,
+    "top": 50,
+    "arm": 100,
+    "screw": 6,
+    "topology_default": "v3"
+  },
+  "criteria_config": {
+    "gamma_m": 1.5,
+    "euler_mu": 1
+  },
+  "order": {
+    "sections": [
+      "2x2",
+      "3x3",
+      "6x1",
+      "bark_double",
+      "box_5x5x0.4",
+      "box_6x6x0.5",
+      "tube_10x1",
+      "box_10x10x1"
+    ],
+    "topologies": [
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "note": "截面按 I_min 由弱到强；拓扑 v1→v3 逐级补构造"
+  },
+  "conclusion": {
+    "first_all_pass": {
+      "topology": "v2",
+      "section": "3x3",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      }
+    },
+    "two_by_two": {
+      "verdict": "在 9 层 / 600 高 / 200 底宽的包络下，竹皮 2x2 在任何拓扑版本都通不过六判据",
+      "detail": [
+        {
+          "topology": "v1",
+          "pass": false,
+          "fail": [
+            "level1_4kg_sym:C-2=67.666",
+            "level1_4kg_sym:C-5=385.467",
+            "level2_6kg_asym:C-2=135.332",
+            "level2_6kg_asym:C-3=1.441"
+          ]
+        },
+        {
+          "topology": "v2",
+          "pass": false,
+          "fail": [
+            "level1_4kg_sym:C-3=1.224",
+            "level2_6kg_asym:C-3=2.762",
+            "level3_12kg_sym:C-3=3.672"
+          ]
+        },
+        {
+          "topology": "v3",
+          "pass": false,
+          "fail": [
+            "level1_4kg_sym:C-3=1.240",
+            "level2_6kg_asym:C-3=2.786",
+            "level3_12kg_sym:C-3=3.720"
+          ]
+        }
+      ]
+    },
+    "note": "2×2 原设计不成立；最小可行方案 = 拓扑 v2 + 截面 3x3（44 节点 / 163 杆），六判据三工况全通过。"
+  },
+  "matrix": [
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "2x2",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 925.12084,
+          "member_stress_MPa": 1353.318,
+          "top_sway_mm": 0.00173,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 67.6659,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.5602,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 385.467,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0121,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 1801.99824,
+          "member_stress_MPa": 2706.6359,
+          "top_sway_mm": 0.93893,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 135.3318,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 1.4408,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 750.8326,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.031,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 2775.36251,
+          "member_stress_MPa": 4059.9539,
+          "top_sway_mm": 0.00519,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 202.9977,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 1.6806,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 1156.401,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0362,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=67.666",
+        "level1_4kg_sym:C-5=385.467",
+        "level2_6kg_asym:C-2=135.332",
+        "level2_6kg_asym:C-3=1.441",
+        "level2_6kg_asym:C-5=750.833",
+        "level3_12kg_sym:C-2=202.998",
+        "level3_12kg_sym:C-3=1.681",
+        "level3_12kg_sym:C-5=1156.401"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "3x3",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 182.79044,
+          "member_stress_MPa": 400.983,
+          "top_sway_mm": 0.00077,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 20.0492,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.1106,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 76.1627,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0121,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 356.14826,
+          "member_stress_MPa": 801.966,
+          "top_sway_mm": 0.41727,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 40.0983,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.2844,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 148.3951,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.031,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 548.37131,
+          "member_stress_MPa": 1202.949,
+          "top_sway_mm": 0.00231,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 60.1475,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.3319,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 228.488,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0362,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=20.049",
+        "level1_4kg_sym:C-5=76.163",
+        "level2_6kg_asym:C-2=40.098",
+        "level2_6kg_asym:C-5=148.395",
+        "level3_12kg_sym:C-2=60.148",
+        "level3_12kg_sym:C-5=228.488"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "6x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 2466.57846,
+          "member_stress_MPa": 10826.5405,
+          "top_sway_mm": 0.00115,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 541.327,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 1.494,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 1027.741,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0121,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 4803.7204,
+          "member_stress_MPa": 21653.0811,
+          "top_sway_mm": 0.62514,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 1082.6541,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 3.8464,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 2001.5502,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0311,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 7399.73538,
+          "member_stress_MPa": 32479.6215,
+          "top_sway_mm": 0.00346,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 1623.9811,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 4.4819,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 3083.2231,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0362,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=541.327",
+        "level1_4kg_sym:C-3=1.494",
+        "level1_4kg_sym:C-5=1027.741",
+        "level2_6kg_asym:C-2=1082.654",
+        "level2_6kg_asym:C-3=3.846",
+        "level2_6kg_asym:C-5=2001.550",
+        "level3_12kg_sym:C-2=1623.981",
+        "level3_12kg_sym:C-3=4.482",
+        "level3_12kg_sym:C-5=3083.223"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "bark_double",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 17258.09264,
+          "member_stress_MPa": 252515.137,
+          "top_sway_mm": 0.00099,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 12625.7569,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 10.4538,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 7190.8719,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0121,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 33608.84022,
+          "member_stress_MPa": 505030.2808,
+          "top_sway_mm": 0.53106,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 25251.514,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 27.0348,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 14003.6834,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0312,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 51774.27791,
+          "member_stress_MPa": 757545.4109,
+          "top_sway_mm": 0.00297,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 37877.2705,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 31.3613,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 21572.6158,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0362,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=12625.757",
+        "level1_4kg_sym:C-3=10.454",
+        "level1_4kg_sym:C-5=7190.872",
+        "level2_6kg_asym:C-2=25251.514",
+        "level2_6kg_asym:C-3=27.035",
+        "level2_6kg_asym:C-5=14003.683",
+        "level3_12kg_sym:C-2=37877.270",
+        "level3_12kg_sym:C-3=31.361",
+        "level3_12kg_sym:C-5=21572.616"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "box_5x5x0.4",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 47.26613,
+          "member_stress_MPa": 172.4905,
+          "top_sway_mm": 0.00094,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 8.6245,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0285,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 19.6942,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0121,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 92.26505,
+          "member_stress_MPa": 344.9811,
+          "top_sway_mm": 0.50906,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 17.2491,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0731,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 38.4438,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0309,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 141.79839,
+          "member_stress_MPa": 517.4716,
+          "top_sway_mm": 0.00283,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 25.8736,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0856,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 59.0827,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0362,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=8.624",
+        "level1_4kg_sym:C-5=19.694",
+        "level2_6kg_asym:C-2=17.249",
+        "level2_6kg_asym:C-5=38.444",
+        "level3_12kg_sym:C-2=25.874",
+        "level3_12kg_sym:C-5=59.083"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "box_6x6x0.5",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 22.1289,
+          "member_stress_MPa": 96.8095,
+          "top_sway_mm": 0.00063,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 4.8405,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0133,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 9.2204,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.012,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 43.23982,
+          "member_stress_MPa": 193.6191,
+          "top_sway_mm": 0.34014,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 9.681,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0341,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 18.0166,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0308,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 66.38671,
+          "member_stress_MPa": 290.4286,
+          "top_sway_mm": 0.00189,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 14.5214,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.04,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 27.6611,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0361,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=4.840",
+        "level1_4kg_sym:C-5=9.220",
+        "level2_6kg_asym:C-2=9.681",
+        "level2_6kg_asym:C-5=18.017",
+        "level3_12kg_sym:C-2=14.521",
+        "level3_12kg_sym:C-5=27.661"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "tube_10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 4.28407,
+          "member_stress_MPa": 31.1309,
+          "top_sway_mm": 0.00025,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 1.5565,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0026,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 1.785,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.012,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 8.39903,
+          "member_stress_MPa": 62.2619,
+          "top_sway_mm": 0.13172,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 3.1131,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0065,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 3.4996,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0306,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 12.8522,
+          "member_stress_MPa": 93.3928,
+          "top_sway_mm": 0.00074,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 4.6696,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0077,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 5.3551,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0361,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-2=1.556",
+        "level1_4kg_sym:C-5=1.785",
+        "level2_6kg_asym:C-2=3.113",
+        "level2_6kg_asym:C-5=3.500",
+        "level3_12kg_sym:C-2=4.670",
+        "level3_12kg_sym:C-5=5.355"
+      ]
+    },
+    {
+      "topology": "v1",
+      "topology_label": "v1 原画布（无横担支撑）",
+      "section": "box_10x10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 155
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 2.52914,
+          "member_stress_MPa": 18.3376,
+          "top_sway_mm": 0.00019,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.9169,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0015,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 1.0538,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.012,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 4.96915,
+          "member_stress_MPa": 36.6753,
+          "top_sway_mm": 0.10314,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 1.8338,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0038,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 2.0705,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.0304,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 7.58741,
+          "member_stress_MPa": 55.0129,
+          "top_sway_mm": 0.00058,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 2.7506,
+              "pass": false
+            },
+            "C-3": {
+              "ratio": 0.0045,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 3.1614,
+              "pass": false
+            },
+            "C-6": {
+              "ratio": 0.036,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-5=1.054",
+        "level2_6kg_asym:C-2=1.834",
+        "level2_6kg_asym:C-5=2.071",
+        "level3_12kg_sym:C-2=2.751",
+        "level3_12kg_sym:C-5=3.161"
+      ]
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "2x2",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.49275,
+          "member_stress_MPa": 4.6906,
+          "top_sway_mm": 0.01551,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2345,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 1.2239,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2053,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0225,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 1.51106,
+          "member_stress_MPa": 9.389,
+          "top_sway_mm": 1.02332,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.4695,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 2.7619,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.6296,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0451,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 1.47824,
+          "member_stress_MPa": 14.0719,
+          "top_sway_mm": 0.04654,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.7036,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 3.6716,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.6159,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0676,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=1.224",
+        "level2_6kg_asym:C-3=2.762",
+        "level3_12kg_sym:C-3=3.672"
+      ]
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "3x3",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.21875,
+          "member_stress_MPa": 2.1216,
+          "top_sway_mm": 0.00688,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1061,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.2413,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0911,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0225,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.67032,
+          "member_stress_MPa": 4.2471,
+          "top_sway_mm": 0.45451,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2124,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.5421,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2793,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.045,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.65624,
+          "member_stress_MPa": 6.3649,
+          "top_sway_mm": 0.02065,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3182,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.7238,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2734,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0675,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "6x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.32872,
+          "member_stress_MPa": 3.3737,
+          "top_sway_mm": 0.01035,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1687,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 3.2675,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.137,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0226,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 1.00853,
+          "member_stress_MPa": 6.768,
+          "top_sway_mm": 0.68249,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3384,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 7.3935,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.4202,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0451,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.98617,
+          "member_stress_MPa": 10.121,
+          "top_sway_mm": 0.03106,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.5061,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 9.8024,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.4109,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0677,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=3.268",
+        "level2_6kg_asym:C-3=7.394",
+        "level3_12kg_sym:C-3=9.802"
+      ]
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "bark_double",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.28182,
+          "member_stress_MPa": 4.5607,
+          "top_sway_mm": 0.00888,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.228,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 22.8707,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1174,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0226,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.86474,
+          "member_stress_MPa": 10.6914,
+          "top_sway_mm": 0.58506,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.5346,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 51.793,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3603,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0451,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.84546,
+          "member_stress_MPa": 13.6821,
+          "top_sway_mm": 0.02663,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.6841,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 68.6124,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3523,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0677,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=22.871",
+        "level2_6kg_asym:C-3=51.793",
+        "level3_12kg_sym:C-3=68.612"
+      ]
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "box_5x5x0.4",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.26545,
+          "member_stress_MPa": 2.6629,
+          "top_sway_mm": 0.00833,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1331,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0615,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1106,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0223,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.81003,
+          "member_stress_MPa": 5.3192,
+          "top_sway_mm": 0.55335,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.266,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.1349,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3375,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0444,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.79635,
+          "member_stress_MPa": 7.9888,
+          "top_sway_mm": 0.02498,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3994,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.1844,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3318,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0668,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "box_6x6x0.5",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.17688,
+          "member_stress_MPa": 1.8034,
+          "top_sway_mm": 0.00554,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0902,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0285,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0737,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0221,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.53872,
+          "member_stress_MPa": 3.5975,
+          "top_sway_mm": 0.36939,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1799,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.062,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2245,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0441,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.53064,
+          "member_stress_MPa": 5.4101,
+          "top_sway_mm": 0.01661,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2705,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0856,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2211,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0663,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "tube_10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.06788,
+          "member_stress_MPa": 0.7369,
+          "top_sway_mm": 0.00211,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0368,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0054,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0283,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0217,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.20568,
+          "member_stress_MPa": 1.5832,
+          "top_sway_mm": 0.14263,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0792,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0114,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0857,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0431,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.20364,
+          "member_stress_MPa": 2.2108,
+          "top_sway_mm": 0.00634,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1105,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0161,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0849,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.065,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v2",
+      "topology_label": "v2 横担补锥杆 + 拉杆",
+      "section": "box_10x10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 163
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.05284,
+          "member_stress_MPa": 0.5712,
+          "top_sway_mm": 0.00164,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0286,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0031,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.022,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0214,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.15969,
+          "member_stress_MPa": 1.2154,
+          "top_sway_mm": 0.11149,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0608,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0065,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0665,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0424,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.15853,
+          "member_stress_MPa": 1.7135,
+          "top_sway_mm": 0.00491,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0857,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0094,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0661,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0642,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "2x2",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.49055,
+          "member_stress_MPa": 4.762,
+          "top_sway_mm": 0.02045,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2381,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 1.24,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2044,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0229,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 1.50775,
+          "member_stress_MPa": 9.5027,
+          "top_sway_mm": 1.03047,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.4751,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 2.7859,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.6282,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0455,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 1.47164,
+          "member_stress_MPa": 14.2861,
+          "top_sway_mm": 0.06136,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.7143,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 3.7199,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.6132,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0686,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=1.240",
+        "level2_6kg_asym:C-3=2.786",
+        "level3_12kg_sym:C-3=3.720"
+      ]
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "3x3",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.21776,
+          "member_stress_MPa": 2.1553,
+          "top_sway_mm": 0.00905,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1078,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.2444,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0907,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0228,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.66883,
+          "member_stress_MPa": 4.302,
+          "top_sway_mm": 0.45764,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2151,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.5468,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2787,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0454,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.65327,
+          "member_stress_MPa": 6.466,
+          "top_sway_mm": 0.02714,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3233,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.7332,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2722,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0684,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "6x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.32727,
+          "member_stress_MPa": 3.4332,
+          "top_sway_mm": 0.01368,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1717,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 3.3107,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1364,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0229,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 1.00634,
+          "member_stress_MPa": 6.8707,
+          "top_sway_mm": 0.6873,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3435,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 7.4583,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.4193,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0456,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.98181,
+          "member_stress_MPa": 10.2995,
+          "top_sway_mm": 0.04103,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.515,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 9.9322,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.4091,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0686,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=3.311",
+        "level2_6kg_asym:C-3=7.458",
+        "level3_12kg_sym:C-3=9.932"
+      ]
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "bark_double",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.28058,
+          "member_stress_MPa": 4.5742,
+          "top_sway_mm": 0.01173,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2287,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 23.1742,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1169,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0229,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.86288,
+          "member_stress_MPa": 10.7238,
+          "top_sway_mm": 0.58919,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.5362,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 52.2478,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3595,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0456,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.84173,
+          "member_stress_MPa": 13.7225,
+          "top_sway_mm": 0.0352,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.6861,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 69.5225,
+              "pass": false
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3507,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0687,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": false,
+      "failures": [
+        "level1_4kg_sym:C-3=23.174",
+        "level2_6kg_asym:C-3=52.248",
+        "level3_12kg_sym:C-3=69.522"
+      ]
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "box_5x5x0.4",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.26414,
+          "member_stress_MPa": 2.7087,
+          "top_sway_mm": 0.01071,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1354,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0622,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1101,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0226,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.808,
+          "member_stress_MPa": 5.3959,
+          "top_sway_mm": 0.55684,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2698,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.1359,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3367,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0449,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.79241,
+          "member_stress_MPa": 8.1261,
+          "top_sway_mm": 0.03214,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.4063,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.1866,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3302,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0677,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "box_6x6x0.5",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.17597,
+          "member_stress_MPa": 1.8355,
+          "top_sway_mm": 0.00705,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0918,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0289,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0733,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0224,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.5373,
+          "member_stress_MPa": 3.6518,
+          "top_sway_mm": 0.37161,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1826,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0625,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.2239,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0445,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.5279,
+          "member_stress_MPa": 5.5064,
+          "top_sway_mm": 0.02116,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.2753,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0866,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.22,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0673,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "tube_10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.06749,
+          "member_stress_MPa": 0.7518,
+          "top_sway_mm": 0.00261,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0376,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0054,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0281,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.022,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.20506,
+          "member_stress_MPa": 1.5857,
+          "top_sway_mm": 0.14337,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0793,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0115,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0854,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0435,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.20246,
+          "member_stress_MPa": 2.2553,
+          "top_sway_mm": 0.00782,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1128,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0163,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0844,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0659,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    },
+    {
+      "topology": "v3",
+      "topology_label": "v3 横担支撑 + 逐层横隔斜杆",
+      "section": "box_10x10x1",
+      "counts": {
+        "nodes": 44,
+        "bars": 173
+      },
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.05252,
+          "member_stress_MPa": 0.5827,
+          "top_sway_mm": 0.00199,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0291,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0032,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0219,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0217,
+              "pass": true
+            }
+          }
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.15917,
+          "member_stress_MPa": 1.2168,
+          "top_sway_mm": 0.11201,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0608,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0066,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0663,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0429,
+              "pass": true
+            }
+          }
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.15756,
+          "member_stress_MPa": 1.748,
+          "top_sway_mm": 0.00596,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.0874,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.0095,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.0657,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.065,
+              "pass": true
+            }
+          }
+        }
+      },
+      "all_pass": true,
+      "failures": []
+    }
+  ]
+}

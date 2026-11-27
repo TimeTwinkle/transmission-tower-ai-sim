@@ -1,7 +1,8 @@
 {
-  "version": "gen-v1.2",
-  "generated_at_utc": "2026-11-27T03:04:03.398Z",
+  "version": "gen-v1.3-v2",
+  "generated_at_utc": "2026-11-27T03:19:14.329Z",
   "generator": {
+    "topology": "v1",
     "layers": 9,
     "bay": 1,
     "arm": 100,
@@ -70,6 +71,43 @@
       "pass": true
     }
   ],
+  "body_review": [
+    {
+      "item": "主材连续性",
+      "expect": "4 根/分区 × 9 = 36",
+      "actual": "36 根",
+      "pass": true,
+      "note": "每个角点在每个分区都有 1 根主材，四角通高不断。"
+    },
+    {
+      "item": "X 斜材密度",
+      "expect": "8 根/分区 × 9 = 72",
+      "actual": "72 根（每分区 8.0 根）",
+      "pass": true,
+      "note": "每面每分区正反两根斜材（双斜满布），四面合计 8 根/分区。"
+    },
+    {
+      "item": "横隔完整度",
+      "expect": "4 根/标高 × 10 = 40",
+      "actual": "40 根",
+      "pass": true,
+      "note": "每个标高层四角闭合一圈。"
+    },
+    {
+      "item": "横隔斜杆（v3）",
+      "expect": "0（v1/v2 未补）",
+      "actual": "0 根",
+      "pass": true,
+      "note": "v1/v2 的横隔只是四边形，自身不能传剪力，抗扭全部依赖塔身 X 斜材。"
+    },
+    {
+      "item": "横担支撑",
+      "expect": "0（v1 原画布）",
+      "actual": "0 锥杆 + 0 拉杆",
+      "pass": true,
+      "note": "锥杆锁平面内转动（承水平力/扭矩），拉杆吊住挂点竖向荷载（承轴拉）。"
+    }
+  ],
   "load_nodes": [
     {
       "id": "42"
@@ -86,6 +124,7 @@
   ],
   "solver": {
     "preset": "generic",
+    "topology": "v1",
     "nodes": [
       {
         "id": "1",
@@ -1435,7 +1474,7 @@
         "id": "155",
         "n1": "43",
         "n2": "44",
-        "group": "arm_tie",
+        "group": "arm_cross",
         "section": "2x2"
       }
     ],
@@ -1460,6 +1499,7 @@
     "section_id": "2x2",
     "meta": {
       "mesh_kind": "generated",
+      "topology": "v1",
       "nodes": 44,
       "bars": 155,
       "levels": 9,
@@ -1473,5 +1513,5 @@
       "note": "设计台生成器输出；求解内核直接使用本表，不再走 18 节点模板"
     }
   },
-  "note": "设计台生成器输出；求解内核直接消费本表。旧 18/56 模板不参与本文件。"
+  "note": "设计台生成器 v1 拓扑（无横担支撑）输出；求解内核直接消费本表。历史快照，仅作对照。"
 }

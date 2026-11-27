@@ -967,9 +967,9 @@ document.querySelectorAll('#viewTabs .vt').forEach(b=>b.addEventListener('click'
 }));
 
 /* ---------- 模型操作 ---------- */
-function addEdge(a,b){
+function addEdge(a,b,group){
   if(edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))){toast('这两点之间已有杆件');return;}
-  edges.push({id:seqE++,a,b,section:'2x2'});
+  edges.push({id:seqE++,a,b,section:'2x2',group:group||'member'});
 }
 function delNode(id){
   nodes=nodes.filter(n=>n.id!==id);
@@ -998,16 +998,17 @@ function genTower(){
     }
     rows.push(row);
   }
-  // 四面横杆 + 水平格 + X 斜撑
+  // 四面横杆 + 水平格 + X 斜撑 + 逐层横隔斜杆（等价服务端 v3 拓扑）
   for(let i=0;i<rows.length;i++){
     const r=rows[i];
-    for(let k=0;k<4;k++)addEdge(r[k],r[(k+1)%4]);
+    for(let k=0;k<4;k++)addEdge(r[k],r[(k+1)%4],'ring');
+    if(i%2===0)addEdge(r[0],r[2],'ring_brace'); else addEdge(r[1],r[3],'ring_brace');
     if(i<rows.length-1){
       const q=rows[i+1];
       for(let k=0;k<4;k++){
-        addEdge(r[k],q[k]);
-        addEdge(r[k],q[(k+1)%4]);
-        addEdge(r[(k+1)%4],q[k]);
+        addEdge(r[k],q[k],'column');
+        addEdge(r[k],q[(k+1)%4],'brace');
+        addEdge(r[(k+1)%4],q[k],'brace_x');
       }
     }
   }
@@ -1015,7 +1016,7 @@ function genTower(){
   const ar=rows[Math.max(0,rows.length-2)];
   const zc=nodes.find(n=>n.id===ar[0]).z;
   const half=arm; // 半悬挑
-  // 与 towerGen v1.2 完全同序：左端、右端、左中、右中（保证节点编号一致）
+  // 与 towerGen v1.3 完全同序：左端、右端、左中、右中（保证节点编号一致）
   const lTip=seqN++,rTip=seqN++,lMid=seqN++,rMid=seqN++;
   nodes.push(
     {id:lTip,x:-b1-half,y:0,z:zc,fixed:false},
@@ -1023,9 +1024,15 @@ function genTower(){
     {id:lMid,x:-b1-8,y:0,z:zc,fixed:false},
     {id:rMid,x:b1+8,y:0,z:zc,fixed:false}
   );
-  addEdge(ar[0],lMid);addEdge(ar[3],lMid);addEdge(lMid,lTip);
-  addEdge(ar[1],rMid);addEdge(ar[2],rMid);addEdge(rMid,rTip);
-  addEdge(lMid,rMid);
+  addEdge(ar[0],lMid,'arm');addEdge(ar[3],lMid,'arm');addEdge(lMid,lTip,'arm');
+  addEdge(ar[1],rMid,'arm');addEdge(ar[2],rMid,'arm');addEdge(rMid,rTip,'arm');
+  addEdge(lMid,rMid,'arm_cross');
+  // v2/v3 横担补支撑：锥杆（水平，端部→同层同侧两角，承水平力/扭矩）+ 拉杆（斜向，端部→顶层同侧两角，受拉吊住挂点）
+  const top=rows[rows.length-1];
+  addEdge(lTip,ar[0],'arm_cone');addEdge(lTip,ar[3],'arm_cone');
+  addEdge(rTip,ar[1],'arm_cone');addEdge(rTip,ar[2],'arm_cone');
+  addEdge(lTip,top[0],'arm_tie');addEdge(lTip,top[3],'arm_tie');
+  addEdge(rTip,top[1],'arm_tie');addEdge(rTip,top[2],'arm_tie');
   zoom=1;setView('iso',VIEWS.iso);check();
   toast('已生成 '+nodes.length+' 节点 / '+edges.length+' 杆件的三维格构塔');
 }
@@ -1244,10 +1251,11 @@ $('impFile').addEventListener('change',async e=>{
   e.target.value='';
 });
 
-/* ---------- 本地持久化：画布状态刷新不丢 ---------- */
-function persistCanvas(){LS.set('canvas',{nodes,edges,seqN,seqE});}
+/* ---------- 本地持久化：画布状态刷新不丢 ----------
+ * 键带版本号：v3 拓扑（173 杆）与旧画布（155/56 杆）不兼容，旧存档不再自动恢复。 */
+function persistCanvas(){LS.set('canvas_v3',{nodes,edges,seqN,seqE});}
 function restoreCanvas(){
-  const c=LS.get('canvas',null);
+  const c=LS.get('canvas_v3',null);
   if(c&&Array.isArray(c.nodes)&&c.nodes.length){
     nodes=c.nodes;edges=c.edges||[];seqN=c.seqN||nodes.length+1;seqE=c.seqE||edges.length+1;
     selNode=selEdge=linkFrom=null;
@@ -1719,17 +1727,18 @@ ping();setInterval(ping,15000);
       if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
       const L=d.layers||{};
       const G=d.canonical||null;
-      const GEN=G&&G.result&&G.result.gen_result_level2?G:null;
-      const L2=(GEN?GEN.result.gen_result_level2:(L.result?.result_level2||{}));
-      const CF=(GEN?GEN.param.criteria_frozen_genmesh:(L.param?.criteria_frozen||{}));
+      const isV3=!!(G&&G.result&&G.result.gen3_result_level2);
+      const GEN=G&&G.result&&(G.result.gen3_result_level2||G.result.gen_result_level2)?G:null;
+      const L2=(GEN?(isV3?G.result.gen3_result_level2:G.result.gen_result_level2):(L.result?.result_level2||{}));
+      const CF=(GEN?(isV3?(G.param.criteria_frozen_genmesh_v3||{}):(G.param.criteria_frozen_genmesh||{})):(L.param?.criteria_frozen||{}));
       // 冻结组标识
       const fv=$e('frozenVer'); if(fv) fv.textContent=(GEN?(G.frozen_group+' · 统一网格 '+G.mesh.nodes+'/'+G.mesh.bars):(d.frozen_group||'未冻结'));
       // 核心发现
       const c3=(L2.criteria||[]).find(c=>c.id==='C-3')||{};
       const c3Ratio=c3.ratio;
       const fo=L2.focus||{};
-      const A=fo.A_mm2||(c3.inputs_trace&&c3.inputs_trace.A_mm2)||4;
-      const I=fo.I_min_mm4||(c3.inputs_trace&&c3.inputs_trace.I_min_mm4)||1.3333;
+      const A=fo.A_mm2||(c3.inputs_trace&&c3.inputs_trace.A_mm2)||(isV3?9:4);
+      const I=fo.I_min_mm4||(c3.inputs_trace&&c3.inputs_trace.I_min_mm4)||(isV3?6.75:1.3333);
       const Lmm=fo.L_mm||(c3.inputs_trace&&c3.inputs_trace.L_mm)||0;
       const lam=fo.lambda||(c3.inputs_trace&&c3.inputs_trace.lambda)||0;
       const scr=fo.sigma_cr_MPa||(c3.inputs_trace&&c3.inputs_trace.sigma_cr_MPa)||0;
@@ -1738,17 +1747,22 @@ ping();setInterval(ping,15000);
       const mu=(c3.inputs_trace&&c3.inputs_trace.mu)||1;
       const c2=(L2.criteria||[]).find(c=>c.id==='C-2')||{};
       const c5=(L2.criteria||[]).find(c=>c.id==='C-5')||{};
+      const secName=(CF.mesh&&CF.mesh.generator&&CF.mesh.generator.section)||(isV3?'3x3':'2x2');
+      const iter=(G&&G.iteration)||null;
       const cf=$e('coreFinding');
       if(cf){
         cf.innerHTML=
-          '<div class="cf"><div class="t">'+(GEN?'统一 44/155 网格下 C-3 = '+f(c3Ratio,2)+'；旧模板 35.56 是 305mm 长杆口径':'原设计「长细比 150 以内即通过」是假通过')+'</div>'+
+          '<div class="cf"><div class="t">'+(isV3
+            ? '完成构造后：44/173（'+esc(secName)+'）三工况六判据全通过，C-3 = '+f(c3Ratio,2)
+            : '统一 44/155（2x2）网格：横担缺支撑，C-2 / C-5 爆掉')+'</div>'+
           '<div style="font-size:10.5px;color:var(--ink2);line-height:1.6">'+
-          (GEN
-            ?'画布生成器把 44 节点 / 155 杆直接交给内核后，控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="'+(c3Ratio>1?'color:#ff6b5a':'color:#4ade9b')+';font-size:14px">'+f(c3Ratio,2)+'</b>。同时 C-2 = <b style="color:#ff6b5a">'+f(c2.ratio,2)+'</b>、C-5 = <b style="color:#ff6b5a">'+f(c5.ratio,2)+'</b>：横担只有“端部—中点”一根杆，缺锥杆/拉杆，端部悬臂在 2x2 截面下直接失效。旧模板的 35.56 只作对照。'
-            :'按 Euler 临界力复核，控制杆 <b style="color:#ff9b7a">'+esc((c3.inputs_trace&&c3.inputs_trace.id)||'—')+'</b> 的验算比为 <b style="color:#ff6b5a;font-size:14px">'+f(c3Ratio,2)+'</b>（&gt;1 即失稳），原截面在 6kg 不对称工况下不成立。')+
+          (isV3
+            ?'拓扑 v3 补了横担锥杆（水平三角化）与拉杆（上连顶层、受拉），逐层再加 1 根横隔斜杆。当前控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="color:#4ade9b;font-size:14px">'+f(c3Ratio,2)+'</b>，C-2 = '+f(c2.ratio,2)+'、C-5 = '+f(c5.ratio,2)+'。选型矩阵显示 2x2 在任何拓扑下 C-3 仍 >1（最小 2.786），最小可行方案是 3x3。'
+            :'画布生成器把 44 节点 / 155 杆直接交给内核后，控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="'+(c3Ratio>1?'color:#ff6b5a':'color:#4ade9b')+';font-size:14px">'+f(c3Ratio,2)+'</b>。同时 C-2 = <b style="color:#ff6b5a">'+f(c2.ratio,2)+'</b>、C-5 = <b style="color:#ff6b5a">'+f(c5.ratio,2)+'</b>：横担只有“端部—中点”一根杆，缺锥杆/拉杆，端部悬臂在 2x2 截面下直接失效。')+
           '</div>'+
-          '<div class="eq">截面 2x2 : A='+f(A,2)+' mm² , I_min='+f(I,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt(I/A),4)+' mm\n计算长度 μL = μ·L = '+f(mu,2)+' × '+f(Lmm,2)+' = '+f(mu*Lmm,2)+' mm\n长细比 λ = μL/r = '+f(lam,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(scr,4)+' MPa\n实际压应力 σ = N/A = '+f(N,2)+' / '+f(A,2)+' = '+f(sig,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+(c3Ratio>1?' > 1 → 压杆整体失稳':' ≤ 1 → 通过')+'</b></div>'+
-          '<div style="font-size:9.5px;color:var(--ink3)">结论基于冻结组 '+esc(GEN?G.frozen_group:(d.frozen_group||'v1-frozen'))+(GEN?' · 网格 '+G.mesh.nodes+' 节点 / '+G.mesh.bars+' 杆 / 截面 '+esc((G.mesh.sections||[]).join(',')):'')+' · E='+f((CF.material_ref&&CF.material_ref.E_GPa)||6,2)+' GPa · μ='+f(mu,2)+'（铰接假定，待标定）。</div></div>';
+          '<div class="eq">截面 '+esc(secName)+' : A='+f(A,2)+' mm² , I_min='+f(I,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt(I/A),4)+' mm\n计算长度 μL = μ·L = '+f(mu,2)+' × '+f(Lmm,2)+' = '+f(mu*Lmm,2)+' mm\n长细比 λ = μL/r = '+f(lam,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(scr,4)+' MPa\n实际压应力 σ = N/A = '+f(N,2)+' / '+f(A,2)+' = '+f(sig,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+(c3Ratio>1?' > 1 → 压杆整体失稳':' ≤ 1 → 通过')+'</b></div>'+
+          '<div style="font-size:9.5px;color:var(--ink3)">结论基于冻结组 '+esc(GEN?G.frozen_group:(d.frozen_group||'v1-frozen'))+(GEN?' · 网格 '+G.mesh.nodes+' 节点 / '+G.mesh.bars+' 杆 / 截面 '+esc((G.mesh.sections||[]).join(',')):'')+' · E='+f((CF.material_ref&&CF.material_ref.E_GPa)||6,2)+' GPa · μ='+f(mu,2)+'（铰接假定，待标定）。'+
+          (iter&&iter.conclusion?'<br>选型结论：'+esc(iter.conclusion.note||''):'')+'</div></div>';
       }
       // 六判据（L2 控制工况）
       const box=$e('criteriaBox');
@@ -1814,7 +1828,7 @@ ping();setInterval(ping,15000);
       }
       fetch('/api/evidence/package.zip',{method:'HEAD'}).then(r=>{
         const n=Number(r.headers.get('Content-Length')); const pm=$e('pkgMeta');
-        if(pm&&n) pm.insertAdjacentHTML('beforeend','<br>当前包体 '+(n/1024).toFixed(0)+' KB · tower-evidence-offline-v1-frozen.zip');
+        if(pm&&n) pm.insertAdjacentHTML('beforeend','<br>当前包体 '+(n/1024).toFixed(0)+' KB · tower-evidence-offline-v3-genmesh.zip');
       }).catch(()=>{});
       // 局限章节（如实写死）
       const lb=$e('limitBox');

@@ -126,6 +126,7 @@ u = [${t.system.u.map((x) => fmt(x, 6)).join(', ')}]</div>
 ${b ? `<h3>${esc(focusId)} 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
 <div class="note">本工况 C-3 控制杆为 <b>${esc(t.c3.max.id)}</b>，R = ${fmt(t.c3.max.ratio, 4)}；${t.c3.max.id === focusId ? '核验杆即控制杆。' : '核验杆用于主线演示，控制杆另列。'}</div>` : ''}
 <table><thead><tr><th>单元</th><th>组</th><th>L</th><th>A</th><th>I_min</th><th>r</th><th>λ</th><th>σ_cr</th><th>N</th><th>σ</th><th>R</th></tr></thead><tbody>${c3Rows}</tbody></table>
+<div class="sub">C-3 只校核压杆：受拉杆不会 Euler 屈曲，is_tension=true 的杆 R 记 0，不参与控制杆选取。λ 仍按几何长度给出，便于对照。</div>
 
 <h2>10b 六条判据（同一张网）</h2>
 <table><thead><tr><th>判据</th><th>R</th><th>结论</th><th>算式</th><th>输入</th></tr></thead><tbody>

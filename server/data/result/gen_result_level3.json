@@ -3,6 +3,7 @@
   "load_case": "level3_12kg_sym",
   "label": "三级 12kg 对称",
   "mesh_kind": "generated",
+  "topology": "v1",
   "model": {
     "n_nodes": 44,
     "n_bars": 155,
@@ -10,6 +11,7 @@
       "2x2"
     ],
     "levels": 9,
+    "topology": "v1",
     "load_nodes": [
       {
         "id": "42"
@@ -80,7 +82,7 @@
         "sigma_cr_MPa": 4.306737938750078,
         "N_N": 28.9514,
         "stress_MPa": 7.23785,
-        "bars_checked": 155,
+        "bars_checked": 99,
         "E_MPa": 6000,
         "mu": 1
       }
@@ -133,6 +135,7 @@
       }
     }
   ],
+  "all_pass": false,
   "focus": {
     "id": "21",
     "group": "column",
@@ -1082,12 +1085,12 @@
       },
       {
         "id": "155",
-        "group": "arm_tie",
+        "group": "arm_cross",
         "N_N": 4.7306,
         "L_mm": 66
       }
     ]
   },
-  "kernel_sha256": "87072bee7234f1291dcb98429defa5290312c6381a7b6b23b475e905743d6e6a",
-  "generated_at_utc": "2026-11-27T03:04:03.538Z"
+  "kernel_sha256": "9a597d22ee6ff4ce667373c30050b1a8e687fefdd344cbfbab12ecb5bc6fa09c",
+  "generated_at_utc": "2026-11-27T03:19:14.472Z"
 }
