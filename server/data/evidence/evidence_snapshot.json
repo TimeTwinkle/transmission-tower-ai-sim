@@ -1,23 +1,26 @@
 {
-  "frozen_group": "v1-frozen",
+  "frozen_group": "v2-frozen-genmesh",
+  "legacy_frozen_group": "v1-frozen",
   "generated_at_utc": "2026-11-27T00:00:00.000Z",
+  "change_note": "画布与求解合并为同一张 44 节点 / 155 杆网格；旧 18/56 模板冻结组保留，仅作对照。离线核对 = 旧模板 60 项（保持不动）+ 统一网格 42 项。",
   "reproduce_commands": [
-    "node rerun.js  —— 解压离线证据包后执行：断网复算，并把 60 项数字与冻结快照逐项比对",
+    "node rerun.js  —— 解压离线证据包后执行：断网复算 102 项（旧模板 60 + 统一网格 42），与冻结快照逐项比对",
     "node server/index.js  —— 起本地服务，打开 http://127.0.0.1:8000/design.html（页面数值全部来自 /api/evidence/frozen）",
     "npm run verify  —— 跑 V&V 8 套件：封闭解基准 / 第三方交叉 / LBA / GNIA / 不确定度 / 组合 / 标定管线"
   ],
   "offline_package": {
     "url": "/api/evidence/package.zip",
-    "filename": "tower-evidence-offline-v1-frozen.zip",
+    "filename": "tower-evidence-offline-v2-genmesh.zip",
     "run_command": "node rerun.js",
     "requires": "Node.js >= 18，无需 npm install，无需联网",
-    "checks": 60,
+    "checks": 102,
     "contents": [
       "README.md（说明 + 关键数字 + 三条复现命令 + 局限）",
       "rerun.js（离线重跑核对脚本）",
       "kernel/engine.js（与线上 /api/solve 同一份计算内核）",
-      "data/param/*.json",
-      "data/result/*.json",
+      "data/param/*.json（v1 旧模板 + v2 统一网格冻结组）",
+      "data/model/generated_mesh.json（生成器输出的求解网格）",
+      "data/result/*.json（旧模板 + 统一网格三工况）",
       "data/evidence/*.json",
       "sample_body.json（/api/solve 请求体样例）",
       "manifest.json（逐文件 SHA-256）"
@@ -26,9 +29,14 @@
   },
   "files_included": [
     "server/data/param/criteria_frozen.json",
+    "server/data/param/criteria_frozen_genmesh.json",
+    "server/data/model/generated_mesh.json",
     "server/data/result/result_level1.json",
     "server/data/result/result_level2.json",
     "server/data/result/result_level3.json",
+    "server/data/result/gen_result_level1.json",
+    "server/data/result/gen_result_level2.json",
+    "server/data/result/gen_result_level3.json",
     "server/data/result/threshold_scan.json",
     "server/data/result/truss_frame_deviation.json",
     "server/data/result/boundary_intervals.json",

@@ -571,7 +571,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Length': zip.length,
-        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v1-frozen.zip"',
+        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v2-genmesh.zip"',
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': '*',
       });
