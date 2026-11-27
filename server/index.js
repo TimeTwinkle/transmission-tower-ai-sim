@@ -542,8 +542,51 @@ const server = http.createServer(async (req, res) => {
       const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', rel), 'utf-8')); } catch { return null; } };
       const gp = readJson('param/criteria_frozen_genmesh.json');
       const gp3 = readJson('param/criteria_frozen_genmesh_v3.json');
+      const gpm = readJson('param/criteria_frozen_genmesh_v3_mat.json');
       const iter = readJson('result/gen_iteration.json');
-      if (gp3) {
+      const matj = readJson('result/gen_material.json');
+      if (gpm) {
+        out.frozen_group = gpm.version;
+        out.canonical = {
+          frozen_group: gpm.version,
+          mesh: gpm.mesh,
+          note: gpm.note,
+          change_reason: gpm.change_reason,
+          material_usage: gpm.material_usage,
+          material_limits_source: gpm.material_limits_source,
+          section_policy: gpm.section_policy,
+          param: { criteria_frozen_genmesh_v3_mat: gpm },
+          result: {
+            gen4_result_level1: readJson('result/gen4_result_level1.json'),
+            gen4_result_level2: readJson('result/gen4_result_level2.json'),
+            gen4_result_level3: readJson('result/gen4_result_level3.json'),
+          },
+          material: matj,
+          iteration: iter,
+        };
+        if (gp3) {
+          out.legacy_v3_uniform = {
+            version: gp3.version, mesh: gp3.mesh,
+            note: 'v3 全塔统一 3x3：六判据全通过，但需 23 根 930 原材，超赛题每类 10 根上限。仅作对照。',
+            material_usage: gp3.material_usage || null,
+            result: {
+              gen3_result_level1: readJson('result/gen3_result_level1.json'),
+              gen3_result_level2: readJson('result/gen3_result_level2.json'),
+              gen3_result_level3: readJson('result/gen3_result_level3.json'),
+            },
+          };
+        }
+        if (gp) {
+          out.legacy_genmesh = {
+            version: gp.version, mesh: gp.mesh, note: 'v2（44/155，2x2）历史快照，仅作对照',
+            result: {
+              gen_result_level1: readJson('result/gen_result_level1.json'),
+              gen_result_level2: readJson('result/gen_result_level2.json'),
+              gen_result_level3: readJson('result/gen_result_level3.json'),
+            },
+          };
+        }
+      } else if (gp3) {
         out.frozen_group = gp3.version;
         out.canonical = {
           frozen_group: gp3.version,
@@ -598,7 +641,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Length': zip.length,
-        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v3-genmesh.zip"',
+        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v3-mat.zip"',
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': '*',
       });
@@ -609,7 +652,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/generator/plan' && (req.method === 'GET' || headOnly)) {
       const u = new URL(req.url, 'http://local');
       const q = {};
-      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology']) {
+      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology', 'section_map']) {
         const v = u.searchParams.get(k);
         if (v != null) q[k] = v;
       }
@@ -632,7 +675,7 @@ const server = http.createServer(async (req, res) => {
 
     /* ---------- 结构计算书 / 内核解剖 ---------- */
     const CALC_CASES = ['level1_4kg_sym', 'level2_6kg_asym', 'level3_12kg_sym'];
-    const GEN_KEYS = ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology', 'focus'];
+    const GEN_KEYS = ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'topology', 'section_map', 'focus'];
     const genQuery = (u) => {
       const q = {};
       for (const k of GEN_KEYS) {
@@ -644,13 +687,23 @@ const server = http.createServer(async (req, res) => {
     const meshOf = (u) => (u.searchParams.get('mesh') === 'generated' ? 'generated' : 'template');
     const calcBookParams = (caseId, mesh, q) => {
       if (mesh === 'generated') {
-        // 画布生成器输出的同一张网：节点/杆件/截面/支座/挂点全部由生成器给
-        const plan = planTower(q || {});
+        // 画布生成器输出的同一张网：节点/杆件/截面/支座/挂点全部由生成器给。
+        // 未指定截面时默认用赛题包络内的混合截面最小方案（gen_material.json）；想复现"全 3x3 超用量"请显式带 section=3x3。
+        const qq = Object.assign({}, q || {});
+        if (!qq.section && !qq.section_map) {
+          try {
+            const mj = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'result', 'gen_material.json'), 'utf8'));
+            qq.topology = qq.topology || 'v3';
+            qq.section = '2x2';
+            qq.section_map = mj.section_map;
+          } catch (e) { /* 没生成混合方案时退回 planTower 默认 */ }
+        }
+        const plan = planTower(qq);
         return {
           schema_version: '1.0', case_id: 'CB-GEN-' + caseId, solver: 'formula',
           load_case: caseId, material: {},
           structure: plan.solver,
-          focus_bar: (q && q.focus) || undefined,
+          focus_bar: (qq && qq.focus) || undefined,
         };
       }
       const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'param', 'criteria_frozen.json'), 'utf8'));

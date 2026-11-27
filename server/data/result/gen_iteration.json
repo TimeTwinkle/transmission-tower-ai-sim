@@ -1,6 +1,6 @@
 {
-  "version": "gen-iteration-v1",
-  "generated_at_utc": "2026-11-27T03:18:30.981Z",
+  "version": "gen-iteration-v2",
+  "generated_at_utc": "2026-11-27T03:38:34.686Z",
   "kernel_sha256": "9a597d22ee6ff4ce667373c30050b1a8e687fefdd344cbfbab12ecb5bc6fa09c",
   "envelope": {
     "layers": 9,
@@ -11,6 +11,24 @@
     "arm": 100,
     "screw": 6,
     "topology_default": "v3"
+  },
+  "material_envelope": {
+    "source": "original.docx 表1 竹材规格及用量上限",
+    "rods": {
+      "2x2": 10,
+      "3x3": 10,
+      "6x1": 10,
+      "unit": "根",
+      "stock_mm": 930
+    },
+    "sheets": {
+      "bark_single": 1,
+      "bark_double": 1,
+      "unit": "张",
+      "size_mm": "1250×430"
+    },
+    "screw_max": 8,
+    "rule": "参赛队使用的材料仅限于组委会提供的材料；箱形/圆管不在表内。"
   },
   "criteria_config": {
     "gamma_m": 1.5,
@@ -41,8 +59,10 @@
       "counts": {
         "nodes": 44,
         "bars": 163
-      }
+      },
+      "material_pass": false
     },
+    "first_all_pass_material_ok": null,
     "two_by_two": {
       "verdict": "在 9 层 / 600 高 / 200 底宽的包络下，竹皮 2x2 在任何拓扑版本都通不过六判据",
       "detail": [
@@ -76,7 +96,255 @@
         }
       ]
     },
-    "note": "2×2 原设计不成立；最小可行方案 = 拓扑 v2 + 截面 3x3（44 节点 / 163 杆），六判据三工况全通过。"
+    "minimum_scheme": {
+      "version": "v3-mat-frozen",
+      "topology": "v3",
+      "counts": {
+        "nodes": 44,
+        "bars": 173,
+        "levels": 9,
+        "feet": 4
+      },
+      "section_counts": [
+        {
+          "section": "6x1",
+          "count": 53,
+          "length_mm": 7075.47,
+          "roots": 8,
+          "limit": 10,
+          "mass_g": 33.96,
+          "pass": true
+        },
+        {
+          "section": "3x3",
+          "count": 57,
+          "length_mm": 4775.96,
+          "roots": 6,
+          "limit": 10,
+          "mass_g": 34.39,
+          "pass": true
+        },
+        {
+          "section": "2x2",
+          "count": 63,
+          "length_mm": 8954.47,
+          "roots": 10,
+          "limit": 10,
+          "mass_g": 28.65,
+          "pass": true
+        }
+      ],
+      "section_map": {
+        "1": "6x1",
+        "2": "6x1",
+        "3": "6x1",
+        "4": "6x1",
+        "5": "6x1",
+        "6": "3x3",
+        "9": "3x3",
+        "12": "3x3",
+        "15": "3x3",
+        "18": "6x1",
+        "19": "6x1",
+        "20": "6x1",
+        "21": "6x1",
+        "22": "6x1",
+        "23": "3x3",
+        "24": "3x3",
+        "26": "3x3",
+        "28": "3x3",
+        "29": "3x3",
+        "32": "3x3",
+        "34": "3x3",
+        "35": "6x1",
+        "36": "6x1",
+        "37": "6x1",
+        "38": "6x1",
+        "39": "6x1",
+        "40": "3x3",
+        "43": "3x3",
+        "46": "3x3",
+        "49": "3x3",
+        "52": "6x1",
+        "53": "6x1",
+        "54": "6x1",
+        "55": "6x1",
+        "56": "6x1",
+        "57": "3x3",
+        "60": "3x3",
+        "63": "3x3",
+        "66": "3x3",
+        "69": "6x1",
+        "70": "6x1",
+        "71": "6x1",
+        "72": "6x1",
+        "73": "6x1",
+        "74": "3x3",
+        "77": "3x3",
+        "80": "3x3",
+        "83": "3x3",
+        "86": "6x1",
+        "87": "6x1",
+        "88": "6x1",
+        "89": "6x1",
+        "90": "6x1",
+        "91": "3x3",
+        "94": "3x3",
+        "96": "3x3",
+        "97": "3x3",
+        "100": "3x3",
+        "103": "6x1",
+        "104": "6x1",
+        "105": "6x1",
+        "106": "6x1",
+        "107": "6x1",
+        "108": "3x3",
+        "109": "3x3",
+        "111": "3x3",
+        "114": "3x3",
+        "116": "3x3",
+        "117": "3x3",
+        "120": "6x1",
+        "121": "3x3",
+        "122": "6x1",
+        "123": "6x1",
+        "124": "6x1",
+        "125": "3x3",
+        "126": "3x3",
+        "127": "3x3",
+        "131": "3x3",
+        "132": "3x3",
+        "133": "3x3",
+        "134": "3x3",
+        "138": "6x1",
+        "140": "6x1",
+        "141": "6x1",
+        "143": "3x3",
+        "146": "3x3",
+        "147": "3x3",
+        "150": "3x3",
+        "152": "3x3",
+        "153": "3x3",
+        "154": "6x1",
+        "155": "3x3",
+        "156": "6x1",
+        "157": "3x3",
+        "158": "6x1",
+        "159": "6x1",
+        "160": "6x1",
+        "161": "3x3",
+        "162": "6x1",
+        "163": "6x1",
+        "164": "3x3",
+        "165": "3x3",
+        "166": "3x3",
+        "167": "3x3",
+        "168": "3x3",
+        "169": "3x3",
+        "170": "6x1",
+        "171": "6x1",
+        "172": "6x1",
+        "173": "6x1"
+      },
+      "total_mass_with_screws_g": 103,
+      "cases": {
+        "level1_4kg_sym": {
+          "deflection_mm": 0.28283,
+          "member_stress_MPa": 3.4113,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.1706,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.3011,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.1178,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.023,
+              "pass": true
+            }
+          },
+          "all_pass": true
+        },
+        "level2_6kg_asym": {
+          "deflection_mm": 0.81573,
+          "member_stress_MPa": 6.9819,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.3491,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.7427,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3399,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0458,
+              "pass": true
+            }
+          },
+          "all_pass": true
+        },
+        "level3_12kg_sym": {
+          "deflection_mm": 0.8485,
+          "member_stress_MPa": 10.2339,
+          "criteria": {
+            "C-1": {
+              "ratio": 0,
+              "pass": true
+            },
+            "C-2": {
+              "ratio": 0.5117,
+              "pass": true
+            },
+            "C-3": {
+              "ratio": 0.9033,
+              "pass": true
+            },
+            "C-4": {
+              "ratio": 0.0152,
+              "pass": true
+            },
+            "C-5": {
+              "ratio": 0.3535,
+              "pass": true
+            },
+            "C-6": {
+              "ratio": 0.0689,
+              "pass": true
+            }
+          },
+          "all_pass": true
+        }
+      },
+      "file": "server/data/result/gen_material.json"
+    },
+    "note": "六判据全通过的统一截面方案（v2+3x3）超赛题用量上限；赛题包络内的最小可行方案 = 混合截面：3×3 4776 mm（6 根）/ 6×1 7075 mm（8 根）/ 2×2 8954 mm（10 根），总质量 103 g（含 6 颗螺丝），三工况六判据全通过。"
   },
   "matrix": [
     {
@@ -86,6 +354,40 @@
       "counts": {
         "nodes": 44,
         "bars": 155
+      },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "2x2"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 21,
+        "roots_limit": 10,
+        "mass_g": 58.1,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "2x2",
+            "label": "竹杆 930×2×2.0",
+            "allowed": true,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 21,
+            "roots_limit": 10,
+            "capacity_mm": 19530,
+            "waste_mm": 1373.05,
+            "mass_g": 58.1,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 21 根（锯口按 2 mm/刀计）。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -202,6 +504,40 @@
         "nodes": 44,
         "bars": 155
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "3x3"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 21,
+        "roots_limit": 10,
+        "mass_g": 130.73,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "3x3",
+            "label": "竹杆 930×3×3.0",
+            "allowed": true,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 21,
+            "roots_limit": 10,
+            "capacity_mm": 19530,
+            "waste_mm": 1373.05,
+            "mass_g": 130.73,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 21 根（锯口按 2 mm/刀计）。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 182.79044,
@@ -314,6 +650,40 @@
       "counts": {
         "nodes": 44,
         "bars": 155
+      },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "6x1"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 21,
+        "roots_limit": 10,
+        "mass_g": 87.15,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "6x1",
+            "label": "竹杆 930×6×1.0",
+            "allowed": true,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 21,
+            "roots_limit": 10,
+            "capacity_mm": 19530,
+            "waste_mm": 1373.05,
+            "mass_g": 87.15,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 21 根（锯口按 2 mm/刀计）。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -431,6 +801,38 @@
         "nodes": 44,
         "bars": 155
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [],
+        "total_length_mm": 18156.95,
+        "roots_needed": 1,
+        "roots_limit": 1,
+        "mass_g": 101.68,
+        "pass": true,
+        "status": "用量内",
+        "rows": [
+          {
+            "section": "bark_double",
+            "label": "竹皮 1250×430×0.35",
+            "allowed": true,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": 26875,
+            "roots_needed": 1,
+            "roots_limit": 1,
+            "capacity_mm": 26875,
+            "waste_mm": 8718.05,
+            "mass_g": 101.68,
+            "over_piece": false,
+            "over_total": false,
+            "over_roots": false,
+            "pass": true,
+            "note": "1 张，按 20mm 宽折算可切 26.9 m；本方案用 18.16 m。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 17258.09264,
@@ -547,6 +949,40 @@
         "nodes": 44,
         "bars": 155
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_5x5x0.4"
+        ],
+        "over_sections": [
+          "box_5x5x0.4"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_5x5x0.4",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 47.26613,
@@ -659,6 +1095,40 @@
       "counts": {
         "nodes": 44,
         "bars": 155
+      },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_6x6x0.5"
+        ],
+        "over_sections": [
+          "box_6x6x0.5"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_6x6x0.5",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -773,6 +1243,40 @@
         "nodes": 44,
         "bars": 155
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "tube_10x1"
+        ],
+        "over_sections": [
+          "tube_10x1"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "tube_10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 4.28407,
@@ -886,6 +1390,40 @@
         "nodes": 44,
         "bars": 155
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_10x10x1"
+        ],
+        "over_sections": [
+          "box_10x10x1"
+        ],
+        "total_length_mm": 18156.95,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_10x10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 155,
+            "total_length_mm": 18156.95,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 2.52914,
@@ -998,6 +1536,40 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "2x2"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 22,
+        "roots_limit": 10,
+        "mass_g": 60.92,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "2x2",
+            "label": "竹杆 930×2×2.0",
+            "allowed": true,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 22,
+            "roots_limit": 10,
+            "capacity_mm": 20460,
+            "waste_mm": 1421.86,
+            "mass_g": 60.92,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 22 根（锯口按 2 mm/刀计）。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.49275,
@@ -1108,6 +1680,40 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "3x3"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 22,
+        "roots_limit": 10,
+        "mass_g": 137.07,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "3x3",
+            "label": "竹杆 930×3×3.0",
+            "allowed": true,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 22,
+            "roots_limit": 10,
+            "capacity_mm": 20460,
+            "waste_mm": 1421.86,
+            "mass_g": 137.07,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 22 根（锯口按 2 mm/刀计）。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.21875,
@@ -1213,6 +1819,40 @@
       "counts": {
         "nodes": 44,
         "bars": 163
+      },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "6x1"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 22,
+        "roots_limit": 10,
+        "mass_g": 91.38,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "6x1",
+            "label": "竹杆 930×6×1.0",
+            "allowed": true,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": 9300,
+            "roots_needed": 22,
+            "roots_limit": 10,
+            "capacity_mm": 20460,
+            "waste_mm": 1421.86,
+            "mass_g": 91.38,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 22 根（锯口按 2 mm/刀计）。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -1324,6 +1964,38 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [],
+        "total_length_mm": 19038.14,
+        "roots_needed": 1,
+        "roots_limit": 1,
+        "mass_g": 106.61,
+        "pass": true,
+        "status": "用量内",
+        "rows": [
+          {
+            "section": "bark_double",
+            "label": "竹皮 1250×430×0.35",
+            "allowed": true,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": 26875,
+            "roots_needed": 1,
+            "roots_limit": 1,
+            "capacity_mm": 26875,
+            "waste_mm": 7836.86,
+            "mass_g": 106.61,
+            "over_piece": false,
+            "over_total": false,
+            "over_roots": false,
+            "pass": true,
+            "note": "1 张，按 20mm 宽折算可切 26.9 m；本方案用 19.04 m。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.28182,
@@ -1434,6 +2106,40 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_5x5x0.4"
+        ],
+        "over_sections": [
+          "box_5x5x0.4"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_5x5x0.4",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.26545,
@@ -1539,6 +2245,40 @@
       "counts": {
         "nodes": 44,
         "bars": 163
+      },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_6x6x0.5"
+        ],
+        "over_sections": [
+          "box_6x6x0.5"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_6x6x0.5",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -1646,6 +2386,40 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "tube_10x1"
+        ],
+        "over_sections": [
+          "tube_10x1"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "tube_10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.06788,
@@ -1752,6 +2526,40 @@
         "nodes": 44,
         "bars": 163
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_10x10x1"
+        ],
+        "over_sections": [
+          "box_10x10x1"
+        ],
+        "total_length_mm": 19038.14,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_10x10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 163,
+            "total_length_mm": 19038.14,
+            "max_piece_mm": 203.1,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.05284,
@@ -1857,6 +2665,40 @@
       "counts": {
         "nodes": 44,
         "bars": 173
+      },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "2x2"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 23,
+        "roots_limit": 10,
+        "mass_g": 66.58,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "2x2",
+            "label": "竹杆 930×2×2.0",
+            "allowed": true,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": 9300,
+            "roots_needed": 23,
+            "roots_limit": 10,
+            "capacity_mm": 21390,
+            "waste_mm": 584.1,
+            "mass_g": 66.58,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 23 根（锯口按 2 mm/刀计）。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -1968,6 +2810,40 @@
         "nodes": 44,
         "bars": 173
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "3x3"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 23,
+        "roots_limit": 10,
+        "mass_g": 149.8,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "3x3",
+            "label": "竹杆 930×3×3.0",
+            "allowed": true,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": 9300,
+            "roots_needed": 23,
+            "roots_limit": 10,
+            "capacity_mm": 21390,
+            "waste_mm": 584.1,
+            "mass_g": 149.8,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 23 根（锯口按 2 mm/刀计）。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.21776,
@@ -2073,6 +2949,40 @@
       "counts": {
         "nodes": 44,
         "bars": 173
+      },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [
+          "6x1"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 23,
+        "roots_limit": 10,
+        "mass_g": 99.87,
+        "pass": false,
+        "status": "超用量",
+        "rows": [
+          {
+            "section": "6x1",
+            "label": "竹杆 930×6×1.0",
+            "allowed": true,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": 9300,
+            "roots_needed": 23,
+            "roots_limit": 10,
+            "capacity_mm": 21390,
+            "waste_mm": 584.1,
+            "mass_g": 99.87,
+            "over_piece": false,
+            "over_total": true,
+            "over_roots": true,
+            "pass": false,
+            "note": "10 根 × 930 mm = 9300 mm；实际排料 23 根（锯口按 2 mm/刀计）。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -2184,6 +3094,38 @@
         "nodes": 44,
         "bars": 173
       },
+      "material": {
+        "allowed": true,
+        "not_provided": [],
+        "over_sections": [],
+        "total_length_mm": 20805.9,
+        "roots_needed": 1,
+        "roots_limit": 1,
+        "mass_g": 116.51,
+        "pass": true,
+        "status": "用量内",
+        "rows": [
+          {
+            "section": "bark_double",
+            "label": "竹皮 1250×430×0.35",
+            "allowed": true,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": 26875,
+            "roots_needed": 1,
+            "roots_limit": 1,
+            "capacity_mm": 26875,
+            "waste_mm": 6069.1,
+            "mass_g": 116.51,
+            "over_piece": false,
+            "over_total": false,
+            "over_roots": false,
+            "pass": true,
+            "note": "1 张，按 20mm 宽折算可切 26.9 m；本方案用 20.81 m。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.28058,
@@ -2294,6 +3236,40 @@
         "nodes": 44,
         "bars": 173
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_5x5x0.4"
+        ],
+        "over_sections": [
+          "box_5x5x0.4"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_5x5x0.4",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.26414,
@@ -2399,6 +3375,40 @@
       "counts": {
         "nodes": 44,
         "bars": 173
+      },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_6x6x0.5"
+        ],
+        "over_sections": [
+          "box_6x6x0.5"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_6x6x0.5",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {
@@ -2506,6 +3516,40 @@
         "nodes": 44,
         "bars": 173
       },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "tube_10x1"
+        ],
+        "over_sections": [
+          "tube_10x1"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "tube_10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
+      },
       "cases": {
         "level1_4kg_sym": {
           "deflection_mm": 0.06749,
@@ -2611,6 +3655,40 @@
       "counts": {
         "nodes": 44,
         "bars": 173
+      },
+      "material": {
+        "allowed": false,
+        "not_provided": [
+          "box_10x10x1"
+        ],
+        "over_sections": [
+          "box_10x10x1"
+        ],
+        "total_length_mm": 20805.9,
+        "roots_needed": 0,
+        "roots_limit": 0,
+        "mass_g": 0,
+        "pass": false,
+        "status": "非赛题材料",
+        "rows": [
+          {
+            "section": "box_10x10x1",
+            "label": "赛题未发放（仅建模假定）",
+            "allowed": false,
+            "count": 173,
+            "total_length_mm": 20805.9,
+            "max_piece_mm": 282.84,
+            "limit_mm": null,
+            "roots_needed": null,
+            "roots_limit": null,
+            "mass_g": null,
+            "over_piece": null,
+            "over_total": null,
+            "over_roots": null,
+            "pass": false,
+            "note": "original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。"
+          }
+        ]
       },
       "cases": {
         "level1_4kg_sym": {

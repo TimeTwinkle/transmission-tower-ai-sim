@@ -23,7 +23,8 @@
 |---|---|
 | `criteria_frozen.json` | **旧模板（18/56）冻结阈值组**：六条判据阈值公式、来源等级、gamma_m=1.5、mu=1.0。仅作对照，不参与统一网格结论。 |
 | `criteria_frozen_genmesh.json` | **统一网格（44/155）历史快照 v2**：拓扑 v1、截面 2x2，画布与求解首次合并的那一版。仅作对照，不再作为当前结论。 |
-| `criteria_frozen_genmesh_v3.json` | **完成构造的冻结快照 v3（当前）**：拓扑 v3 = 44/173（横担锥杆 4 + 拉杆 4 + 逐层横隔斜杆 10）、截面 3x3；三工况六判据全通过，含 change_reason、选型结论与 v2/旧模板对照指针。 |
+| `criteria_frozen_genmesh_v3.json` | **全 3×3 对照快照（超用量）**：拓扑 v3 = 44/173，六判据三工况全通过，但总长 20805.9 mm、需 23 根 930 原材，超赛题每类 10 根上限。仅作对照。 |
+| `criteria_frozen_genmesh_v3_mat.json` | **赛题包络内冻结快照（当前）**：拓扑 v3（44/173），混合截面 3×3（C-3 控制压杆，6 根）/ 6×1（全程受拉杆，8 根）/ 2×2（其余，10 根）；三工况六判据全通过，总质量 103 g（含 6 颗螺丝）。含 material_usage 与原文出处。 |
 
 ### result/ — 实算结果层
 
@@ -31,8 +32,10 @@
 |---|---|
 | `result_level{1,2,3}.json` | **旧模板 18/56** 三工况实算结果（仅对照）：responses、六判据逐条、failure_sequence、meta。 |
 | `gen_result_level{1,2,3}.json` | **统一网格 44/155（v2，2x2）** 三工况实算结果：历史快照，仅作对照。 |
-| `gen3_result_level{1,2,3}.json` | **完成构造的 44/173（v3，3x3）** 三工况实算结果：responses、六判据、C-3 控制杆与 focus（含 N/V/M）、旧模板对照数。生成器页、计算书、design 重算面板共用这一组。 |
-| `gen_iteration.json` | **拓扑 × 截面 × 三工况选型迭代矩阵**：3 拓扑（v1/v2/v3）× 8 截面 × 3 工况，每版记录节点/杆件、位移、应力、六判据比值与通过标志；含首个全通过组合、2x2 逐拓扑失败项与最小可行方案结论。生成器页可点行回放。 |
+| `gen3_result_level{1,2,3}.json` | **全 3×3（44/173）** 三工况实算结果：六判据通过但材料超用量，仅作对照。 |
+| `gen4_result_level{1,2,3}.json` | **赛题用量内混合截面（44/173）** 三工况实算结果：3×3 控制压杆 / 6×1 受拉杆 / 2×2 其余；计算书默认即此方案。 |
+| `gen_material.json` | **材料用量核对 + 混合截面最小方案**：逐类总长、排料根数、上限、质量、单件长度；含 3×3/6×1/2×2 的 section_map 与三工况六判据。 |
+| `gen_iteration.json` | **拓扑 × 截面 × 三工况选型迭代矩阵**：3 拓扑 × 8 截面 × 3 工况，每版记录节点/杆件、位移、应力、六判据与**材料状态（用量内/超用量/非赛题材料）**；含首个全通过、2×2 失败项与赛题包络内最小方案。生成器页可点行回放。 |
 | `threshold_scan.json` | 阈值扫描（slenderness 100-220），用于展示"某条判据阈值一变，哪个结论最先翻"。 |
 | `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
 | `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；原 5 种截面（2x2/3x3/6x1/bark_single/bark_double）全部不通过 C-3；新增箱形/圆管后自 6×6 箱形起通过，见 `c3_iteration_sequence.json`。 |
@@ -46,7 +49,7 @@
 | `independent_benchmarks.json` | 独立基准：解析解基准（12/12 通过）、PyNiteFEA 第三求解器交叉验证（6/6 通过）、3 条手算验证点；**诚实标注物理试验层为明确缺口，不得补合成数据**。 |
 | `ai_error_timeline.json` | 5 条真实 AI 出错档案：自报自相矛盾的模态分析、错误套用地震荷载、缺失判据、未区分桁架/刚架机制、把长细比限值当稳定原理。每条标注 caught_by 捕获者。 |
 | `limitation_chapter.json` | 5 条如实写死的局限：物理试验层未执行、数据仓为空、Euler μ 铰接假定、桁架简化、MIDAS 适配器未配置。**不补估算值，不删列，不硬凑。** |
-| `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、144 项核对 = 旧模板 60 + v2 42 + v3 42、包内清单）。提交时随作品一起打包，评委离线可验证。 |
+| `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、186 项核对 = 旧模板 60 + v2 42 + 全 3×3 42 + 混合 42、包内清单）。提交时随作品一起打包，评委离线可验证。 |
 | `import_probe.json` | 计算书/MIDAS 导入能力摸底：PDF（扫描件无文字层）、DOCX（抽 3419 字但 params=null）、requirement/read 字段缺口、解析器→内核映射缺口、MIDAS 适配器未配置。逐项量化，不补估算。 |
 | `ocr_probe.json` | OCR 可行性评估：tesseract.js + 本地 chi_sim/eng 已接入（12 页 6.6s、无外部请求），但 original.pdf 内嵌扫描图仅约 40–70 DPI，识别置信度 30%、总字符 260 → 不可用。替代方案：≥300 DPI 原件 / 直接用 DOCX / 人工录入。 |
 | `upload_chain_probe.json` | **网页上传链路实测**：真实 PDF/DOC/DOCX/DXF/扫描件经设计页 `#impFile` 上传——PDF 226 字 11 项、DOC 164 字 12 项、DOCX 164 字 12 项、DXF 4 节点 5 杆并进画布、扫描件 260 字/置信 40%/页均 22 字 → 判为不可用且不写面板。含样本生成方式与逐项控制台/网络结果。 |
@@ -55,7 +58,7 @@
 
 - 接口：`GET /api/evidence/package.zip`（`server/export/offline.js` + `zip.js` 零依赖内存打包）。
 - 内容：三层 JSON + 生成器网格 `data/model/generated_mesh.json` + `kernel/engine.js`（与线上同一份内核）+ `rerun.js` + `README.md` + `sample_body.json` + `manifest.json`（逐文件 SHA-256）。
-- 复核方式：解压后 `node rerun.js`（Node ≥ 18，无需 npm install、无需联网）。**旧模板 60 项保持不动**（历史快照可复现），v2 的 42 项也可复现，另加 v3 的 42 项，合计 **144 项**；超容差打印 FAIL 并返回退出码 1。
+- 复核方式：解压后 `node rerun.js`（Node ≥ 18，无需 npm install、无需联网）。**旧模板 60 项保持不动**，v2 42 项、全 3×3 42 项、混合截面 42 项，合计 **186 项**；超容差打印 FAIL 并返回退出码 1。
 - 页面入口：`design.html` 右列「复现说明」面板 + `vv-report.html` 第 8 节。
 
 ### raw/ & calibrated/ — 原始与标定层

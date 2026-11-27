@@ -20,6 +20,100 @@ const TOPOLOGIES = {
   v3: { id: 'v3', label: 'v3 横担支撑 + 逐层横隔斜杆', cone: true, tie: true, ringBrace: true },
 };
 
+/* 赛题材料包络：original.docx 表1「竹材规格及用量上限」。
+ * 原文：参赛队使用的材料仅限于组委会提供的材料。
+ * 竹杆 930×2×2.0 / 930×3×3.0 / 930×6×1.0 各 10 根；竹皮 1250×430×0.20 / 0.35 各 1 张；502 胶 4 瓶。
+ * 箱形/圆管不在表内——只能作为建模假定，不能当可行方案。 */
+const SECTION_LIMITS = {
+  '2x2': { label: '竹杆 930×2×2.0', stock_mm: 930, count: 10, A_mm2: 4, kind: 'rod' },
+  '3x3': { label: '竹杆 930×3×3.0', stock_mm: 930, count: 10, A_mm2: 9, kind: 'rod' },
+  '6x1': { label: '竹杆 930×6×1.0', stock_mm: 930, count: 10, A_mm2: 6, kind: 'rod' },
+  bark_single: { label: '竹皮 1250×430×0.20', stock_mm: 1250, count: 1, A_mm2: 4, kind: 'sheet', sheet_area_mm2: 1250 * 430, strip_width_mm: 20 },
+  bark_double: { label: '竹皮 1250×430×0.35', stock_mm: 1250, count: 1, A_mm2: 7, kind: 'sheet', sheet_area_mm2: 1250 * 430, strip_width_mm: 20 },
+};
+const NOT_PROVIDED = ['box_5x5x0.4', 'box_6x6x0.5', 'box_10x10x1', 'tube_10x1'];
+const DENSITY_G_MM3 = 0.0008; // 0.8 g/cm³
+
+/* 把若干段短料排进定尺原材：first-fit decreasing，得到实际要开几根（含锯口/端头损耗）。 */
+function packRoots(lengths, stock, kerf = 2) {
+  const items = lengths.map((x) => x + kerf).sort((a, b) => b - a);
+  const bins = [];
+  for (const it of items) {
+    let placed = false;
+    for (let i = 0; i < bins.length; i++) if (bins[i] + it <= stock) { bins[i] += it; placed = true; break; }
+    if (!placed) bins.push(it);
+  }
+  return { roots: bins.length, capacity_mm: bins.length * stock, used_mm: bins.reduce((a, b) => a + b, 0), kerf };
+}
+
+function sectionOf(b) { return String(b.section_id || b.section || '2x2'); }
+
+/* 按赛题表1逐项核对：单件能否由 930 原材切出、每类根数/张数是否超、质量多少。 */
+function materialCheck(bars, nodes, sectionMap) {
+  const by = {};
+  const nmap = {};
+  const list = Array.isArray(nodes) ? nodes : Object.entries(nodes || {}).map(([id, n]) => ({ id, ...n }));
+  list.forEach((n) => { nmap[String(n.id)] = n; });
+  for (const b of bars) {
+    const a = nmap[String(b.a != null ? b.a : b.n1)], c = nmap[String(b.b != null ? b.b : b.n2)];
+    if (!a || !c) continue;
+    const L = Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z);
+    const sid = sectionOf(b);
+    (by[sid] = by[sid] || []).push({ id: b.id, group: b.group, L });
+  }
+  const rows = [];
+  let mass = 0;
+  const notProvided = [];
+  for (const sid of Object.keys(by)) {
+    const list = by[sid];
+    const lim = SECTION_LIMITS[sid];
+    const totalL = list.reduce((s, x) => s + x.L, 0);
+    const maxL = Math.max(...list.map((x) => x.L));
+    if (!lim) {
+      notProvided.push(sid);
+      rows.push({
+        section: sid, label: '赛题未发放（仅建模假定）', allowed: false,
+        count: list.length, total_length_mm: +totalL.toFixed(2), max_piece_mm: +maxL.toFixed(2),
+        limit_mm: null, roots_needed: null, roots_limit: null, mass_g: null,
+        over_piece: null, over_total: null, over_roots: null, pass: false,
+        note: 'original.docx 表1 只列 2×2 / 3×3 / 6×1 竹杆与 0.20/0.35 竹皮；该截面不在允许材料内。',
+      });
+      continue;
+    }
+    const pack = lim.kind === 'rod'
+      ? packRoots(list.map((x) => x.L), lim.stock_mm)
+      : { roots: totalL <= (lim.sheet_area_mm2 / lim.strip_width_mm) ? 1 : Math.ceil(totalL / (lim.sheet_area_mm2 / lim.strip_width_mm)), capacity_mm: lim.sheet_area_mm2 / lim.strip_width_mm, used_mm: totalL };
+    const limitMm = lim.kind === 'rod' ? lim.stock_mm * lim.count : (lim.sheet_area_mm2 / lim.strip_width_mm) * lim.count;
+    const overPiece = maxL > lim.stock_mm;
+    const overTotal = totalL > limitMm;
+    const overRoots = pack.roots > lim.count;
+    const m = totalL * lim.A_mm2 * DENSITY_G_MM3;
+    mass += m;
+    rows.push({
+      section: sid, label: lim.label, allowed: true,
+      count: list.length, total_length_mm: +totalL.toFixed(2), max_piece_mm: +maxL.toFixed(2),
+      limit_mm: +limitMm.toFixed(2), roots_needed: pack.roots, roots_limit: lim.count,
+      capacity_mm: +pack.capacity_mm.toFixed(2), waste_mm: +(pack.capacity_mm - totalL).toFixed(2),
+      mass_g: +m.toFixed(2), over_piece: overPiece, over_total: overTotal, over_roots: overRoots,
+      pass: !(overPiece || overTotal || overRoots),
+      note: lim.kind === 'rod'
+        ? `${lim.count} 根 × ${lim.stock_mm} mm = ${limitMm} mm；实际排料 ${pack.roots} 根（锯口按 ${pack.kerf} mm/刀计）。`
+        : `${lim.count} 张，按 20mm 宽折算可切 ${(limitMm / 1000).toFixed(1)} m；本方案用 ${(totalL / 1000).toFixed(2)} m。`,
+    });
+  }
+  const usedSections = Object.keys(by);
+  const overSections = rows.filter((r) => !r.pass).map((r) => r.section);
+  return {
+    source: 'original.docx 表1 竹材规格及用量上限',
+    note: '用量上限是"每类材料的根数/张数"，不是总质量上限；质量按密度 0.8 g/cm³ 折算，螺丝另计 1 g/颗。',
+    rows, used_sections: usedSections, not_provided: notProvided,
+    over_sections: overSections,
+    total_mass_g: +mass.toFixed(2),
+    screw_count: sectionMap && sectionMap.screw_count != null ? sectionMap.screw_count : null,
+    pass: notProvided.length === 0 && overSections.length === 0,
+  };
+}
+
 const RULES = [
   { id: 'R1', title: '分层与标高', code: 'design.html L993-L995', text: '总层数 = 塔层数 L × 每面分格 bay；第 i 层标高 z_i = H·i/(L·bay)，共 L·bay+1 个标高。' },
   { id: 'R2', title: '收分与四角点', code: 'design.html L993-L997', text: '第 i 层半宽 b_i = 底半宽 + (顶半宽−底半宽)·i/层数；每层 4 个角点 (−b,−b)、(b,−b)、(b,b)、(−b,b)。' },
@@ -33,6 +127,7 @@ const RULES = [
   { id: 'R10', title: '横担锥杆（v2 起）', code: 'towerGen v1.3 arm_cone', text: '每个端部连到同层同侧的两个塔身角点（左端→N_ar0/N_ar3，右端→N_ar1/N_ar2），与两根根杆组成平面三角形。锥杆是水平杆，只承水平力与扭矩，不承担竖向荷载，作用是锁住横担平面内的转动。' },
   { id: 'R11', title: '横担拉杆（v2 起）', code: 'towerGen v1.3 arm_tie', text: '每个端部斜拉到上方顶层同侧的两个角点。挂点下压时端部下沉、拉杆变长，杆内为轴拉；横担根杆由“悬臂受弯”变成“吊点受拉”，这是 C-2/C-5 能收敛的关键。若把拉杆改连到下方，杆就变成受压斜撑，细长压杆会先屈曲——这正是按受力重新设计、不照抄模板的理由。' },
   { id: 'R12', title: '横隔斜杆（v3 起）', code: 'towerGen v1.3 ring_brace', text: '每个标高层追加 1 根水平斜杆：偶数层连角点 0–2，奇数层连 1–3。闭合横隔由四边形变成两个三角形，隔板自身可传剪力，提高整体抗扭与抗侧。' },
+  { id: 'R13', title: '材料用量上限（赛题表1）', code: 'original.docx 表1', text: '竹杆 930×2×2.0 / 930×3×3.0 / 930×6×1.0 各 10 根；竹皮 1250×430×0.20 / 0.35 各 1 张；502 胶 4 瓶；自攻螺钉 ≤8 颗。原文：参赛队使用的材料仅限于组委会提供的材料——箱形/圆管不在表内，不能当可行方案。' },
 ];
 
 const HARDCODED = [
@@ -64,9 +159,23 @@ function clampParams(q) {
     topology: String(q.topology || 'v3').toLowerCase(),
   };
   const notes = [];
-  if (!/^(2x2|3x3|6x1|bark_single|bark_double|box_5x5x0\.4|box_6x6x0\.5|box_10x10x1|tube_10x1)$/.test(p.section)) {
+  const SEC_RE = /^(2x2|3x3|6x1|bark_single|bark_double|box_5x5x0\.4|box_6x6x0\.5|box_10x10x1|tube_10x1)$/;
+  if (!SEC_RE.test(p.section)) {
     notes.push(`section=${p.section} 不在已登记截面，回落 2x2`);
     p.section = '2x2';
+  }
+  // 逐杆截面覆盖：{ "166":"3x3", ... }，用于按材料预算做混合截面方案
+  p.section_map = {};
+  if (q.section_map) {
+    try {
+      const raw = typeof q.section_map === 'string' ? JSON.parse(q.section_map) : q.section_map;
+      for (const [id, sid] of Object.entries(raw || {})) {
+        if (SEC_RE.test(String(sid))) p.section_map[String(id)] = String(sid);
+        else notes.push(`section_map[${id}]=${sid} 非法，已忽略`);
+      }
+    } catch (e) {
+      notes.push('section_map 解析失败，已忽略');
+    }
   }
   if (!TOPOLOGIES[p.topology]) {
     notes.push(`topology=${p.topology} 未登记，回落 v3`);
@@ -143,7 +252,10 @@ function planTower(query) {
     const b = halfAt(i), z = zAt(i);
     return corners(b).map(([x, y]) => ({ id: ++seqN, x, y, z, fixed: i === 0 }));
   };
-  const bar = (a, b, group) => ({ id: ++seqE, a, b, group, section_id: p.section });
+  const bar = (a, b, group) => {
+    const id = ++seqE;
+    return { id, a, b, group, section_id: p.section_map[String(id)] || p.section };
+  };
   const ringBrace = (row, i) => (i % 2 === 0 ? bar(row[0].id, row[2].id, 'ring_brace') : bar(row[1].id, row[3].id, 'ring_brace'));
 
   /* 第 0 层：4 节点 + 4 根闭合横杆 +（v3）1 根隔板斜杆 */
@@ -240,6 +352,7 @@ function planTower(query) {
   const zs = nodes.map((n) => n.z);
   const bottomXs = nodes.filter((n) => Math.abs(n.z) < 1e-9).map((n) => n.x);
   const topXs = nodes.filter((n) => Math.abs(n.z - H) < 1e-9).map((n) => n.x);
+  const secSet = Array.from(new Set(bars.map((b) => b.section_id)));
   const checks = [
     { name: '节点数', formula: '4×(层数+1)+4', expect: expectNodes, actual: nodes.length, pass: expectNodes === nodes.length },
     { name: '杆件数', formula: `16×层数+11${topo.cone ? '+4' : ''}${topo.tie ? '+4' : ''}${topo.ringBrace ? '+(层数+1)' : ''}`, expect: expectBars, actual: bars.length, pass: expectBars === bars.length },
@@ -247,7 +360,7 @@ function planTower(query) {
     { name: '底宽', formula: '底层 max(x)−min(x)', expect: p.base, actual: Math.max(...bottomXs) - Math.min(...bottomXs), pass: Math.abs(Math.max(...bottomXs) - Math.min(...bottomXs) - p.base) < 1e-6 },
     { name: '顶宽', formula: '顶层 max(x)−min(x)', expect: p.top, actual: Math.max(...topXs) - Math.min(...topXs), pass: Math.abs(Math.max(...topXs) - Math.min(...topXs) - p.top) < 1e-6 },
     { name: '挂点跨度', formula: '2×(顶半宽+悬挑)', expect: 2 * (halfTop + p.arm), actual: rTip.x - lTip.x, pass: Math.abs(rTip.x - lTip.x - 2 * (halfTop + p.arm)) < 1e-6 },
-    { name: '逐杆截面', formula: 'bars.every(section_id)', expect: `全部 ${p.section}`, actual: bars.every((b) => b.section_id === p.section) ? `全部 ${p.section}` : '存在缺失', pass: bars.every((b) => b.section_id === p.section) },
+    { name: '逐杆截面', formula: 'bars.every(section_id 已登记)', expect: '每杆都有截面', actual: secSet.join(' / '), pass: bars.every((b) => !!SECTION_LIMITS[b.section_id] || NOT_PROVIDED.includes(b.section_id)) },
   ];
 
   // 交给求解内核的同一张网：节点、杆件、逐杆截面、支座、挂点全部显式给出
@@ -260,6 +373,7 @@ function planTower(query) {
     load_nodes: [{ id: String(rTip.id) }, { id: String(lTip.id) }], // 顺序=右、左，与内核 kg_right/kg_left 对齐
     design_variables: { screw_count: p.screw, section_id: p.section },
     section_id: p.section,
+    section_map: p.section_map,
     meta: {
       mesh_kind: 'generated',
       topology: p.topology,
@@ -267,13 +381,13 @@ function planTower(query) {
       bars: bars.length,
       levels: L,
       load_nodes: { right: String(rTip.id), left: String(lTip.id) },
-      sections: Array.from(new Set(bars.map((b) => b.section_id))),
+      sections: secSet,
       note: '设计台生成器输出；求解内核直接使用本表，不再走 18 节点模板',
     },
   };
 
   return {
-    version: 'gen-v1.3',
+    version: 'gen-v1.4',
     topology: topo,
     params: { ...p, levels: L, layer_height_mm: H / L },
     adjusted: notes,
@@ -285,8 +399,9 @@ function planTower(query) {
     counts: { nodes: nodes.length, bars: bars.length, levels: L, feet: feet.length },
     checks,
     body_review: reviewBody(rows, bars, L, topo),
-    note: '规则取自设计台现行 genTower()；v1.3 增加 topology（v1/v2/v3），把横担锥杆/拉杆与横隔斜杆变成可回放的构造步骤，并逐层回检主材、斜材、横隔。',
+    material: materialCheck(bars, nodes, { screw_count: p.screw }),
+    note: '规则取自设计台现行 genTower()；v1.4 增加 topology（v1/v2/v3）、逐杆截面 section_map 与赛题表1材料用量核对。',
   };
 }
 
-module.exports = { planTower, RULES, HARDCODED, TOPOLOGIES };
+module.exports = { planTower, RULES, HARDCODED, TOPOLOGIES, SECTION_LIMITS, NOT_PROVIDED, materialCheck, packRoots };

@@ -55,6 +55,11 @@ deploy/
 *.raw
 *.psd
 
+# === 本地交接包 / 生成物（不入库）===
+tower_handoff_*/
+tower_handoff_*.zip
+supabase/
+
 # === 本地冻结证据链原始快照（每次重新生成，可覆盖）===
 server/data/evidence_snapshot_bundle/
 

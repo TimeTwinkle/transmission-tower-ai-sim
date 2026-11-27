@@ -10,6 +10,7 @@
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const { materialCheck } = require('../design/towerGen.js');
 
 const round = (x, n = 4) => {
   if (!Number.isFinite(x)) return x;
@@ -416,6 +417,14 @@ function buildTrace(params, kernel) {
       sections: Array.from(new Set(model.bars.map((b) => b.section_id))),
       source: 'server/design/towerGen.js → preset=generic',
     },
+    material: (() => {
+      try {
+        return materialCheck(model.bars, model.nodes, {
+          screw_count: (st.design_variables && st.design_variables.screw_count != null)
+            ? st.design_variables.screw_count : params.screw_count,
+        });
+      } catch (e) { return null; }
+    })(),
     provenance: st.preset === 'transmission_tower' ? PROVENANCE : PROVENANCE.map((p) => {
       if (p.step.startsWith('2 ')) return { ...p, fn: 'buildGenericModel', lines: 'L298-L352', role: '生成器给定的节点/杆件/逐杆截面/支座/挂点直接建模；不走 18 节点模板' };
       if (p.step.startsWith('3 ')) return { ...p, role: p.role + '；截面来自生成器逐杆 section_id' };

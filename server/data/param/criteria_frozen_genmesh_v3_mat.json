@@ -1,0 +1,180 @@
+{
+  "frozen_at_utc": "2026-11-27T03:37:47.064Z",
+  "version": "v3-mat-frozen-genmesh",
+  "note": "在赛题表1材料包络内的混合截面方案：拓扑 v3（44/173），3x3 只用于 C-3 控制压杆，6x1 用于全程受拉杆，其余 2x2。六判据三工况全通过，每类竹杆排料 ≤10 根。",
+  "change_reason": "全塔统一 3x3 虽通过六判据，但总长 20805.9 mm，需 23 根 930 原材，超赛题每类 10 根上限；统一 2x2 又 C-3 超限（2.786）。按\"只在控制压杆上花 3x3\"混合分配后，3x3 用量约 5 m、2x2/6x1 各在 10 根内，三工况全通过。",
+  "mesh": {
+    "kind": "generated",
+    "source": "server/design/towerGen.js planTower({topology:\"v3\",section:\"2x2\",section_map})",
+    "generator": {
+      "topology": "v3",
+      "layers": 9,
+      "bay": 1,
+      "arm": 100,
+      "height": 600,
+      "base": 200,
+      "top": 50,
+      "levels": 9,
+      "layer_height_mm": 66.6667,
+      "section": "mixed",
+      "screw_count": 6
+    },
+    "nodes": 44,
+    "bars": 173,
+    "sections": [
+      "6x1",
+      "3x3",
+      "2x2"
+    ],
+    "supports": "底层四角 4 个节点固定",
+    "load_nodes": {
+      "right": "42",
+      "left": "41"
+    },
+    "model_file": "server/data/model/generated_mesh_v3_mat.json"
+  },
+  "material_limits_source": "original.docx 表1 竹材规格及用量上限",
+  "material_usage": {
+    "source": "original.docx 表1 竹材规格及用量上限",
+    "note": "用量上限是\"每类材料的根数/张数\"，不是总质量上限；质量按密度 0.8 g/cm³ 折算，螺丝另计 1 g/颗。",
+    "rows": [
+      {
+        "section": "6x1",
+        "label": "竹杆 930×6×1.0",
+        "allowed": true,
+        "count": 53,
+        "total_length_mm": 7075.47,
+        "max_piece_mm": 282.84,
+        "limit_mm": 9300,
+        "roots_needed": 8,
+        "roots_limit": 10,
+        "capacity_mm": 7440,
+        "waste_mm": 364.53,
+        "mass_g": 33.96,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 8 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "3x3",
+        "label": "竹杆 930×3×3.0",
+        "allowed": true,
+        "count": 57,
+        "total_length_mm": 4775.96,
+        "max_piece_mm": 187.45,
+        "limit_mm": 9300,
+        "roots_needed": 6,
+        "roots_limit": 10,
+        "capacity_mm": 5580,
+        "waste_mm": 804.04,
+        "mass_g": 34.39,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 6 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "2x2",
+        "label": "竹杆 930×2×2.0",
+        "allowed": true,
+        "count": 63,
+        "total_length_mm": 8954.47,
+        "max_piece_mm": 203.1,
+        "limit_mm": 9300,
+        "roots_needed": 10,
+        "roots_limit": 10,
+        "capacity_mm": 9300,
+        "waste_mm": 345.53,
+        "mass_g": 28.65,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 10 根（锯口按 2 mm/刀计）。"
+      }
+    ],
+    "used_sections": [
+      "6x1",
+      "3x3",
+      "2x2"
+    ],
+    "not_provided": [],
+    "over_sections": [],
+    "total_mass_g": 97,
+    "screw_count": 6,
+    "pass": true
+  },
+  "section_policy": {
+    "3x3": "只用在三工况中 C-3 超限或余量不足的压杆",
+    "6x1": "只用在三工况全程受拉的杆件（C-3 不参与，A=6 比 2x2 强）",
+    "2x2": "其余杆件",
+    "forbidden": "箱形 5×5/6×6/10×10、圆管 10×1 不在赛题发放表内，不能作为可行方案"
+  },
+  "material_ref": {
+    "E_GPa": 6,
+    "tensile_MPa": 60,
+    "compressive_MPa": 30,
+    "density_g_cm3": 0.8,
+    "source_kind": "original.docx 表2"
+  },
+  "design_factors": {
+    "gamma_m": 1.5,
+    "euler_mu": 1,
+    "fs_overturn_req": 1.5,
+    "deflection_ratio_den": 250
+  },
+  "results": {
+    "level1_4kg_sym": {
+      "max_deflection_mm": 0.28283,
+      "max_member_stress_MPa": 3.4113,
+      "C-1": 0,
+      "C-2": 0.1706,
+      "C-3": 0.3011,
+      "C-4": 0.0152,
+      "C-5": 0.1178,
+      "C-6": 0.023,
+      "file": "server/data/result/gen4_result_level1.json"
+    },
+    "level2_6kg_asym": {
+      "max_deflection_mm": 0.81573,
+      "max_member_stress_MPa": 6.9819,
+      "C-1": 0,
+      "C-2": 0.3491,
+      "C-3": 0.7427,
+      "C-4": 0.0152,
+      "C-5": 0.3399,
+      "C-6": 0.0458,
+      "file": "server/data/result/gen4_result_level2.json"
+    },
+    "level3_12kg_sym": {
+      "max_deflection_mm": 0.8485,
+      "max_member_stress_MPa": 10.2339,
+      "C-1": 0,
+      "C-2": 0.5117,
+      "C-3": 0.9033,
+      "C-4": 0.0152,
+      "C-5": 0.3535,
+      "C-6": 0.0689,
+      "file": "server/data/result/gen4_result_level3.json"
+    }
+  },
+  "uniform_3x3": {
+    "total_length_mm": 20805.9,
+    "roots_needed": 23,
+    "roots_limit": 10,
+    "mass_g": 149.8,
+    "over": true
+  },
+  "uniform_2x2": {
+    "total_length_mm": 20805.9,
+    "roots_needed": 23,
+    "roots_limit": 10,
+    "mass_g": 66.6,
+    "c3_level2": 2.786,
+    "over": true,
+    "fail": "C-3 压杆失稳"
+  }
+}

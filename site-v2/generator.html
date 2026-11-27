@@ -178,6 +178,11 @@ details .dbody{padding:8px 10px}
     </section>
 
     <section class="card">
+      <h3>材料用量核对（赛题表1）</h3>
+      <div class="body" id="matBox"><div class="status">加载中…</div></div>
+    </section>
+
+    <section class="card">
       <h3>选型迭代（点任意一行回放该版）</h3>
       <div class="body" id="iterBox"><div class="status">加载迭代矩阵…</div></div>
     </section>
@@ -455,6 +460,23 @@ function renderMeta() {
       '<div style="font-size:9.5px;color:var(--ink3);margin:-2px 0 4px">' + r.note + '</div>'
     ).join('');
 
+  const mt = state.plan.material;
+  if (mt) {
+    const tag = (r) => !r.allowed
+      ? '<span class="tag bad">非赛题材料</span>'
+      : (r.pass ? '<span class="tag ok">用量内</span>' : '<span class="tag bad">超用量</span>');
+    const rows = mt.rows.map((r) => '<div class="kv"><span>' + r.label + ' <span style="color:var(--ink3);font-size:10px">' +
+      r.count + ' 根 · ' + fmt(r.total_length_mm, 0) + ' mm / 上限 ' + (r.limit_mm == null ? '—' : fmt(r.limit_mm, 0)) + ' mm' +
+      (r.roots_needed != null ? ' · 排料 ' + r.roots_needed + '/' + r.roots_limit + ' 根' : '') +
+      '</span></span><b>' + (r.mass_g == null ? '—' : fmt(r.mass_g, 1) + ' g') + ' ' + tag(r) + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin:-2px 0 4px">' + r.note + '</div>').join('');
+    const total = mt.total_mass_g == null ? '—' : fmt(mt.total_mass_g, 1);
+    $('#matBox').innerHTML = rows +
+      '<div class="kv"><span>合计质量（螺丝按 1 g/颗另计）</span><b>' + total + ' g' +
+      (mt.screw_count != null ? ' + ' + mt.screw_count + ' g = ' + fmt(mt.total_mass_g + mt.screw_count, 1) + ' g' : '') + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3)">' + mt.note + '</div>';
+  }
+
   $('#rules').innerHTML = state.plan.rules.map((r) =>
     '<div class="rule" data-rule="' + r.id + '"><div class="h"><span class="id">' + r.id + '</span>' + r.title +
     '<span class="code">' + r.code + '</span></div><p>' + r.text + '</p></div>'
@@ -497,10 +519,15 @@ function renderIteration() {
       return '<b style="color:' + (x.pass ? 'var(--ok)' : 'var(--bad)') + '">' + fmt(x.ratio, 3) + '</b>';
     };
     const on = state.q.topology === r.topology && state.q.section === r.section;
+    const mstat = r.material ? r.material.status : '—';
+    const mtag = mstat === '用量内'
+      ? '<span class="tag ok">用量内</span>'
+      : (mstat === '超用量' ? '<span class="tag bad">超用量</span>' : '<span class="tag bad">非赛题材料</span>');
     return '<tr class="iter-row' + (on ? ' on' : '') + '" data-top="' + r.topology + '" data-sec="' + r.section + '" style="cursor:pointer' + (on ? ';outline:1px solid var(--brand)' : '') + '">' +
       '<td>' + r.topology + '</td><td>' + r.section + '</td><td>' + r.counts.nodes + '/' + r.counts.bars + '</td>' +
       '<td>' + val('C-1') + '</td><td>' + val('C-2') + '</td><td>' + val('C-3') + '</td>' +
       '<td>' + val('C-4') + '</td><td>' + val('C-5') + '</td><td>' + val('C-6') + '</td>' +
+      '<td>' + mtag + '</td>' +
       '<td>' + (r.all_pass ? '<span class="tag ok">全通过</span>' : '<span class="tag bad">失败</span>') + '</td></tr>';
   }).join('');
   const concl = ITER.conclusion || {};
@@ -526,13 +553,32 @@ function renderIteration() {
           cell(a, b, (o) => c(o, 'C-5')) + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
+  const ms = concl.minimum_scheme || null;
+  let msHtml = '';
+  if (ms) {
+    const sc = ms.section_counts || [];
+    const line = (x) => '<div class="kv"><span>' + x.section + ' · ' + x.count + ' 根</span><b>' +
+      fmt(x.length_mm, 0) + ' mm · 排料 ' + x.roots + '/' + x.limit + ' 根 · ' + fmt(x.mass_g, 1) + ' g</b></div>';
+    const crows = Object.entries(ms.cases || {}).map(([id, c]) => {
+      const q = (k) => ((c.criteria || {})[k] || {}).ratio;
+      const lbl = id === 'level1_4kg_sym' ? 'L1' : id === 'level2_6kg_asym' ? 'L2' : 'L3';
+      return '<tr><td>' + lbl + '</td><td>' + fmt(c.deflection_mm, 3) + '</td><td>' + fmt(q('C-1'), 3) + '</td><td>' + fmt(q('C-2'), 3) + '</td><td>' + fmt(q('C-3'), 3) + '</td><td>' + fmt(q('C-4'), 3) + '</td><td>' + fmt(q('C-5'), 3) + '</td><td>' + fmt(q('C-6'), 3) + '</td><td>' + (c.all_pass ? '通过' : '失败') + '</td></tr>';
+    }).join('');
+    msHtml = '<div style="margin-top:12px;font-size:10.5px;color:var(--ok);font-weight:800">赛题包络内最小方案（混合截面，拓扑 ' + ms.topology + '）</div>' +
+      sc.map(line).join('') +
+      '<div class="kv"><span>总质量（含 6 颗螺丝）</span><b>' + fmt(ms.total_mass_with_screws_g, 2) + ' g</b></div>' +
+      '<div style="overflow:auto"><table style="font-size:10px"><thead><tr><th>工况</th><th>位移 mm</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>结论</th></tr></thead><tbody>' + crows + '</tbody></table></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin-top:4px">3x3 只给 C-3 控制压杆，6x1 只给全程受拉杆，其余 2x2；每类竹杆排料均 ≤10 根。' +
+      (ms.section_map ? ' <a href="/api/kernel/calc-book.html?case=level2_6kg_asym&mesh=generated&section=2x2&section_map=' + encodeURIComponent(JSON.stringify(ms.section_map)) + '" target="_blank" style="color:var(--brand)">打开混合方案计算书 →</a>' : '') +
+      ' 详见 data/result/gen_material.json。</div>';
+  }
   $('#iterBox').innerHTML =
     '<div class="note" style="margin-bottom:6px">' + (concl.note || '') + '</div>' +
-    (first ? '<div class="kv"><span>首个全通过</span><b>' + first.topology + ' + ' + first.section + '（' + first.counts.nodes + '/' + first.counts.bars + '）</b></div>' : '') +
+    (first ? '<div class="kv"><span>六判据全通过（未计材料）</span><b>' + first.topology + ' + ' + first.section + '（' + first.counts.nodes + '/' + first.counts.bars + '）' + (first.material_pass ? '' : ' <span class="tag bad">超用量</span>') + '</b></div>' : '') +
     (concl.two_by_two ? '<div class="note" style="color:var(--bad)">' + concl.two_by_two.verdict + '</div>' : '') +
     '<div style="max-height:320px;overflow:auto;margin-top:6px"><table style="font-size:10px">' +
-    '<thead><tr><th>拓扑</th><th>截面</th><th>节点/杆</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>结论</th></tr></thead>' +
-    '<tbody>' + rows + '</tbody></table></div>' + cmp +
+    '<thead><tr><th>拓扑</th><th>截面</th><th>节点/杆</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>材料</th><th>结论</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' + cmp + msHtml +
     '<div style="font-size:9.5px;color:var(--ink3);margin-top:4px">表内为 L2 6kg 不对称；三工况与完整数值见 data/result/gen_iteration.json。点任意一行把该版拓扑+截面装回画布并重算。</div>';
   document.querySelectorAll('.iter-row').forEach((tr) => {
     tr.addEventListener('click', () => {

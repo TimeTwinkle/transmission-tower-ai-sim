@@ -48,9 +48,22 @@ function main() {
   for (const topology of TOPOS) {
     for (const section of SECTIONS) {
       const plan = planTower({ topology, section });
+      const mat = plan.material;
       const row = {
         topology, topology_label: plan.topology.label, section,
         counts: { nodes: plan.counts.nodes, bars: plan.counts.bars },
+        material: {
+          allowed: mat.not_provided.length === 0,
+          not_provided: mat.not_provided,
+          over_sections: mat.over_sections,
+          total_length_mm: +mat.rows.reduce((s, r) => s + (r.total_length_mm || 0), 0).toFixed(2),
+          roots_needed: mat.rows.reduce((s, r) => s + (r.roots_needed || 0), 0),
+          roots_limit: mat.rows.reduce((s, r) => s + (r.roots_limit || 0), 0),
+          mass_g: mat.total_mass_g,
+          pass: mat.pass,
+          status: mat.not_provided.length ? '非赛题材料' : (mat.pass ? '用量内' : '超用量'),
+          rows: mat.rows,
+        },
         cases: {}, all_pass: true, failures: [],
       };
       for (const c of CASES) {
@@ -79,6 +92,11 @@ function main() {
   }
 
   const firstPass = matrix.find((r) => r.all_pass) || null;
+  const firstPassMaterialOk = matrix.find((r) => r.all_pass && r.material.pass) || null;
+  let minScheme = null;
+  try {
+    minScheme = JSON.parse(fs.readFileSync(path.join(ROOT, 'server', 'data', 'result', 'gen_material.json'), 'utf8'));
+  } catch (e) { minScheme = null; }
   const sec2x2 = matrix.filter((r) => r.section === '2x2');
   const verdict2x2 = sec2x2.every((r) => !r.all_pass)
     ? '在 9 层 / 600 高 / 200 底宽的包络下，竹皮 2x2 在任何拓扑版本都通不过六判据'
@@ -89,35 +107,54 @@ function main() {
   }));
 
   const doc = {
-    version: 'gen-iteration-v1',
+    version: 'gen-iteration-v2',
     generated_at_utc: new Date().toISOString(),
     kernel_sha256: engineSha,
     envelope: { layers: 9, bay: 1, height: 600, base: 200, top: 50, arm: 100, screw: 6, topology_default: 'v3' },
+    material_envelope: {
+      source: 'original.docx 表1 竹材规格及用量上限',
+      rods: { '2x2': 10, '3x3': 10, '6x1': 10, unit: '根', stock_mm: 930 },
+      sheets: { bark_single: 1, bark_double: 1, unit: '张', size_mm: '1250×430' },
+      screw_max: 8,
+      rule: '参赛队使用的材料仅限于组委会提供的材料；箱形/圆管不在表内。',
+    },
     criteria_config: critCfg,
     order: { sections: SECTIONS, topologies: TOPOS, note: '截面按 I_min 由弱到强；拓扑 v1→v3 逐级补构造' },
     conclusion: {
-      first_all_pass: firstPass ? { topology: firstPass.topology, section: firstPass.section, counts: firstPass.counts } : null,
+      first_all_pass: firstPass ? { topology: firstPass.topology, section: firstPass.section, counts: firstPass.counts, material_pass: firstPass.material.pass } : null,
+      first_all_pass_material_ok: firstPassMaterialOk ? { topology: firstPassMaterialOk.topology, section: firstPassMaterialOk.section, counts: firstPassMaterialOk.counts } : null,
       two_by_two: { verdict: verdict2x2, detail: how2x2 },
-      note: firstPass
-        ? `2×2 原设计不成立；最小可行方案 = 拓扑 ${firstPass.topology} + 截面 ${firstPass.section}（${firstPass.counts.nodes} 节点 / ${firstPass.counts.bars} 杆），六判据三工况全通过。`
-        : '现有截面库里没有组合能全通过，需要更大截面或改变包络。',
+      minimum_scheme: minScheme ? {
+        version: minScheme.version,
+        topology: minScheme.topology,
+        counts: minScheme.counts,
+        section_counts: minScheme.section_counts,
+        section_map: minScheme.section_map,
+        total_mass_with_screws_g: minScheme.total_mass_with_screws_g,
+        cases: minScheme.cases,
+        file: 'server/data/result/gen_material.json',
+      } : null,
+      note: firstPassMaterialOk
+        ? `六判据通过且用量在赛题包络内：${firstPassMaterialOk.topology} + ${firstPassMaterialOk.section}。`
+        : (minScheme
+          ? `六判据全通过的统一截面方案（${firstPass ? firstPass.topology + '+' + firstPass.section : '—'}）超赛题用量上限；赛题包络内的最小可行方案 = 混合截面：3×3 ${minScheme.section_counts.find((x) => x.section === '3x3').length_mm.toFixed(0)} mm（${minScheme.section_counts.find((x) => x.section === '3x3').roots} 根）/ 6×1 ${minScheme.section_counts.find((x) => x.section === '6x1').length_mm.toFixed(0)} mm（${minScheme.section_counts.find((x) => x.section === '6x1').roots} 根）/ 2×2 ${minScheme.section_counts.find((x) => x.section === '2x2').length_mm.toFixed(0)} mm（${minScheme.section_counts.find((x) => x.section === '2x2').roots} 根），总质量 ${minScheme.total_mass_with_screws_g} g（含 6 颗螺丝），三工况六判据全通过。`
+          : '现有截面库里没有组合能全通过，需要更大截面或改变包络。'),
     },
     matrix,
   };
   fs.writeFileSync(OUT, JSON.stringify(doc, null, 2) + '\n', 'utf8');
 
-  console.log('拓扑  截面            节点/杆件   L1 u      L2 u      L3 u      C-3(L2)  全通过');
+  console.log('拓扑  截面            节点/杆件   L2 u      C-3(L2)   六判据   材料');
   for (const r of matrix) {
     const l2 = r.cases.level2_6kg_asym;
     console.log(
       r.topology.padEnd(5),
       r.section.padEnd(14),
       String(r.counts.nodes + '/' + r.counts.bars).padEnd(9),
-      String(l2 ? l2.deflection_mm.toFixed(2) : '-').padStart(8),
+      String(l2 ? l2.deflection_mm.toFixed(3) : '-').padStart(9),
       String(r.cases.level2_6kg_asym ? r.cases.level2_6kg_asym.criteria['C-3'].ratio.toFixed(3) : '-').padStart(9),
-      String(r.cases.level3_12kg_sym ? r.cases.level3_12kg_sym.deflection_mm.toFixed(2) : '-').padStart(9),
-      String(r.cases.level2_6kg_asym ? r.cases.level2_6kg_asym.criteria['C-3'].ratio.toFixed(3) : '-').padStart(9),
-      r.all_pass ? 'PASS' : 'fail',
+      (r.all_pass ? 'PASS' : 'fail').padEnd(7),
+      r.material.status,
     );
   }
   console.log('\n' + doc.conclusion.note);

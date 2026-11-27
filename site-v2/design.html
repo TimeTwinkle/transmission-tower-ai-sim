@@ -3,7 +3,7 @@
 <head data-page-node-id="daQ4j6SOSIrCgDEqsrNxZB">
 <meta data-page-node-id="E5Z0iUi8nh6whrflxkkkE5" charset="utf-8">
 <meta data-page-node-id="hfg3t56urmpZqYjunlrNXH" content="width=device-width,initial-scale=1" name="viewport">
-<title data-page-node-id="2iRkJPXoUjxxn60JXwFLua" data-pnid-children="8Wo5ov17WWyMSDGqmTupkC">AI 对辅助输电塔结构的设计与仿真建模 · 三维设计台</title>
+<title data-page-node-id="2iRkJPXoUjxxn60JXwFLua" data-pnid-children="8Wo5ov17WWyMSDGqmTupkC">AI 辅助输电塔结构设计与仿真建模 · 三维设计台</title>
 <link rel="icon" href="data:,">
 <style data-page-node-id="4kTt0f8NcWXfp3OoghODq9" data-pnid-children="mRTvoiaCmtYeW3Q69H7GqK">
 :root{
@@ -667,6 +667,15 @@ input[type=range]{accent-color:var(--brand)}
       </div>
       <div id="vvBox"><div class="empty">— 未加载。验证结果来自服务端实跑套件（verify/results/*-latest.json）：封闭解基准 / 双求解器交叉 / LBA / GNIA / UQ / 组合 / 标定管线，每项带证据等级。</div></div>
       <div id="comboBox" style="margin-top:8px"></div>
+      <div class="sep"></div>
+      <div class="lbl" style="font-size:10.5px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin-bottom:6px">AI 应用创新点（附证据位置）</div>
+      <div style="font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:10px">
+        <div style="margin-bottom:6px"><b>1. 拓扑 × 截面 × 工况全组合迭代矩阵</b>：3 拓扑（v1/v2/v3）× 8 截面 × 3 工况，全部真实内核求解，输出六判据比值与材料状态。<br><span style="color:var(--ink3)">证据：[generator.html](generator.html) 选型迭代表；[gen_iteration.json](server/data/result/gen_iteration.json) 24 组合矩阵。</span></div>
+        <div style="margin-bottom:6px"><b>2. C-3 假通过被 Euler 复核推翻</b：初版把 Euler 套到受拉杆上，误判横担拉杆失稳；修正为只校核压杆后，拉杆标记 is_tension，C-3 不再虚高。<br><span style="color:var(--ink3)">证据：[towerGen.js R12/C-3 修正](server/design/towerGen.js)；[calcBook.js §3 C-3 段](server/report/calcBook.js)。</span></div>
+        <div style="margin-bottom:6px"><b>3. 断网全量复算离线包</b：把冻结参数、结果、内核、rerun.js 打成 zip，评委断网后一条命令 186 项逐项复算通过。<br><span style="color:var(--ink3)">证据：[offline.js](server/export/offline.js)；[rerun.js](server/export/rerun.template.js)；[evidence_snapshot.json](server/data/evidence/evidence_snapshot.json)。</span></div>
+        <div style="margin-bottom:6px"><b>4. AI 出错档案 + 复算拦截</b：5 条真实 AI 错误（自报模态、误套抗震荷载、缺失判据、桁架/刚架不分、长细比当稳定）全部被服务端复算或人工对照拦截并修正。<br><span style="color:var(--ink3)">证据：[ai_error_timeline.json](server/data/evidence/ai_error_timeline.json)。</span></div>
+        <div><b>5. 赛题包络内最小方案自动生成</b：从 3×3 统一截面（超用量）自动收敛到 3x3/6x1/2x2 混合分配，排料根数不超过每类 10 根，总质量 103g。<br><span style="color:var(--ink3)">证据：[gen_material.json](server/data/result/gen_material.json)；[gen-material.js](server/tools/gen-material.js)。</span></div>
+      </div>
       <div class="sep"></div>
       <div class="lbl" style="font-size:10.5px;color:var(--ink3);font-weight:800;letter-spacing:1px;margin-bottom:6px">试验数据仓（CSV 载荷-位移 → 参数分布）</div>
       <div class="sweep-row" style="flex-wrap:wrap;gap:6px">
@@ -1727,10 +1736,11 @@ ping();setInterval(ping,15000);
       if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
       const L=d.layers||{};
       const G=d.canonical||null;
-      const isV3=!!(G&&G.result&&G.result.gen3_result_level2);
-      const GEN=G&&G.result&&(G.result.gen3_result_level2||G.result.gen_result_level2)?G:null;
-      const L2=(GEN?(isV3?G.result.gen3_result_level2:G.result.gen_result_level2):(L.result?.result_level2||{}));
-      const CF=(GEN?(isV3?(G.param.criteria_frozen_genmesh_v3||{}):(G.param.criteria_frozen_genmesh||{})):(L.param?.criteria_frozen||{}));
+      const isV3=!!(G&&G.result&&(G.result.gen4_result_level2||G.result.gen3_result_level2));
+      const GEN=G&&G.result&&(G.result.gen4_result_level2||G.result.gen3_result_level2||G.result.gen_result_level2)?G:null;
+      const isMAT=!!(G&&G.result&&G.result.gen4_result_level2);
+      const L2=(GEN?(isMAT?G.result.gen4_result_level2:(G.result.gen3_result_level2||G.result.gen_result_level2)):(L.result?.result_level2||{}));
+      const CF=(GEN?(isMAT?(G.param.criteria_frozen_genmesh_v3_mat||{}):(isV3?(G.param.criteria_frozen_genmesh_v3||{}):(G.param.criteria_frozen_genmesh||{}))):(L.param?.criteria_frozen||{}));
       // 冻结组标识
       const fv=$e('frozenVer'); if(fv) fv.textContent=(GEN?(G.frozen_group+' · 统一网格 '+G.mesh.nodes+'/'+G.mesh.bars):(d.frozen_group||'未冻结'));
       // 核心发现
@@ -1748,19 +1758,20 @@ ping();setInterval(ping,15000);
       const c2=(L2.criteria||[]).find(c=>c.id==='C-2')||{};
       const c5=(L2.criteria||[]).find(c=>c.id==='C-5')||{};
       const secName=(CF.mesh&&CF.mesh.generator&&CF.mesh.generator.section)||(isV3?'3x3':'2x2');
+      const secShow=secName==='mixed'?'3×3/6×1/2×2 混合':secName;
       const iter=(G&&G.iteration)||null;
       const cf=$e('coreFinding');
       if(cf){
         cf.innerHTML=
           '<div class="cf"><div class="t">'+(isV3
-            ? '完成构造后：44/173（'+esc(secName)+'）三工况六判据全通过，C-3 = '+f(c3Ratio,2)
+            ? '赛题用量内：44/173（'+esc(secShow)+'）三工况六判据全通过，C-3 = '+f(c3Ratio,2)
             : '统一 44/155（2x2）网格：横担缺支撑，C-2 / C-5 爆掉')+'</div>'+
           '<div style="font-size:10.5px;color:var(--ink2);line-height:1.6">'+
           (isV3
-            ?'拓扑 v3 补了横担锥杆（水平三角化）与拉杆（上连顶层、受拉），逐层再加 1 根横隔斜杆。当前控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="color:#4ade9b;font-size:14px">'+f(c3Ratio,2)+'</b>，C-2 = '+f(c2.ratio,2)+'、C-5 = '+f(c5.ratio,2)+'。选型矩阵显示 2x2 在任何拓扑下 C-3 仍 >1（最小 2.786），最小可行方案是 3x3。'
+            ?'拓扑 v3 补了横担锥杆（水平三角化）与拉杆（上连顶层、受拉），逐层再加 1 根横隔斜杆。材料核对显示全 3×3 需 23 根 930 原材、超赛题每类 10 根上限，因此 3×3 只用在 C-3 控制压杆上（6 根），全程受拉杆用 6×1（8 根），其余 2×2（10 根）。当前控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="color:#4ade9b;font-size:14px">'+f(c3Ratio,2)+'</b>，C-2 = '+f(c2.ratio,2)+'、C-5 = '+f(c5.ratio,2)+'，总质量 103 g（含 6 颗螺丝）。'
             :'画布生成器把 44 节点 / 155 杆直接交给内核后，控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="'+(c3Ratio>1?'color:#ff6b5a':'color:#4ade9b')+';font-size:14px">'+f(c3Ratio,2)+'</b>。同时 C-2 = <b style="color:#ff6b5a">'+f(c2.ratio,2)+'</b>、C-5 = <b style="color:#ff6b5a">'+f(c5.ratio,2)+'</b>：横担只有“端部—中点”一根杆，缺锥杆/拉杆，端部悬臂在 2x2 截面下直接失效。')+
           '</div>'+
-          '<div class="eq">截面 '+esc(secName)+' : A='+f(A,2)+' mm² , I_min='+f(I,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt(I/A),4)+' mm\n计算长度 μL = μ·L = '+f(mu,2)+' × '+f(Lmm,2)+' = '+f(mu*Lmm,2)+' mm\n长细比 λ = μL/r = '+f(lam,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(scr,4)+' MPa\n实际压应力 σ = N/A = '+f(N,2)+' / '+f(A,2)+' = '+f(sig,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+(c3Ratio>1?' > 1 → 压杆整体失稳':' ≤ 1 → 通过')+'</b></div>'+
+          '<div class="eq">截面 '+esc(secShow)+' : A='+f(A,2)+' mm² , I_min='+f(I,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt(I/A),4)+' mm\n计算长度 μL = μ·L = '+f(mu,2)+' × '+f(Lmm,2)+' = '+f(mu*Lmm,2)+' mm\n长细比 λ = μL/r = '+f(lam,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(scr,4)+' MPa\n实际压应力 σ = N/A = '+f(N,2)+' / '+f(A,2)+' = '+f(sig,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+(c3Ratio>1?' > 1 → 压杆整体失稳':' ≤ 1 → 通过')+'</b></div>'+
           '<div style="font-size:9.5px;color:var(--ink3)">结论基于冻结组 '+esc(GEN?G.frozen_group:(d.frozen_group||'v1-frozen'))+(GEN?' · 网格 '+G.mesh.nodes+' 节点 / '+G.mesh.bars+' 杆 / 截面 '+esc((G.mesh.sections||[]).join(',')):'')+' · E='+f((CF.material_ref&&CF.material_ref.E_GPa)||6,2)+' GPa · μ='+f(mu,2)+'（铰接假定，待标定）。'+
           (iter&&iter.conclusion?'<br>选型结论：'+esc(iter.conclusion.note||''):'')+'</div></div>';
       }
@@ -1828,7 +1839,7 @@ ping();setInterval(ping,15000);
       }
       fetch('/api/evidence/package.zip',{method:'HEAD'}).then(r=>{
         const n=Number(r.headers.get('Content-Length')); const pm=$e('pkgMeta');
-        if(pm&&n) pm.insertAdjacentHTML('beforeend','<br>当前包体 '+(n/1024).toFixed(0)+' KB · tower-evidence-offline-v3-genmesh.zip');
+        if(pm&&n) pm.insertAdjacentHTML('beforeend','<br>当前包体 '+(n/1024).toFixed(0)+' KB · tower-evidence-offline-v3-mat.zip');
       }).catch(()=>{});
       // 局限章节（如实写死）
       const lb=$e('limitBox');

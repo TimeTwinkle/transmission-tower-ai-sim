@@ -28,6 +28,7 @@ function renderCalcBook(t) {
   const provRows = t.provenance.map((p) => `<tr><td>${esc(p.step)}</td><td><code>${esc(p.fn)}</code></td><td>${esc(p.file)} · ${esc(p.lines)}</td><td>${esc(p.role)}</td></tr>`).join('');
   const elems = t.element_focus || t.element_b055;
   const mesh = t.mesh || { kind: 'template', label: '旧模板' };
+  const mat = t.material || null;
 
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>结构计算书 · ${esc(t.load_case)} · ${esc(t.case_id)}</title>
@@ -132,6 +133,14 @@ ${b ? `<h3>${esc(focusId)} 逐步算式</h3><ol class="steps">${b.steps.map((s) 
 <table><thead><tr><th>判据</th><th>R</th><th>结论</th><th>算式</th><th>输入</th></tr></thead><tbody>
 ${(t.criteria_all || []).map((c) => `<tr class="${c.pass ? '' : 'hi'}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmt(c.ratio, 4)}</td><td>${c.pass ? 'PASS' : 'FAIL'}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`).join('')}
 </tbody></table>
+
+${mat ? `<h2>10c 材料用量核对（赛题表1）</h2>
+<table><thead><tr><th>截面</th><th>赛题规格</th><th>杆数</th><th>总长 mm</th><th>上限 mm</th><th>排料根数</th><th>最大单件 mm</th><th>质量 g</th><th>状态</th></tr></thead><tbody>
+${mat.rows.map((r) => `<tr class="${r.pass ? '' : 'hi'}"><td>${esc(r.section)}</td><td>${esc(r.label)}</td><td>${r.count}</td><td>${fmt(r.total_length_mm, 1)}</td><td>${r.limit_mm == null ? '—' : fmt(r.limit_mm, 1)}</td><td>${r.roots_needed == null ? '—' : r.roots_needed + ' / ' + r.roots_limit}</td><td>${fmt(r.max_piece_mm, 1)}</td><td>${r.mass_g == null ? '—' : fmt(r.mass_g, 2)}</td><td>${!r.allowed ? '<b style="color:#b03a2e">非赛题材料</b>' : (r.pass ? '用量内' : '<b style="color:#b03a2e">超用量</b>')}</td></tr>`).join('')}
+</tbody></table>
+<div class="formula">材料来源：${esc(mat.source)}
+判据：单件 ≤ 930 mm 原材；每类竹杆排料根数 ≤ 10；竹皮每类 ≤ 1 张。箱形/圆管不在表内，只能作建模假定，不能作为可行方案。
+本工况合计质量 ${fmt(mat.total_mass_g, 2)} g${mat.screw_count != null ? ' + 螺丝 ' + mat.screw_count + ' g = ' + fmt(mat.total_mass_g + mat.screw_count, 2) + ' g' : ''}（密度 0.8 g/cm³）。</div>` : ''}
 
 <h2>11 与官方内核的一致性校验</h2>
 <table><thead><tr><th>量</th><th>追踪器</th><th>Engine.solve</th><th>差值</th><th>容差</th></tr></thead><tbody>

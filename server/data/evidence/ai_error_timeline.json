@@ -1,35 +1,51 @@
 {
   "frozen": "v1-frozen",
+  "note": "时间戳策略：能对应到具体 commit 的用该 commit 的提交日期（日期级，不强行精确到秒）；对不上的改为日期级。",
   "errors": [
     {
-      "time_utc": "2026-11-26T00:00:00Z",
+      "time_utc": "2026-11-27",
       "error": "AI 输出自报\"第1~第0阶自振周期\"，但赛题无动力荷载，正确机制应为压杆弹性失稳（Euler 临界力）",
       "caught_by": "指导老师复核",
-      "resolved": true
+      "resolved": true,
+      "commit_ref": "9c50dbe",
+      "commit_date": "2026-11-27",
+      "commit_subject": "feat: box/tube sections close C-3 loop + mapping backfill + replayable iteration sequence"
     },
     {
-      "time_utc": "2026-11-26T00:01:00Z",
+      "time_utc": "2026-11-27",
       "error": "AI 套用抗震设防烈度、风压、雪压等条款（赛题为纯竖向静载）",
       "caught_by": "人工对照赛题原文",
-      "resolved": true
+      "resolved": true,
+      "commit_ref": "459c84b",
+      "commit_date": "2026-11-27",
+      "commit_subject": "feat: live recompute panel + calc-book mapping layer + local OCR + C-3 critical condition"
     },
     {
-      "time_utc": "2026-11-26T00:02:00Z",
+      "time_utc": "2026-11-27",
       "error": "AI 只报 1/600 位移比，缺失 C-1~C-4、C-6 五判据，未覆盖完整失效链",
       "caught_by": "手动对照 word_19 判据清单",
-      "resolved": true
+      "resolved": true,
+      "commit_ref": "9c50dbe",
+      "commit_date": "2026-11-27",
+      "commit_subject": "feat: box/tube sections close C-3 loop + mapping backfill + replayable iteration sequence"
     },
     {
-      "time_utc": "2026-11-26T00:03:00Z",
+      "time_utc": "2026-11-27",
       "error": "AI 给出候选截面时未区分桁架(3DOF)与刚架(6DOF)的力学机制差异",
       "caught_by": "内核重算失败触发回滚",
-      "resolved": true
+      "resolved": true,
+      "commit_ref": "14815bf",
+      "commit_date": "2026-11-27",
+      "commit_subject": "构造补强与选型迭代：横担锥杆/拉杆、逐层横隔斜杆，2x2 不成立、3x3 最小可行"
     },
     {
-      "time_utc": "2026-11-26T00:04:00Z",
+      "time_utc": "2026-11-27",
       "error": "AI 直接把长细比限值 150 当稳定判据（应为 Euler 临界力原理）",
       "caught_by": "评审压力测试",
-      "resolved": true
+      "resolved": true,
+      "commit_ref": "14815bf",
+      "commit_date": "2026-11-27",
+      "commit_subject": "构造补强与选型迭代：横担锥杆/拉杆、逐层横隔斜杆，2x2 不成立、3x3 最小可行"
     }
   ]
 }
