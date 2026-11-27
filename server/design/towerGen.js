@@ -8,8 +8,8 @@
 'use strict';
 
 const RULES = [
-  { id: 'R1', title: '分层与标高', code: 'design.html L990-L993', text: '总层数 = 塔层数 L × 每面分格 bay；第 i 层标高 z_i = H·i/(L·bay)，共 L·bay+1 个标高。' },
-  { id: 'R2', title: '收分与四角点', code: 'design.html L994-L998', text: '第 i 层半宽 b_i = 底半宽 + (顶半宽−底半宽)·i/层数；每层 4 个角点 (−b,−b)、(b,−b)、(b,b)、(−b,b)。' },
+  { id: 'R1', title: '分层与标高', code: 'design.html L985-L993', text: '总层数 = 塔层数 L × 每面分格 bay；第 i 层标高 z_i = H·i/(L·bay)，共 L·bay+1 个标高。' },
+  { id: 'R2', title: '收分与四角点', code: 'design.html L993-L998', text: '第 i 层半宽 b_i = 底半宽 + (顶半宽−底半宽)·i/层数；每层 4 个角点 (−b,−b)、(b,−b)、(b,b)、(−b,b)。' },
   { id: 'R3', title: '节点编号', code: 'design.html L996', text: '按“层序 → 角点顺时针”顺序编号：底层 4 个为 1–4，每上升一层追加 4 个；横担 4 个节点最后追加。' },
   { id: 'R4', title: '主材（柱）', code: 'design.html L1007', text: '相邻两层同角点相连，每个分区 4 根主材。' },
   { id: 'R5', title: '斜材（X 撑）', code: 'design.html L1006-L1010', text: '每个分区、每个面同时连两根对角（X 形），即每分区 8 根斜材；旧代码没有单斜/跨层选项。' },

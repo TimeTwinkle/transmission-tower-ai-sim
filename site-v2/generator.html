@@ -568,9 +568,32 @@ function renderPathBox(t) {
   const hangBars = t.members.filter((m) => m.group === 'arm_cone' || m.group === 'arm_tie')
     .map((m) => '<tr><td>' + m.id + '</td><td>' + m.group + '</td><td>' + fmt(m.N_N, 3) + '</td><td>' + fmt(m.L_mm, 1) + '</td></tr>').join('');
 
+  // 四段传力：挂点 → 横担锥杆 → 斜拉杆 → 主材 → 柱脚，全部用本条真实解
+  const heavyEntry = load.filter((l) => l.side === path.heavy)[0] || load[0];
+  const cones = t.members.filter((m) => m.group === 'arm_cone').map((m) => Math.abs(m.N_N));
+  if (!cones.length) cones.push(0);
+  const tieBar = path.bars.find((b) => b.group === 'arm_tie') || path.bars[0];
+  const colBar = path.bars.find((b) => b.group === 'column');
+  const footRow = t.reactions.find((r) => r.node === path.foot) || {};
+  const seg = [
+    { k: '① 挂点荷载', id: heavyEntry.node, v: fmt(Math.abs(heavyEntry.force_N), 3) + ' N', d: heavyEntry.kg + ' kg × 9.80665' },
+    { k: '② 横担锥杆', id: 'arm_cone ×12', v: fmt(Math.min(...cones), 2) + ' ~ ' + fmt(Math.max(...cones), 2) + ' N', d: '四角分担，受压' },
+    { k: '③ 斜拉杆', id: tieBar ? tieBar.id : '—', v: tieBar ? fmt(tieBar.N_N, 3) + ' N' : '—', d: tieBar ? 'arm_tie，挂点→z200 层角点' : '' },
+    { k: '④ 主材', id: colBar ? colBar.id : '—', v: colBar ? fmt(colBar.N_N, 3) + ' N' : '—', d: colBar ? 'column，z200 → 柱脚' : '' },
+    { k: '⑤ 柱脚反力', id: path.foot || '—', v: fmt(footRow.FZ, 3) + ' N', d: 'FZ，与 C-1 上拔判定直接对账' },
+  ];
+  const segHtml = seg.map((s) =>
+    '<div class="trace-step"><div class="c"><b>' + s.k + '</b>　' + s.id +
+    ' <span class="force">' + s.v + '</span><div style="color:var(--ink3);font-size:10.5px">' + s.d + '</div></div></div>'
+  ).join('');
+  const fzMin = Math.min(...t.reactions.map((r) => r.FZ));
+
   $('#pathBox').innerHTML =
     '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:6px">挂点荷载（' + t.load.load_case_label + '）</div>' +
     load.map((l) => '<div class="kv"><span>' + l.side + ' · ' + l.node + '</span><b>' + l.kg + ' kg → ' + fmt(l.force_N, 3) + ' N</b></div>').join('') +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">逐段传力（荷载 → 横担 → 斜拉杆 → 主材 → 柱脚）</div>' + segHtml +
+    '<div style="font-size:11px;color:var(--ink3);margin:4px 0 10px">C-1 对账：四角 FZ 最小值 = ' + fmt(fzMin, 3) + ' N' +
+      (fzMin >= 0 ? '（全为正 → 无上拔 → R=0）' : '（出现负值 → 上拔 ' + fmt(-fzMin, 3) + ' N）') + '</div>' +
     '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">主传力链：' + path.nodes.join(' → ') + '（合计 |N| ' + fmt(path.total, 2) + ' N）</div>' +
     steps +
     '<div style="font-size:10.5px;color:var(--ink3);margin:6px 0 10px">' + path.note + '</div>' +
