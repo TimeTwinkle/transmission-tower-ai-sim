@@ -16,6 +16,7 @@ const RULES = [
   { id: 'R6', title: '横隔（环）', code: 'design.html L1001-L1003', text: '每个标高层沿 4 个角点闭合一圈，共 4 根横杆。' },
   { id: 'R7', title: '横担与挂点', code: 'design.html L1013-L1026', text: '横担固定在倒数第二层（z_{层数−1}）：左右各一个中点与一个端部挂点，端部 x=±(顶半宽+悬挑)，共 4 个节点、7 根杆。' },
   { id: 'R8', title: '支座', code: 'design.html L996', text: '仅底层 4 个角点设为固定支座；其余节点自由。' },
+  { id: 'R9', title: '截面分配与求解接口', code: 'towerGen v1.2 / solver', text: '每根杆显式写 section_id（默认 2x2 竹条）；输出 preset=generic 的节点表、杆件表、fixed_nodes、load_nodes（右挂点、左挂点顺序），求解内核直接吃这张表。' },
 ];
 
 const HARDCODED = [
@@ -26,7 +27,7 @@ const HARDCODED = [
   { item: '每层闭合横隔', where: 'design.html L1001-L1003', impact: '每层 4 根横杆，不能隔层布置或取消。' },
   { item: '每层固定 4 个角点', where: 'design.html L995', impact: '只有正方形四角截面，没有三角/六边形/矩形长短边。' },
   { item: '仅底层 4 点固定', where: 'design.html L996', impact: '不能设置滑动支座、多高固定或部分约束。' },
-  { item: '杆件截面未分配', where: 'design.html addEdge L969-L972', impact: '画布只存节点对，不写 section；后续计算默认 3×3，不能按主材/斜材分别赋截面。' },
+  { item: '画布本地 genTower 不写截面', where: 'design.html addEdge L969-L972', impact: '本地画布只存节点对；服务端生成器 v1.2 已逐杆写 section_id，但仍是“一个 section 参数全塔统一”，没有按主材/斜材分档。' },
   { item: '横担 7 根杆固定', where: 'design.html L1024-L1026', impact: '每侧只有 3 根（两根根杆+一根挑杆）+1 根中点横杆，不能加吊杆/下弦。' },
   { item: '滑块范围 3–18 层 / 1–3 分格 / 40–180 悬挑', where: 'design.html L440-L442', impact: '超出范围不能在界面生成。' },
   { item: '无节点去重与碰撞检查', where: 'genTower 全段', impact: '悬挑过大或分格过密时，横担可能穿过塔身，生成器不会拦截。' },
@@ -41,8 +42,16 @@ function clampParams(q) {
     height: num(q.height, 600),
     base: num(q.base, 200),
     top: num(q.top, 50),
+    section: String(q.section || '2x2'),
+    screw: Math.round(num(q.screw, 6)),
   };
   const notes = [];
+  if (!/^(2x2|3x3|6x1|bark_single|bark_double)$/.test(p.section)) {
+    notes.push(`section=${p.section} 不在已登记截面，回落 2x2`);
+    p.section = '2x2';
+  }
+  if (p.screw < 0) { notes.push('screw 调为 0'); p.screw = 0; }
+  if (p.screw > 8) { notes.push('screw 调为 8'); p.screw = 8; }
   const fix = (key, min, max) => {
     if (p[key] < min) { notes.push(`${key} 由 ${p[key]} 调为下限 ${min}`); p[key] = min; }
     if (p[key] > max) { notes.push(`${key} 由 ${p[key]} 调为上限 ${max}`); p[key] = max; }
@@ -68,7 +77,7 @@ function planTower(query) {
     const b = halfAt(i), z = zAt(i);
     return corners(b).map(([x, y]) => ({ id: ++seqN, x, y, z, fixed: i === 0 }));
   };
-  const bar = (a, b, group) => ({ id: ++seqE, a, b, group });
+  const bar = (a, b, group) => ({ id: ++seqE, a, b, group, section_id: p.section });
 
   /* 第 0 层：4 节点 + 4 根闭合横杆 */
   const rows = [];
@@ -142,19 +151,41 @@ function planTower(query) {
     { name: '底宽', formula: '底层 max(x)−min(x)', expect: p.base, actual: Math.max(...bottomXs) - Math.min(...bottomXs), pass: Math.abs(Math.max(...bottomXs) - Math.min(...bottomXs) - p.base) < 1e-6 },
     { name: '顶宽', formula: '顶层 max(x)−min(x)', expect: p.top, actual: Math.max(...topXs) - Math.min(...topXs), pass: Math.abs(Math.max(...topXs) - Math.min(...topXs) - p.top) < 1e-6 },
     { name: '挂点跨度', formula: '2×(顶半宽+悬挑)', expect: 2 * (halfTop + p.arm), actual: rTip.x - lTip.x, pass: Math.abs(rTip.x - lTip.x - 2 * (halfTop + p.arm)) < 1e-6 },
+    { name: '逐杆截面', formula: 'bars.every(section_id)', expect: `全部 ${p.section}`, actual: bars.every((b) => b.section_id === p.section) ? `全部 ${p.section}` : '存在缺失', pass: bars.every((b) => b.section_id === p.section) },
   ];
 
+  // 交给求解内核的同一张网：节点、杆件、逐杆截面、支座、挂点全部显式给出
+  const solver = {
+    preset: 'generic',
+    nodes: nodes.map((n) => ({ id: String(n.id), x: n.x, y: n.y, z: n.z })),
+    bars: bars.map((b) => ({ id: String(b.id), n1: String(b.a), n2: String(b.b), group: b.group, section: b.section_id })),
+    fixed_nodes: feet.map(String),
+    load_nodes: [{ id: String(rTip.id) }, { id: String(lTip.id) }], // 顺序=右、左，与内核 kg_right/kg_left 对齐
+    design_variables: { screw_count: p.screw, section_id: p.section },
+    section_id: p.section,
+    meta: {
+      mesh_kind: 'generated',
+      nodes: nodes.length,
+      bars: bars.length,
+      levels: L,
+      load_nodes: { right: String(rTip.id), left: String(lTip.id) },
+      sections: Array.from(new Set(bars.map((b) => b.section_id))),
+      note: '设计台生成器输出；求解内核直接使用本表，不再走 18 节点模板',
+    },
+  };
+
   return {
-    version: 'gen-v1.1',
+    version: 'gen-v1.2',
     params: { ...p, levels: L, layer_height_mm: H / L },
     adjusted: notes,
     rules: RULES,
     hardcoded: HARDCODED,
     steps,
     model: { nodes, bars, feet },
+    solver,
     counts: { nodes: nodes.length, bars: bars.length, levels: L, feet: feet.length },
     checks,
-    note: '规则取自设计台现行 genTower()；v1.1 只把塔高/底宽/收分从写死改为参数，拓扑规则未变。',
+    note: '规则取自设计台现行 genTower()；v1.2 把逐杆截面、支座、挂点显式输出给求解内核，画布与求解共用同一张网。',
   };
 }
 

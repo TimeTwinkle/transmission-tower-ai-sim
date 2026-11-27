@@ -15,17 +15,19 @@ function renderCalcBook(t) {
   const c3rows = t.c3.all.slice().sort((a, b) => b.ratio - a.ratio);
   const memSorted = t.members.slice().sort((a, b) => Math.abs(b.N_N) - Math.abs(a.N_N));
   const maxMem = memSorted[0];
-  const b = t.c3.b055;
+  const b = t.c3.focus || t.c3.b055;
+  const focusId = (b && b.id) || t.meta.focus_bar || '—';
   const chk = t.trace_check;
 
   const nodeRows = nodes.map((n) => `<tr class="${n.fixed ? 'fixed' : ''}"><td>${esc(n.id)}</td><td>${fmt(n.x, 3)}</td><td>${fmt(n.y, 3)}</td><td>${fmt(n.z, 3)}</td><td>${n.dofs[0]}–${n.dofs[n.dofs.length - 1]}</td><td>${fmt(n.ux, 6)}</td><td>${fmt(n.uy, 6)}</td><td>${fmt(n.uz, 6)}</td><td>${fmt(n.mag, 6)}</td></tr>`).join('');
   const barRows = bars.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${esc(x.n1)}</td><td>${esc(x.n2)}</td><td>${fmt(x.L_mm, 4)}</td><td>${esc(x.section_id)}</td></tr>`).join('');
-  const memRows = memSorted.map((m) => `<tr class="${m.id === 'b055' ? 'hi' : ''}"><td>${esc(m.id)}</td><td>${esc(m.group)}</td><td>${fmt(m.L_mm, 4)}</td><td>${fmt(m.N_N, 6)}</td><td>${fmt(m.stress_MPa, 6)}</td></tr>`).join('');
-  const c3Rows = c3rows.map((x) => `<tr class="${x.id === 'b055' ? 'hi' : ''}"><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${fmt(x.L_mm, 3)}</td><td>${fmt(x.A_mm2, 3)}</td><td>${fmt(x.I_min_mm4, 6)}</td><td>${fmt(x.r_mm, 6)}</td><td>${fmt(x.lambda, 3)}</td><td>${fmt(x.sigma_cr_MPa, 6)}</td><td>${fmt(x.N_N, 4)}</td><td>${fmt(x.sigma_MPa, 6)}</td><td><b>${fmt(x.ratio, 4)}</b></td></tr>`).join('');
+  const memRows = memSorted.map((m) => `<tr class="${m.id === focusId ? 'hi' : ''}"><td>${esc(m.id)}</td><td>${esc(m.group)}</td><td>${fmt(m.L_mm, 4)}</td><td>${fmt(m.N_N, 6)}</td><td>${fmt(m.V_N, 4)}</td><td>${fmt(m.M_Nmm, 2)}</td><td>${fmt(m.stress_MPa, 6)}</td></tr>`).join('');
+  const c3Rows = c3rows.map((x) => `<tr class="${x.id === focusId ? 'hi' : ''}"><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${fmt(x.L_mm, 3)}</td><td>${fmt(x.A_mm2, 3)}</td><td>${fmt(x.I_min_mm4, 6)}</td><td>${fmt(x.r_mm, 6)}</td><td>${fmt(x.lambda, 3)}</td><td>${fmt(x.sigma_cr_MPa, 6)}</td><td>${fmt(x.N_N, 4)}</td><td>${fmt(x.sigma_MPa, 6)}</td><td><b>${fmt(x.ratio, 4)}</b></td></tr>`).join('');
   const reactRows = t.reactions.map((r) => `<tr><td>${esc(r.node)}</td><td>${fmt(r.FX, 4)}</td><td>${fmt(r.FY, 4)}</td><td>${fmt(r.FZ, 4)}</td><td>${r.MX == null ? '—' : fmt(r.MX, 4)}</td><td>${r.MY == null ? '—' : fmt(r.MY, 4)}</td><td>${r.MZ == null ? '—' : fmt(r.MZ, 4)}</td></tr>`).join('');
   const loadRows = lc.entries.map((e) => `<tr><td>${esc(e.side)}</td><td>${esc(e.node)}</td><td>(${fmt(e.node_coord_mm[0], 2)}, ${fmt(e.node_coord_mm[1], 2)}, ${fmt(e.node_coord_mm[2], 2)})</td><td>${e.kg}</td><td>${e.formula}</td><td>${fmt(e.force_N, 4)}</td><td>${e.dof}</td></tr>`).join('');
   const provRows = t.provenance.map((p) => `<tr><td>${esc(p.step)}</td><td><code>${esc(p.fn)}</code></td><td>${esc(p.file)} · ${esc(p.lines)}</td><td>${esc(p.role)}</td></tr>`).join('');
-  const elems = t.element_b055;
+  const elems = t.element_focus || t.element_b055;
+  const mesh = t.mesh || { kind: 'template', label: '旧模板' };
 
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>结构计算书 · ${esc(t.load_case)} · ${esc(t.case_id)}</title>
@@ -62,8 +64,10 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--line)
   <div><b>工况</b> ${esc(lc.load_case_label)}（${esc(t.load_case)}）</div>
   <div><b>冻结组</b> ${esc(t.frozen_group)}</div>
   <div><b>求解器</b> ${esc(t.solver)}（${t.kind === 'frame' ? '刚架 6 DOF/节点' : '桁架 3 DOF/节点'}）</div>
-  <div><b>节点 / 杆件</b> ${t.model.n_nodes} / ${t.model.n_bars}</div>
+  <div><b>网格</b> ${esc(mesh.label)}</div>
+  <div><b>节点 / 杆件</b> ${t.model.n_nodes} / ${t.model.n_bars}（截面 ${esc((mesh.sections || []).join(' / '))}）</div>
   <div><b>总自由度</b> ${t.model.ndof}（约束 ${t.constraints.fixed_dofs_count}，自由 ${t.constraints.free_dofs_count}）</div>
+  <div><b>核验杆</b> ${esc(focusId)}（C-3 控制杆或指定杆）</div>
   <div><b>内核 SHA-256</b> <span style="font-family:Consolas;font-size:10px">${esc(t.kernel_sha256.slice(0, 24))}…</span></div>
 </div>
 
@@ -81,18 +85,18 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--line)
 
 <h2>3 截面与材料</h2>
 <div class="formula">截面 ${esc(t.section_material.section_id)}：b = ${t.section_material.section.b_mm} mm，h = ${t.section_material.section.h_mm} mm，A = ${t.section_material.section.A_mm2} mm²，I_min = ${t.section_material.section.I_min_mm4} mm⁴
-E = ${t.section_material.material.E_MPa} MPa，ν = ${t.section_material.material.poisson}，G = E/(2(1+ν)) = ${fmt(t.element_b055 ? t.element_b055.props.G : '', 2)} MPa
+E = ${t.section_material.material.E_MPa} MPa，ν = ${t.section_material.material.poisson}，G = E/(2(1+ν)) = ${fmt(elems ? elems.props.G : '', 2)} MPa
 抗拉/抗压参考值 = ${t.section_material.material.tensile_MPa} / ${t.section_material.material.compressive_MPa} MPa（参考值，非设计值）</div>
 
-<h2>4 单元刚度：以 b055 为例</h2>
-${elems ? `<div class="formula">b055：${esc(elems.n1)} → ${esc(elems.n2)}，L = ${fmt(elems.L_mm, 4)} mm，A = ${elems.props.A} mm²，I = ${elems.props.I} mm⁴，E = ${elems.props.E} MPa
+<h2>4 单元刚度：以 ${esc(focusId)} 为例</h2>
+${elems ? `<div class="formula">${esc(focusId)}：${esc(elems.n1)} → ${esc(elems.n2)}，L = ${fmt(elems.L_mm, 4)} mm，A = ${elems.props.A} mm²，I = ${elems.props.I} mm⁴，E = ${elems.props.E} MPa
 自由度映射：[${elems.dofs.join(', ')}]
 杆端位移 u_e = [${elems.u_e.map((x) => fmt(x, 6)).join(', ')}]
 杆端力 fl = kloc · T · u_e = [${(elems.fl || []).map((x) => fmt(x, 4)).join(', ')}]
 轴力 N = fl[0] = ${fmt((elems.fl || [])[0], 4)} N</div>
 ${detailsMatrix('局部刚度 kloc（12×12，单位 N/mm、N·mm/rad）', elems.kloc)}
 ${elems.T ? detailsMatrix('坐标变换 T（12×12）', elems.T) : ''}
-${detailsMatrix('全局刚度 kg = Tᵀ·kloc·T（12×12）', elems.kg)}` : '<div class="note">本工况未找到 b055。</div>'}
+${detailsMatrix('全局刚度 kg = Tᵀ·kloc·T（12×12）', elems.kg)}` : `<div class="note">本工况未找到核验杆 ${esc(focusId)}。</div>`}
 
 <h2>5 总刚组装</h2>
 <div class="formula">K 为 ${t.model.ndof}×${t.model.ndof} 稠密阵；非零元 ${t.assembly.nnz} 个；对称性检查 max|K−Kᵀ| = ${t.assembly.symmetry_max_abs_diff}
@@ -114,21 +118,26 @@ u = [${t.system.u.map((x) => fmt(x, 6)).join(', ')}]</div>
 <div class="note">R = K·u − F，按全部 ${t.model.ndof} DOF 回代后取柱脚分量。</div>
 
 <h2>9 杆件内力与应力</h2>
-<table><thead><tr><th>单元</th><th>组</th><th>L (mm)</th><th>N (N)</th><th>σ (MPa)</th></tr></thead><tbody>${memRows}</tbody></table>
-<div class="note">按 |N| 降序；b055 高亮。最大应力杆件 ${esc(maxMem.id)} = ${fmt(maxMem.stress_MPa, 4)} MPa。</div>
+<table><thead><tr><th>单元</th><th>组</th><th>L (mm)</th><th>N (N)</th><th>V (N)</th><th>M (N·mm)</th><th>σ (MPa)</th></tr></thead><tbody>${memRows}</tbody></table>
+<div class="note">按 max(|N|,|V|) 降序；${esc(focusId)} 高亮。刚架横担靠剪力/弯矩传力，只看 N 会漏掉；最大应力杆件 ${esc(maxMem.id)} = ${fmt(maxMem.stress_MPa, 4)} MPa。</div>
 
-<h2>10 C-3 压杆稳定：从 b055 到 R</h2>
+<h2>10 C-3 压杆稳定：从 ${esc(focusId)} 到 R</h2>
 <div class="formula">r = √(I_min/A)，λ = μL/r，σ_cr = π²E/λ²，σ = |N|/A，R = σ/σ_cr；μ = ${t.c3.mu}，E = ${t.c3.E_MPa} MPa</div>
-${b ? `<h3>b055 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-<div class="note">本工况 C-3 控制杆为 <b>${esc(t.c3.max.id)}</b>，R = ${fmt(t.c3.max.ratio, 4)}；${t.c3.max.id === 'b055' ? 'b055 即控制杆。' : 'b055 用于主线演示，控制杆另列。'}</div>` : ''}
+${b ? `<h3>${esc(focusId)} 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+<div class="note">本工况 C-3 控制杆为 <b>${esc(t.c3.max.id)}</b>，R = ${fmt(t.c3.max.ratio, 4)}；${t.c3.max.id === focusId ? '核验杆即控制杆。' : '核验杆用于主线演示，控制杆另列。'}</div>` : ''}
 <table><thead><tr><th>单元</th><th>组</th><th>L</th><th>A</th><th>I_min</th><th>r</th><th>λ</th><th>σ_cr</th><th>N</th><th>σ</th><th>R</th></tr></thead><tbody>${c3Rows}</tbody></table>
+
+<h2>10b 六条判据（同一张网）</h2>
+<table><thead><tr><th>判据</th><th>R</th><th>结论</th><th>算式</th><th>输入</th></tr></thead><tbody>
+${(t.criteria_all || []).map((c) => `<tr class="${c.pass ? '' : 'hi'}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmt(c.ratio, 4)}</td><td>${c.pass ? 'PASS' : 'FAIL'}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`).join('')}
+</tbody></table>
 
 <h2>11 与官方内核的一致性校验</h2>
 <table><thead><tr><th>量</th><th>追踪器</th><th>Engine.solve</th><th>差值</th><th>容差</th></tr></thead><tbody>
 <tr><td>挂点挠度 (mm)</td><td>${fmt(t.system.max_abs_u_mm, 6)}</td><td>${fmt(chk.engine_solve.deflection_mm, 6)}</td><td>${chk.diffs.deflection}</td><td>${chk.tolerance.deflection}</td></tr>
 <tr><td>最大应力 (MPa)</td><td>${fmt(maxMem.stress_MPa, 6)}</td><td>${fmt(chk.engine_solve.member_stress_MPa, 6)}</td><td>${chk.diffs.stress}</td><td>${chk.tolerance.stress}</td></tr>
 <tr><td>C-3 控制 R</td><td>${fmt(t.c3.max.ratio, 6)}</td><td>${fmt(chk.engine_solve.c3_ratio, 6)}</td><td>${chk.diffs.c3_ratio}</td><td>${chk.tolerance.c3_ratio}</td></tr>
-<tr><td>b055 轴力 (N)</td><td>${fmt(b ? b.N_N : '', 6)}</td><td>${fmt(chk.engine_solve.b055_N, 6)}</td><td>${chk.diffs.b055_N}</td><td>${chk.tolerance.b055_N}</td></tr>
+<tr><td>${esc(focusId)} 轴力 (N)</td><td>${fmt(b ? b.N_N : '', 6)}</td><td>${fmt(chk.engine_solve.focus_N != null ? chk.engine_solve.focus_N : chk.engine_solve.b055_N, 6)}</td><td>${chk.diffs.focus_N != null ? chk.diffs.focus_N : chk.diffs.b055_N}</td><td>${chk.tolerance.focus_N || chk.tolerance.b055_N}</td></tr>
 </tbody></table>
 <div>${chk.pass ? '<span class="badge ok">PASS</span> 追踪器与官方内核同源同值' : '<span class="badge bad">FAIL</span> 拒绝出报告'} · ${esc(chk.note)}</div>
 
@@ -138,7 +147,8 @@ ${b ? `<h3>b055 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${e
 3) 矩阵/向量 CSV：curl "http://127.0.0.1:8000/api/kernel/calc-book.csv?case=${esc(t.load_case)}&matrix=K"
    可替换 matrix = K | Kff | kloc | kg | T | u | F | nodes | members | c3
 4) 一致性复核：见第 11 节，4 项差值任一超出容差即拒绝输出
-5) 内核指纹：sha256(server/kernel/engine.js) = ${esc(t.kernel_sha256)}
+5) 网格来源：${esc(mesh.label)}；生成器参数见 server/design/towerGen.js 的 planTower()
+6) 内核指纹：sha256(server/kernel/engine.js) = ${esc(t.kernel_sha256)}
 注：离线证据包本版只含求解断言，尚未打包本计算书文件；以上命令均针对本地服务。</div>
 
 <h2>13 每一步对应的代码函数</h2>

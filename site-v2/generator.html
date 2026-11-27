@@ -139,6 +139,13 @@ details .dbody{padding:8px 10px}
         <div class="slider"><label>塔高 H / mm <b id="v-height">600</b></label><input type="range" id="height" min="300" max="1200" step="50" value="600"></div>
         <div class="slider"><label>底宽 B / mm <b id="v-base">200</b></label><input type="range" id="base" min="100" max="400" step="20" value="200"></div>
         <div class="slider"><label>顶宽 T / mm <b id="v-top">50</b></label><input type="range" id="top" min="20" max="180" step="10" value="50"></div>
+        <div class="slider"><label>杆件截面 section <b id="v-section">2x2</b></label>
+          <select id="section" style="width:100%;background:#0f1319;color:#eef1f6;border:1px solid #28313d;border-radius:6px;padding:5px">
+            <option value="2x2" selected>2x2 竹条（A=4mm²）</option>
+            <option value="3x3">3x3 竹条（A=9mm²）</option>
+            <option value="6x1">6x1 竹条（A=6mm²）</option>
+          </select>
+        </div>
         <div class="btnrow" style="margin-top:4px">
           <button class="btn" id="replay">从头播放</button>
           <button class="btn" id="resetView">复位视角</button>
@@ -213,6 +220,11 @@ details .dbody{padding:8px 10px}
     </section>
 
     <section class="card">
+      <h3>旧模板对照（18 / 56，仅对照）</h3>
+      <div class="body" id="legacyBox"><div class="status">加载旧模板…</div></div>
+    </section>
+
+    <section class="card">
       <h3>生成器硬编码清单</h3>
       <div class="body"><div id="hard"></div></div>
     </section>
@@ -226,7 +238,7 @@ const $ = (s) => document.querySelector(s);
 const fmt = (x, n = 2) => (Number.isFinite(+x) ? (+x).toFixed(n) : String(x));
 
 const state = {
-  q: { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50 },
+  q: { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '2x2', screw: 6 },
   plan: null,
   step: 0,
   playing: null,
@@ -246,8 +258,10 @@ async function fetchPlan() {
   if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
   state.plan = j;
   state.step = j.steps.length - 1;
+  state.db = {};
   stopPlay();
   renderAll();
+  await loadCase(state.caseId);
 }
 
 /* ---------------- 三维投影 ---------------- */
@@ -390,6 +404,7 @@ function renderMeta() {
   $('#v-height').textContent = p.height;
   $('#v-base').textContent = p.base;
   $('#v-top').textContent = p.top;
+  $('#v-section').textContent = p.section;
   $('#modelTag').textContent = state.plan.version + ' · 总分区 ' + p.levels + ' · 层高 ' + fmt(p.layer_height_mm, 1) + ' mm';
 
   const arm = state.plan.model.nodes.slice(-4);
@@ -440,8 +455,16 @@ document.querySelectorAll('#sliders input[type=range]').forEach((el) => {
   });
 });
 $('#preset').addEventListener('click', () => {
-  state.q = { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50 };
-  Object.entries(state.q).forEach(([k, v]) => { const el = $('#' + k); if (el) el.value = v; $('#v-' + k).textContent = v; });
+  state.q = { layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '2x2', screw: 6 };
+  Object.entries(state.q).forEach(([k, v]) => {
+    const el = $('#' + k); if (el) el.value = v;
+    const lab = $('#v-' + k); if (lab) lab.textContent = v;
+  });
+  fetchPlan().catch(showErr);
+});
+$('#section').addEventListener('change', (e) => {
+  state.q.section = e.target.value;
+  $('#v-section').textContent = e.target.value;
   fetchPlan().catch(showErr);
 });
 $('#replay').addEventListener('click', () => { state.step = 0; renderAll(); startPlay(); });
@@ -488,9 +511,14 @@ $('#play').addEventListener('click', () => state.playing ? stopPlay() : startPla
 /* ---------------- 内核传力路径 ---------------- */
 const CASE_LABEL = { level1_4kg_sym: 'L1 4kg 对称', level2_6kg_asym: 'L2 6kg 不对称', level3_12kg_sym: 'L3 12kg 对称' };
 
+function bookQuery(id, extra) {
+  const q = Object.assign({ case: id }, extra || {}, state.q);
+  return new URLSearchParams(q).toString();
+}
 async function fetchCase(id) {
   if (state.db[id]) return state.db[id];
-  const r = await fetch('/api/kernel/calc-book?case=' + encodeURIComponent(id), { cache: 'no-store' });
+  // 求解直接吃生成器输出的同一张网（mesh=generated + 当前参数）
+  const r = await fetch('/api/kernel/calc-book?' + bookQuery(id, { mesh: 'generated' }), { cache: 'no-store' });
   const j = await r.json();
   if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
   state.db[id] = j;
@@ -546,40 +574,41 @@ function renderPathBox(t) {
   const steps = path.bars.map((b, i) =>
     '<div class="trace-step"><div class="n">' + (i + 1) + '</div><div class="c">' +
       '<b>' + b.from + '</b> → <b>' + b.to + '</b>　杆 <span class="force">' + b.id + '</span>（' + b.group + '）' +
-      '<div>轴力 N = <span class="force">' + fmt(b.N_N, 3) + ' N</span>　L = ' + fmt(b.L_mm, 1) + ' mm</div>' +
+      '<div>N = <span class="force">' + fmt(b.N_N, 3) + ' N</span>　V = ' + fmt(b.V_N, 2) + ' N　M = ' + fmt(b.M_Nmm, 1) + ' N·mm　L = ' + fmt(b.L_mm, 1) + ' mm</div>' +
     '</div></div>'
   ).join('');
   const feet = t.reactions.map((r) =>
     '<tr><td>' + r.node + '</td><td>' + fmt(r.FX, 3) + '</td><td>' + fmt(r.FY, 3) + '</td><td>' + fmt(r.FZ, 3) + '</td></tr>'
   ).join('');
-  const crit = (t.criteria_summary || []).map((c) =>
+  const crit = (t.criteria_all || t.criteria_summary || []).map((c) =>
     '<div class="kv"><span>' + c.id + ' ' + c.name + '</span><b>R=' + fmt(c.ratio, 4) +
     ' <span class="tag ' + (c.pass ? 'ok' : 'bad') + '">' + (c.pass ? 'PASS' : 'FAIL') + '</span></b></div>' +
     '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:5px">' + c.formula + '</div>' +
     '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:6px">输入：' + JSON.stringify(c.inputs_trace) + '</div>'
   ).join('');
-  const b = t.c3.b055;
+  const b = t.c3.focus || t.c3.b055;
   const b55 = b ? (
-    '<div class="bigR"><span class="v">' + fmt(b.ratio, 2) + '</span><span class="k">控制杆 b055 的 C-3 比值 R</span></div>' +
+    '<div class="bigR"><span class="v">' + fmt(b.ratio, 2) + '</span><span class="k">控制杆 ' + b.id + ' 的 C-3 比值 R（' + (b.group || '') + '）</span></div>' +
     b.steps.map((s, i) => '<div style="font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding:2px 0">' + (i + 1) + '. ' + s + '</div>').join('')
-  ) : '<div class="status">本工况 b055 不在杆件表</div>';
+  ) : '<div class="status">本工况没有 C-3 控制杆</div>';
 
-  // 挂点相连的横担杆件，解释“横担”这一环
-  const hangBars = t.members.filter((m) => m.group === 'arm_cone' || m.group === 'arm_tie')
-    .map((m) => '<tr><td>' + m.id + '</td><td>' + m.group + '</td><td>' + fmt(m.N_N, 3) + '</td><td>' + fmt(m.L_mm, 1) + '</td></tr>').join('');
-
-  // 四段传力：挂点 → 横担锥杆 → 斜拉杆 → 主材 → 柱脚，全部用本条真实解
   const heavyEntry = load.filter((l) => l.side === path.heavy)[0] || load[0];
-  const cones = t.members.filter((m) => m.group === 'arm_cone').map((m) => Math.abs(m.N_N));
-  if (!cones.length) cones.push(0);
-  const tieBar = path.bars.find((b) => b.group === 'arm_tie') || path.bars[0];
-  const colBar = path.bars.find((b) => b.group === 'column');
+  const heavyNode = heavyEntry.node;
+  // 与挂点直接相连的杆件（这张网里是横担端部—中点）
+  const around = t.model.bars.filter((x) => x.n1 === heavyNode || x.n2 === heavyNode);
+  const aroundIds = new Set(around.map((x) => x.id));
+  const hangBars = t.members.filter((m) => aroundIds.has(m.id))
+    .map((m) => '<tr><td>' + m.id + '</td><td>' + m.group + '</td><td>' + fmt(m.N_N, 2) + '</td><td>' + fmt(m.V_N, 2) + '</td><td>' + fmt(m.M_Nmm, 1) + '</td></tr>').join('');
+  const aroundN = t.members.filter((m) => aroundIds.has(m.id)).map((m) => Math.max(Math.abs(m.N_N), Math.abs(m.V_N)));
+  if (!aroundN.length) aroundN.push(0);
+  const firstBar = path.bars[0] || {};
+  const lastBar = path.bars[path.bars.length - 1] || {};
   const footRow = t.reactions.find((r) => r.node === path.foot) || {};
   const seg = [
     { k: '① 挂点荷载', id: heavyEntry.node, v: fmt(Math.abs(heavyEntry.force_N), 3) + ' N', d: heavyEntry.kg + ' kg × 9.80665' },
-    { k: '② 横担锥杆', id: 'arm_cone ×12', v: fmt(Math.min(...cones), 2) + ' ~ ' + fmt(Math.max(...cones), 2) + ' N', d: '四角分担，受压' },
-    { k: '③ 斜拉杆', id: tieBar ? tieBar.id : '—', v: tieBar ? fmt(tieBar.N_N, 3) + ' N' : '—', d: tieBar ? 'arm_tie，挂点→z200 层角点' : '' },
-    { k: '④ 主材', id: colBar ? colBar.id : '—', v: colBar ? fmt(colBar.N_N, 3) + ' N' : '—', d: colBar ? 'column，z200 → 柱脚' : '' },
+    { k: '② 挂点邻杆（横担）', id: around.length + ' 根', v: fmt(Math.min(...aroundN), 2) + ' ~ ' + fmt(Math.max(...aroundN), 2) + ' N', d: '这张网里横担只有端部—中点一根杆，无锥杆/拉杆' },
+    { k: '③ 路径首杆', id: firstBar.id || '—', v: firstBar.F_N != null ? 'F=' + fmt(firstBar.F_N, 2) + ' N（V=' + fmt(firstBar.V_N, 2) + '）' : '—', d: (firstBar.group || '') + '，' + (firstBar.from || '') + '→' + (firstBar.to || '') },
+    { k: '④ 路径末杆', id: lastBar.id || '—', v: lastBar.F_N != null ? 'F=' + fmt(lastBar.F_N, 2) + ' N（N=' + fmt(lastBar.N_N, 2) + '）' : '—', d: (lastBar.group || '') + '，' + (lastBar.from || '') + '→' + (lastBar.to || '') },
     { k: '⑤ 柱脚反力', id: path.foot || '—', v: fmt(footRow.FZ, 3) + ' N', d: 'FZ，与 C-1 上拔判定直接对账' },
   ];
   const segHtml = seg.map((s) =>
@@ -588,44 +617,71 @@ function renderPathBox(t) {
   ).join('');
   const fzMin = Math.min(...t.reactions.map((r) => r.FZ));
 
+  // 与旧模板的 C-3 对照（旧模板只作对照，不参与本页结论）
+  const old = state.legacyCase || state.legacy;
+  const oldC3 = old && old.c3 && (old.c3.focus || old.c3.b055);
+  const change = (b && oldC3) ? (
+    '<div class="note"><b>C-3 从旧模板到这张网：</b> ' + fmt(oldC3.ratio, 2) + ' → ' + fmt(b.ratio, 4) +
+    '。控制杆长度 ' + fmt(oldC3.L_mm, 2) + ' → ' + fmt(b.L_mm, 2) + ' mm，λ ' + fmt(oldC3.lambda, 2) + ' → ' + fmt(b.lambda, 2) +
+    '，σ_cr ' + fmt(oldC3.sigma_cr_MPa, 4) + ' → ' + fmt(b.sigma_cr_MPa, 4) + ' MPa，N ' + fmt(oldC3.N_N, 3) + ' → ' + fmt(b.N_N, 3) +
+    ' N。旧模板是 4 个 200mm 高大层，杆长 305mm；这张网切成 9 层、杆长 ' + fmt(b.L_mm, 1) +
+    'mm，长细比降 4.5 倍，所以 C-3 大幅下降。<br>但同一张网暴露了另一件事：横担没有锥杆/拉杆，荷载只经“端部—中点”一根杆，C-2=' +
+    fmt((t.criteria_all.find((c) => c.id === 'C-2') || {}).ratio, 2) + '、C-5=' +
+    fmt((t.criteria_all.find((c) => c.id === 'C-5') || {}).ratio, 2) + '，塔在 6kg 下不成立。这不是求解器坏，是画布生成器缺横担支撑。</div>'
+  ) : '';
+
   $('#pathBox').innerHTML =
     '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:6px">挂点荷载（' + t.load.load_case_label + '）</div>' +
     load.map((l) => '<div class="kv"><span>' + l.side + ' · ' + l.node + '</span><b>' + l.kg + ' kg → ' + fmt(l.force_N, 3) + ' N</b></div>').join('') +
-    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">逐段传力（荷载 → 横担 → 斜拉杆 → 主材 → 柱脚）</div>' + segHtml +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">逐段传力（荷载 → 横担 / 挂点邻杆 → 传力路径 → 柱脚）</div>' + segHtml +
     '<div style="font-size:11px;color:var(--ink3);margin:4px 0 10px">C-1 对账：四角 FZ 最小值 = ' + fmt(fzMin, 3) + ' N' +
       (fzMin >= 0 ? '（全为正 → 无上拔 → R=0）' : '（出现负值 → 上拔 ' + fmt(-fzMin, 3) + ' N）') + '</div>' +
-    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">主传力链：' + path.nodes.join(' → ') + '（合计 |N| ' + fmt(path.total, 2) + ' N）</div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">主传力链：' + path.nodes.join(' → ') + '（合计力指标 ΣF = max(|N|,|V|)：' + fmt(path.total, 2) + ' N）</div>' +
     steps +
     '<div style="font-size:10.5px;color:var(--ink3);margin:6px 0 10px">' + path.note + '</div>' +
-    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:4px">挂点相连的横担杆件（横担这一环）</div>' +
-    '<div style="max-height:150px;overflow:auto"><table><thead><tr><th>杆</th><th>组</th><th>N / N</th><th>L / mm</th></tr></thead><tbody>' + hangBars + '</tbody></table></div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:4px">挂点直接相连的杆件</div>' +
+    '<div style="max-height:150px;overflow:auto"><table><thead><tr><th>杆</th><th>组</th><th>N / N</th><th>V / N</th><th>M / N·mm</th></tr></thead><tbody>' + hangBars + '</tbody></table></div>' +
     '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">柱脚反力 FZ（与 C-1 上拔判定对账）</div>' +
     '<table><thead><tr><th>节点</th><th>FX</th><th>FY</th><th>FZ / N</th></tr></thead><tbody>' + feet + '</tbody></table>' +
-    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">C-1 / C-4（同一内核判据）</div>' + crit +
-    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">控制杆 b055 的 C-3</div>' + b55;
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">六条判据（同一张网、同一内核）</div>' + crit +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">C-3 控制杆与变化原因</div>' + b55 + change;
 
   $('#modelMismatch').innerHTML =
-    '<b>对账（必须说清）：</b>上面这张传力图用的是求解内核 <span class="mono">buildTowerModel</span> 的真实几何——' +
-    '<span class="mono">' + t.model.n_nodes + ' 节点 / ' + t.model.n_bars + ' 杆 / 4 个标高 [0,200,400,600]</span>；' +
-    '左侧逐步生成器是设计台画布的几何——按参数生成 ' + (state.plan ? state.plan.counts.nodes + ' 节点 / ' + state.plan.counts.bars + ' 杆' : '—') + '。' +
-    '两者不是同一张网：画布生成器只负责建模交互，<b>求解结论只来自内核那套固定 4 层模板</b>；这个差异本页不掩盖。';
+    '<b>统一网格：</b>画布 = 求解 = 计算书 = <span class="mono">' + t.model.n_nodes + ' 节点 / ' + t.model.n_bars +
+    ' 杆 / 截面 ' + (t.mesh.sections || []).join(' / ') + '</span>。节点、杆件、截面、支座、挂点全部由 <span class="mono">towerGen v1.2</span> 输出并直接送进内核，' +
+    '不再有第二套 18/56 模板参与计算。旧模板只在右下“旧模板对照”卡片里出现，且已标为旧模板。';
 
+  const qstr = new URLSearchParams(Object.assign({ mesh: 'generated' }, state.q)).toString();
   const base = '/api/kernel/calc-book';
+  const link = (ext, label, extra, dl) => '<a href="' + base + ext + '?case=' + state.caseId + '&' + qstr +
+    (extra ? '&' + extra : '') + '"' + (dl ? ' download' : ' target="_blank"') + '>' + label + '</a>';
   $('#bookLinks').innerHTML =
-    '<a href="' + base + '.html?case=' + state.caseId + '" target="_blank">查看计算书 HTML</a>' +
-    '<a href="' + base + '.html?case=' + state.caseId + '&download=1">下载计算书 HTML</a>' +
-    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=K" download>总刚 K.csv</a>' +
-    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=u" download>位移 u.csv</a>' +
-    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=c3" download>C-3 逐杆.csv</a>' +
-    '<a href="' + base + '.csv?case=' + state.caseId + '&matrix=members" download>杆件内力.csv</a>';
+    link('.html', '查看计算书 HTML', '', false) +
+    link('.html', '下载计算书 HTML', 'download=1', true) +
+    link('.csv', '总刚 K.csv', 'matrix=K', true) +
+    link('.csv', '位移 u.csv', 'matrix=u', true) +
+    link('.csv', 'C-3 逐杆.csv', 'matrix=c3', true) +
+    link('.csv', '杆件内力.csv', 'matrix=members', true);
 }
 
+async function fetchTemplateCase(id) {
+  const key = 'tpl:' + id;
+  if (state.db[key]) return state.db[key];
+  const r = await fetch('/api/kernel/calc-book?case=' + encodeURIComponent(id) + '&mesh=template', { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.db[key] = j;
+  return j;
+}
 async function loadCase(id) {
   state.caseId = id;
   document.querySelectorAll('#caseTabs .btn').forEach((b) => b.classList.toggle('on', b.dataset.case === id));
   $('#pathBox').innerHTML = '<div class="status">加载内核解…</div>';
   try {
-    state.kb = await fetchCase(id);
+    // 同一工况同时取统一网格与旧模板（旧模板仅用于对照）
+    const [gen, tpl] = await Promise.all([fetchCase(id), fetchTemplateCase(id).catch(() => null)]);
+    state.kb = gen;
+    state.legacyCase = tpl;
     renderKernel();
   } catch (e) {
     $('#pathBox').innerHTML = '<div class="err">内核解加载失败：' + e.message + '</div>';
@@ -640,6 +696,32 @@ $('#caseTabs').addEventListener('click', (e) => {
   if (b) loadCase(b.dataset.case);
 });
 
+/* ---------------- 旧模板（仅对照） ---------------- */
+async function loadLegacy() {
+  try {
+    const r = await fetch('/api/kernel/calc-book?case=level2_6kg_asym&mesh=template', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    state.legacy = j;
+    renderLegacy();
+  } catch (e) {
+    $('#legacyBox').innerHTML = '<div class="err">旧模板对照加载失败：' + e.message + '</div>';
+  }
+}
+function renderLegacy() {
+  const t = state.legacy; if (!t) return;
+  const b = t.c3.focus || t.c3.b055;
+  $('#legacyBox').innerHTML =
+    '<div class="note"><b>旧模板 v1（18 节点 / 56 杆 / 4 标高）</b>：这张网已不参与本页任何计算，只用来回答“35.56 从哪来”。</div>' +
+    '<div class="kv"><span>节点 / 杆件</span><b>' + t.model.n_nodes + ' / ' + t.model.n_bars + '</b></div>' +
+    '<div class="kv"><span>工况</span><b>L2 6kg 不对称</b></div>' +
+    '<div class="kv"><span>C-3 控制杆</span><b>' + (b ? b.id : '—') + '</b></div>' +
+    '<div class="kv"><span>L / λ / σ_cr</span><b>' + (b ? fmt(b.L_mm, 2) + ' / ' + fmt(b.lambda, 2) + ' / ' + fmt(b.sigma_cr_MPa, 4) : '—') + '</b></div>' +
+    '<div class="kv"><span>C-3 比值 R</span><b style="color:var(--bad)">' + (b ? fmt(b.ratio, 2) : '—') + '</b></div>' +
+    '<div class="kv"><span>最大位移</span><b>' + fmt(t.responses.deflection_mm, 3) + ' mm</b></div>' +
+    '<div style="margin-top:8px;font-size:10.5px;color:var(--ink3)">旧模板把横担做成 4 锥 + 2 拉杆，所以能算出 35.56 这个“长杆失稳”；新网没有锥杆/拉杆，数字换成 C-2/C-5 爆掉。两套数都保留，标签分清。</div>';
+}
+
 /* ---------------- 启动 ---------------- */
 function showErr(e) {
   $('#conn').textContent = 'API 异常：' + e.message;
@@ -653,8 +735,9 @@ function showErr(e) {
     $('#conn').style.color = h.ok ? 'var(--ok)' : 'var(--bad)';
   } catch (e) { showErr(e); }
   try {
+    await loadLegacy();
     await fetchPlan();
-    await loadCase('level2_6kg_asym');
+    if (!state.kb) await loadCase('level2_6kg_asym');
   } catch (e) {
     $('#conn').textContent = '启动失败：' + e.message;
     $('#conn').style.color = 'var(--bad)';

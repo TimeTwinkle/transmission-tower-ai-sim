@@ -1,0 +1,1093 @@
+{
+  "level": 2,
+  "load_case": "level2_6kg_asym",
+  "label": "二级 6kg 不对称",
+  "mesh_kind": "generated",
+  "model": {
+    "n_nodes": 44,
+    "n_bars": 155,
+    "sections": [
+      "2x2"
+    ],
+    "levels": 9,
+    "load_nodes": [
+      {
+        "id": "42"
+      },
+      {
+        "id": "41"
+      }
+    ]
+  },
+  "responses": {
+    "deflection_mm": 1801.99824,
+    "member_stress_MPa": 2706.6359,
+    "top_sway_mm": 0.93893,
+    "min_foot_FZ_N": 8.5804,
+    "uplift_N": 0
+  },
+  "criteria": [
+    {
+      "id": "C-1",
+      "name": "柱脚锚固抗拔",
+      "pass": true,
+      "ratio": 0,
+      "ratio_raw": 0,
+      "formula": "R_c1 = max(-FZ_foot) / (n_screws_per_foot * N_pullout)",
+      "threshold": "screw_pullout_N = 100 N / 颗",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "uplift_N": 0,
+        "cap_per_foot": 600,
+        "screws_per_foot": 6,
+        "pullout_per_screw": 100
+      }
+    },
+    {
+      "id": "C-2",
+      "name": "杆件强度",
+      "pass": false,
+      "ratio": 135.3318,
+      "ratio_raw": 135.331795,
+      "formula": "R_c2 = max(|sigma_i|) / sigma_design ; sigma = N/A",
+      "threshold": "sigma_tensile_design = 60 / 1.5 = 40 MPa ; sigma_comp_design = 30 / 1.5 = 20 MPa ; gamma_m = 1.5 为自设分项系数",
+      "source_kind": "MATERIAL_REFERENCE",
+      "inputs_trace": {
+        "sig_max": 2706.6359,
+        "tensile_ref": 60,
+        "compressive_ref": 30,
+        "tensile_design": 40,
+        "compressive_design": 20,
+        "gamma_m": 1.5
+      }
+    },
+    {
+      "id": "C-3",
+      "name": "压杆整体稳定",
+      "pass": false,
+      "ratio": 1.4408,
+      "ratio_raw": 1.4408120689602262,
+      "formula": "R_c3 = max_i( |N_i| / (pi^2 * E * I_min_i / (mu * L_i)^2) )",
+      "threshold": "sigma_cr = pi^2 * E / (mu * L / r)^2 ; r = sqrt(I_min / A) ; E = 6000 MPa ; mu = 1.0（竖架端夹持/平钧，按面束刚度假定）",
+      "source_kind": "SPEC_MANDATORY",
+      "inputs_trace": {
+        "id": "101",
+        "L_mm": 67.7003,
+        "section_id": "2x2",
+        "I_min": 1.333333,
+        "A": 4,
+        "lambda": 117.2603739452029,
+        "sigma_cr_MPa": 4.306737938750078,
+        "N_N": 24.8208,
+        "stress_MPa": 6.2052,
+        "bars_checked": 155,
+        "E_MPa": 6000,
+        "mu": 1
+      }
+    },
+    {
+      "id": "C-4",
+      "name": "整体抗倾覆",
+      "pass": true,
+      "ratio": 0.0152,
+      "ratio_raw": 0.015151515151515152,
+      "formula": "R_c4 = M_overturn / (M_resist / FS_req)",
+      "threshold": "FS_req = 1.5 ; M_resist = W_total * b_base / 2 ; M_overturn = |M_z_asym|",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "down_N": 20.8395,
+        "uplift_N": 0,
+        "fs_actual": 99,
+        "FS_req": 1.5
+      }
+    },
+    {
+      "id": "C-5",
+      "name": "横担挠度",
+      "pass": false,
+      "ratio": 750.8326,
+      "ratio_raw": 750.8326,
+      "formula": "R_c5 = delta_hang / delta_allow",
+      "threshold": "delta_allow = H / 250 ; H = FIXED_ENVELOPE.tower_height_mm = 600 mm ; 即 delta_allow = 2.4 mm",
+      "source_kind": "SPEC_MANDATORY",
+      "inputs_trace": {
+        "H_mm": 600,
+        "delta_allow_mm": 2.4,
+        "delta_max_mm": 1801.99824
+      }
+    },
+    {
+      "id": "C-6",
+      "name": "胶接节点承载力",
+      "pass": true,
+      "ratio": 0.031,
+      "ratio_raw": 0.031025999999999998,
+      "formula": "R_c6 = max_joint(V_joint) / V_allow",
+      "threshold": "tau_allow = 2 MPa ; glue_area = 400 mm^2 ; 即 V_allow = 800 N",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "glue_tau": 2,
+        "glue_area": 400,
+        "glue_cap_N": 800,
+        "demand_N": 24.8208
+      }
+    }
+  ],
+  "focus": {
+    "id": "101",
+    "group": "column",
+    "N_N": 24.8208,
+    "L_mm": 67.7,
+    "lambda": 117.2603739452029,
+    "sigma_cr_MPa": 4.306737938750078,
+    "sigma_MPa": 6.2052,
+    "A_mm2": 4,
+    "I_min_mm4": 1.333333,
+    "ratio": 1.4408
+  },
+  "template_compare": {
+    "mesh": "旧模板 18 节点 / 56 杆",
+    "c3_control_bar": "b055",
+    "c3_L_mm": 305.4505,
+    "c3_lambda": 529.0559,
+    "c3_sigma_cr_MPa": 0.211567,
+    "c3_ratio": 35.55531,
+    "note": "旧模板只作对照，不参与本文件求解。"
+  },
+  "_debug": {
+    "member_forces": [
+      {
+        "id": "1",
+        "group": "ring",
+        "N_N": 0,
+        "L_mm": 200
+      },
+      {
+        "id": "2",
+        "group": "ring",
+        "N_N": 0,
+        "L_mm": 200
+      },
+      {
+        "id": "3",
+        "group": "ring",
+        "N_N": 0,
+        "L_mm": 200
+      },
+      {
+        "id": "4",
+        "group": "ring",
+        "N_N": 0,
+        "L_mm": 200
+      },
+      {
+        "id": "5",
+        "group": "column",
+        "N_N": 20.687,
+        "L_mm": 67.7
+      },
+      {
+        "id": "6",
+        "group": "brace",
+        "N_N": 0.0849,
+        "L_mm": 203.101
+      },
+      {
+        "id": "7",
+        "group": "brace_x",
+        "N_N": 1.7783,
+        "L_mm": 203.101
+      },
+      {
+        "id": "8",
+        "group": "column",
+        "N_N": 7.9454,
+        "L_mm": 67.7
+      },
+      {
+        "id": "9",
+        "group": "brace",
+        "N_N": 0.5243,
+        "L_mm": 203.101
+      },
+      {
+        "id": "10",
+        "group": "brace_x",
+        "N_N": 0.5243,
+        "L_mm": 203.101
+      },
+      {
+        "id": "11",
+        "group": "column",
+        "N_N": 7.9454,
+        "L_mm": 67.7
+      },
+      {
+        "id": "12",
+        "group": "brace",
+        "N_N": 1.7783,
+        "L_mm": 203.101
+      },
+      {
+        "id": "13",
+        "group": "brace_x",
+        "N_N": 0.0849,
+        "L_mm": 203.101
+      },
+      {
+        "id": "14",
+        "group": "column",
+        "N_N": 20.687,
+        "L_mm": 67.7
+      },
+      {
+        "id": "15",
+        "group": "brace",
+        "N_N": 1.3388,
+        "L_mm": 203.101
+      },
+      {
+        "id": "16",
+        "group": "brace_x",
+        "N_N": 1.3388,
+        "L_mm": 203.101
+      },
+      {
+        "id": "17",
+        "group": "ring",
+        "N_N": -1.4829,
+        "L_mm": 183.333
+      },
+      {
+        "id": "18",
+        "group": "ring",
+        "N_N": -0.8066,
+        "L_mm": 183.333
+      },
+      {
+        "id": "19",
+        "group": "ring",
+        "N_N": -1.4829,
+        "L_mm": 183.333
+      },
+      {
+        "id": "20",
+        "group": "ring",
+        "N_N": -2.1595,
+        "L_mm": 183.333
+      },
+      {
+        "id": "21",
+        "group": "column",
+        "N_N": 21.492,
+        "L_mm": 67.7
+      },
+      {
+        "id": "22",
+        "group": "brace",
+        "N_N": -0.3009,
+        "L_mm": 187.454
+      },
+      {
+        "id": "23",
+        "group": "brace_x",
+        "N_N": 1.5769,
+        "L_mm": 187.454
+      },
+      {
+        "id": "24",
+        "group": "column",
+        "N_N": 7.4595,
+        "L_mm": 67.7
+      },
+      {
+        "id": "25",
+        "group": "brace",
+        "N_N": 0.3276,
+        "L_mm": 187.454
+      },
+      {
+        "id": "26",
+        "group": "brace_x",
+        "N_N": 0.3276,
+        "L_mm": 187.454
+      },
+      {
+        "id": "27",
+        "group": "column",
+        "N_N": 7.4595,
+        "L_mm": 67.7
+      },
+      {
+        "id": "28",
+        "group": "brace",
+        "N_N": 1.5769,
+        "L_mm": 187.454
+      },
+      {
+        "id": "29",
+        "group": "brace_x",
+        "N_N": -0.3009,
+        "L_mm": 187.454
+      },
+      {
+        "id": "30",
+        "group": "column",
+        "N_N": 21.492,
+        "L_mm": 67.7
+      },
+      {
+        "id": "31",
+        "group": "brace",
+        "N_N": 0.949,
+        "L_mm": 187.454
+      },
+      {
+        "id": "32",
+        "group": "brace_x",
+        "N_N": 0.949,
+        "L_mm": 187.454
+      },
+      {
+        "id": "33",
+        "group": "ring",
+        "N_N": -1.3925,
+        "L_mm": 166.667
+      },
+      {
+        "id": "34",
+        "group": "ring",
+        "N_N": -0.6778,
+        "L_mm": 166.667
+      },
+      {
+        "id": "35",
+        "group": "ring",
+        "N_N": -1.3925,
+        "L_mm": 166.667
+      },
+      {
+        "id": "36",
+        "group": "ring",
+        "N_N": -2.1055,
+        "L_mm": 166.667
+      },
+      {
+        "id": "37",
+        "group": "column",
+        "N_N": 21.9413,
+        "L_mm": 67.7
+      },
+      {
+        "id": "38",
+        "group": "brace",
+        "N_N": -0.1719,
+        "L_mm": 171.998
+      },
+      {
+        "id": "39",
+        "group": "brace_x",
+        "N_N": 1.9338,
+        "L_mm": 171.998
+      },
+      {
+        "id": "40",
+        "group": "column",
+        "N_N": 6.546,
+        "L_mm": 67.7
+      },
+      {
+        "id": "41",
+        "group": "brace",
+        "N_N": 0.4096,
+        "L_mm": 171.998
+      },
+      {
+        "id": "42",
+        "group": "brace_x",
+        "N_N": 0.4096,
+        "L_mm": 171.998
+      },
+      {
+        "id": "43",
+        "group": "column",
+        "N_N": 6.546,
+        "L_mm": 67.7
+      },
+      {
+        "id": "44",
+        "group": "brace",
+        "N_N": 1.9338,
+        "L_mm": 171.998
+      },
+      {
+        "id": "45",
+        "group": "brace_x",
+        "N_N": -0.1719,
+        "L_mm": 171.998
+      },
+      {
+        "id": "46",
+        "group": "column",
+        "N_N": 21.9413,
+        "L_mm": 67.7
+      },
+      {
+        "id": "47",
+        "group": "brace",
+        "N_N": 1.3499,
+        "L_mm": 171.998
+      },
+      {
+        "id": "48",
+        "group": "brace_x",
+        "N_N": 1.3499,
+        "L_mm": 171.998
+      },
+      {
+        "id": "49",
+        "group": "ring",
+        "N_N": -1.7452,
+        "L_mm": 150
+      },
+      {
+        "id": "50",
+        "group": "ring",
+        "N_N": -0.7531,
+        "L_mm": 150
+      },
+      {
+        "id": "51",
+        "group": "ring",
+        "N_N": -1.7452,
+        "L_mm": 150
+      },
+      {
+        "id": "52",
+        "group": "ring",
+        "N_N": -2.7449,
+        "L_mm": 150
+      },
+      {
+        "id": "53",
+        "group": "column",
+        "N_N": 22.568,
+        "L_mm": 67.7
+      },
+      {
+        "id": "54",
+        "group": "brace",
+        "N_N": -0.1493,
+        "L_mm": 156.791
+      },
+      {
+        "id": "55",
+        "group": "brace_x",
+        "N_N": 2.2482,
+        "L_mm": 156.791
+      },
+      {
+        "id": "56",
+        "group": "column",
+        "N_N": 5.4866,
+        "L_mm": 67.7
+      },
+      {
+        "id": "57",
+        "group": "brace",
+        "N_N": 0.4194,
+        "L_mm": 156.791
+      },
+      {
+        "id": "58",
+        "group": "brace_x",
+        "N_N": 0.4194,
+        "L_mm": 156.791
+      },
+      {
+        "id": "59",
+        "group": "column",
+        "N_N": 5.4866,
+        "L_mm": 67.7
+      },
+      {
+        "id": "60",
+        "group": "brace",
+        "N_N": 2.2482,
+        "L_mm": 156.791
+      },
+      {
+        "id": "61",
+        "group": "brace_x",
+        "N_N": -0.1493,
+        "L_mm": 156.791
+      },
+      {
+        "id": "62",
+        "group": "column",
+        "N_N": 22.568,
+        "L_mm": 67.7
+      },
+      {
+        "id": "63",
+        "group": "brace",
+        "N_N": 1.6915,
+        "L_mm": 156.791
+      },
+      {
+        "id": "64",
+        "group": "brace_x",
+        "N_N": 1.6915,
+        "L_mm": 156.791
+      },
+      {
+        "id": "65",
+        "group": "ring",
+        "N_N": -2.1041,
+        "L_mm": 133.333
+      },
+      {
+        "id": "66",
+        "group": "ring",
+        "N_N": -0.7307,
+        "L_mm": 133.333
+      },
+      {
+        "id": "67",
+        "group": "ring",
+        "N_N": -2.1041,
+        "L_mm": 133.333
+      },
+      {
+        "id": "68",
+        "group": "ring",
+        "N_N": -3.4406,
+        "L_mm": 133.333
+      },
+      {
+        "id": "69",
+        "group": "column",
+        "N_N": 23.241,
+        "L_mm": 67.7
+      },
+      {
+        "id": "70",
+        "group": "brace",
+        "N_N": -0.0613,
+        "L_mm": 141.912
+      },
+      {
+        "id": "71",
+        "group": "brace_x",
+        "N_N": 2.7396,
+        "L_mm": 141.912
+      },
+      {
+        "id": "72",
+        "group": "column",
+        "N_N": 4.1029,
+        "L_mm": 67.7
+      },
+      {
+        "id": "73",
+        "group": "brace",
+        "N_N": 0.4006,
+        "L_mm": 141.912
+      },
+      {
+        "id": "74",
+        "group": "brace_x",
+        "N_N": 0.4006,
+        "L_mm": 141.912
+      },
+      {
+        "id": "75",
+        "group": "column",
+        "N_N": 4.1029,
+        "L_mm": 67.7
+      },
+      {
+        "id": "76",
+        "group": "brace",
+        "N_N": 2.7396,
+        "L_mm": 141.912
+      },
+      {
+        "id": "77",
+        "group": "brace_x",
+        "N_N": -0.0613,
+        "L_mm": 141.912
+      },
+      {
+        "id": "78",
+        "group": "column",
+        "N_N": 23.241,
+        "L_mm": 67.7
+      },
+      {
+        "id": "79",
+        "group": "brace",
+        "N_N": 2.2189,
+        "L_mm": 141.912
+      },
+      {
+        "id": "80",
+        "group": "brace_x",
+        "N_N": 2.2189,
+        "L_mm": 141.912
+      },
+      {
+        "id": "81",
+        "group": "ring",
+        "N_N": -2.4852,
+        "L_mm": 116.667
+      },
+      {
+        "id": "82",
+        "group": "ring",
+        "N_N": -0.6498,
+        "L_mm": 116.667
+      },
+      {
+        "id": "83",
+        "group": "ring",
+        "N_N": -2.4852,
+        "L_mm": 116.667
+      },
+      {
+        "id": "84",
+        "group": "ring",
+        "N_N": -4.5097,
+        "L_mm": 116.667
+      },
+      {
+        "id": "85",
+        "group": "column",
+        "N_N": 23.9945,
+        "L_mm": 67.7
+      },
+      {
+        "id": "86",
+        "group": "brace",
+        "N_N": -0.0718,
+        "L_mm": 127.475
+      },
+      {
+        "id": "87",
+        "group": "brace_x",
+        "N_N": 3.2111,
+        "L_mm": 127.475
+      },
+      {
+        "id": "88",
+        "group": "column",
+        "N_N": 2.3741,
+        "L_mm": 67.7
+      },
+      {
+        "id": "89",
+        "group": "brace",
+        "N_N": 0.356,
+        "L_mm": 127.475
+      },
+      {
+        "id": "90",
+        "group": "brace_x",
+        "N_N": 0.356,
+        "L_mm": 127.475
+      },
+      {
+        "id": "91",
+        "group": "column",
+        "N_N": 2.3741,
+        "L_mm": 67.7
+      },
+      {
+        "id": "92",
+        "group": "brace",
+        "N_N": 3.2111,
+        "L_mm": 127.475
+      },
+      {
+        "id": "93",
+        "group": "brace_x",
+        "N_N": -0.0718,
+        "L_mm": 127.475
+      },
+      {
+        "id": "94",
+        "group": "column",
+        "N_N": 23.9945,
+        "L_mm": 67.7
+      },
+      {
+        "id": "95",
+        "group": "brace",
+        "N_N": 3.1017,
+        "L_mm": 127.475
+      },
+      {
+        "id": "96",
+        "group": "brace_x",
+        "N_N": 3.1017,
+        "L_mm": 127.475
+      },
+      {
+        "id": "97",
+        "group": "ring",
+        "N_N": -3.5013,
+        "L_mm": 100
+      },
+      {
+        "id": "98",
+        "group": "ring",
+        "N_N": -0.2238,
+        "L_mm": 100
+      },
+      {
+        "id": "99",
+        "group": "ring",
+        "N_N": -3.5013,
+        "L_mm": 100
+      },
+      {
+        "id": "100",
+        "group": "ring",
+        "N_N": -5.7026,
+        "L_mm": 100
+      },
+      {
+        "id": "101",
+        "group": "column",
+        "N_N": 24.8208,
+        "L_mm": 67.7
+      },
+      {
+        "id": "102",
+        "group": "brace",
+        "N_N": 0.388,
+        "L_mm": 113.652
+      },
+      {
+        "id": "103",
+        "group": "brace_x",
+        "N_N": 4.9637,
+        "L_mm": 113.652
+      },
+      {
+        "id": "104",
+        "group": "column",
+        "N_N": -0.382,
+        "L_mm": 67.7
+      },
+      {
+        "id": "105",
+        "group": "brace",
+        "N_N": -0.171,
+        "L_mm": 113.652
+      },
+      {
+        "id": "106",
+        "group": "brace_x",
+        "N_N": -0.171,
+        "L_mm": 113.652
+      },
+      {
+        "id": "107",
+        "group": "column",
+        "N_N": -0.382,
+        "L_mm": 67.7
+      },
+      {
+        "id": "108",
+        "group": "brace",
+        "N_N": 4.9637,
+        "L_mm": 113.652
+      },
+      {
+        "id": "109",
+        "group": "brace_x",
+        "N_N": 0.388,
+        "L_mm": 113.652
+      },
+      {
+        "id": "110",
+        "group": "column",
+        "N_N": 24.8208,
+        "L_mm": 67.7
+      },
+      {
+        "id": "111",
+        "group": "brace",
+        "N_N": 3.8508,
+        "L_mm": 113.652
+      },
+      {
+        "id": "112",
+        "group": "brace_x",
+        "N_N": 3.8508,
+        "L_mm": 113.652
+      },
+      {
+        "id": "113",
+        "group": "ring",
+        "N_N": -1.645,
+        "L_mm": 83.333
+      },
+      {
+        "id": "114",
+        "group": "ring",
+        "N_N": 0.1138,
+        "L_mm": 83.333
+      },
+      {
+        "id": "115",
+        "group": "ring",
+        "N_N": -1.645,
+        "L_mm": 83.333
+      },
+      {
+        "id": "116",
+        "group": "ring",
+        "N_N": -9.6628,
+        "L_mm": 83.333
+      },
+      {
+        "id": "117",
+        "group": "column",
+        "N_N": 23.4061,
+        "L_mm": 67.7
+      },
+      {
+        "id": "118",
+        "group": "brace",
+        "N_N": 2.5947,
+        "L_mm": 100.692
+      },
+      {
+        "id": "119",
+        "group": "brace_x",
+        "N_N": 5.4479,
+        "L_mm": 100.692
+      },
+      {
+        "id": "120",
+        "group": "column",
+        "N_N": -2.3588,
+        "L_mm": 67.7
+      },
+      {
+        "id": "121",
+        "group": "brace",
+        "N_N": -1.0091,
+        "L_mm": 100.692
+      },
+      {
+        "id": "122",
+        "group": "brace_x",
+        "N_N": -1.0091,
+        "L_mm": 100.692
+      },
+      {
+        "id": "123",
+        "group": "column",
+        "N_N": -2.3588,
+        "L_mm": 67.7
+      },
+      {
+        "id": "124",
+        "group": "brace",
+        "N_N": 5.4479,
+        "L_mm": 100.692
+      },
+      {
+        "id": "125",
+        "group": "brace_x",
+        "N_N": 2.5947,
+        "L_mm": 100.692
+      },
+      {
+        "id": "126",
+        "group": "column",
+        "N_N": 23.4061,
+        "L_mm": 67.7
+      },
+      {
+        "id": "127",
+        "group": "brace",
+        "N_N": 7.7205,
+        "L_mm": 100.692
+      },
+      {
+        "id": "128",
+        "group": "brace_x",
+        "N_N": 7.7205,
+        "L_mm": 100.692
+      },
+      {
+        "id": "129",
+        "group": "ring",
+        "N_N": -1.0413,
+        "L_mm": 66.667
+      },
+      {
+        "id": "130",
+        "group": "ring",
+        "N_N": 0.0948,
+        "L_mm": 66.667
+      },
+      {
+        "id": "131",
+        "group": "ring",
+        "N_N": -1.0413,
+        "L_mm": 66.667
+      },
+      {
+        "id": "132",
+        "group": "ring",
+        "N_N": -0.7777,
+        "L_mm": 66.667
+      },
+      {
+        "id": "133",
+        "group": "column",
+        "N_N": 0.1373,
+        "L_mm": 67.7
+      },
+      {
+        "id": "134",
+        "group": "brace",
+        "N_N": 0.2376,
+        "L_mm": 88.976
+      },
+      {
+        "id": "135",
+        "group": "brace_x",
+        "N_N": -2.3334,
+        "L_mm": 88.976
+      },
+      {
+        "id": "136",
+        "group": "column",
+        "N_N": -1.2855,
+        "L_mm": 67.7
+      },
+      {
+        "id": "137",
+        "group": "brace",
+        "N_N": -0.5727,
+        "L_mm": 88.976
+      },
+      {
+        "id": "138",
+        "group": "brace_x",
+        "N_N": -0.5727,
+        "L_mm": 88.976
+      },
+      {
+        "id": "139",
+        "group": "column",
+        "N_N": -1.2855,
+        "L_mm": 67.7
+      },
+      {
+        "id": "140",
+        "group": "brace",
+        "N_N": -2.3334,
+        "L_mm": 88.976
+      },
+      {
+        "id": "141",
+        "group": "brace_x",
+        "N_N": 0.2376,
+        "L_mm": 88.976
+      },
+      {
+        "id": "142",
+        "group": "column",
+        "N_N": 0.1373,
+        "L_mm": 67.7
+      },
+      {
+        "id": "143",
+        "group": "brace",
+        "N_N": 0.1047,
+        "L_mm": 88.976
+      },
+      {
+        "id": "144",
+        "group": "brace_x",
+        "N_N": 0.1047,
+        "L_mm": 88.976
+      },
+      {
+        "id": "145",
+        "group": "ring",
+        "N_N": -2.3574,
+        "L_mm": 50
+      },
+      {
+        "id": "146",
+        "group": "ring",
+        "N_N": 0.7198,
+        "L_mm": 50
+      },
+      {
+        "id": "147",
+        "group": "ring",
+        "N_N": -2.3574,
+        "L_mm": 50
+      },
+      {
+        "id": "148",
+        "group": "ring",
+        "N_N": 0.8974,
+        "L_mm": 50
+      },
+      {
+        "id": "149",
+        "group": "arm",
+        "N_N": -1.8579,
+        "L_mm": 33.335
+      },
+      {
+        "id": "150",
+        "group": "arm",
+        "N_N": -1.8579,
+        "L_mm": 33.335
+      },
+      {
+        "id": "151",
+        "group": "arm",
+        "N_N": 0,
+        "L_mm": 92
+      },
+      {
+        "id": "152",
+        "group": "arm",
+        "N_N": 1.1075,
+        "L_mm": 33.335
+      },
+      {
+        "id": "153",
+        "group": "arm",
+        "N_N": 1.1075,
+        "L_mm": 33.335
+      },
+      {
+        "id": "154",
+        "group": "arm",
+        "N_N": 0,
+        "L_mm": 92
+      },
+      {
+        "id": "155",
+        "group": "arm_tie",
+        "N_N": 2.3653,
+        "L_mm": 66
+      }
+    ]
+  },
+  "kernel_sha256": "87072bee7234f1291dcb98429defa5290312c6381a7b6b23b475e905743d6e6a",
+  "generated_at_utc": "2026-11-27T03:04:03.510Z"
+}

@@ -17,9 +17,10 @@ const { buildZip } = require('./zip.js');
 const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = path.join(ROOT, 'server', 'data');
 
-const PARAM_FILES = ['criteria_frozen.json'];
+const PARAM_FILES = ['criteria_frozen.json', 'criteria_frozen_genmesh.json'];
 const RESULT_FILES = [
   'result_level1.json', 'result_level2.json', 'result_level3.json',
+  'gen_result_level1.json', 'gen_result_level2.json', 'gen_result_level3.json',
   'threshold_scan.json', 'truss_frame_deviation.json', 'boundary_intervals.json',
   'c3_critical.json', 'c3_iteration_sequence.json',
 ];
@@ -36,7 +37,7 @@ function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
-function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries }) {
+function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries, gen, genLevels, meshDoc }) {
   const df = frozen.design_factors || {};
   const dv = (frozen.structure && frozen.structure.design_variables) || {};
 
@@ -56,10 +57,18 @@ function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, ent
   ).join('\n');
 
   const checkCount = 3 * (2 + 12) + (seq.section_ladder || []).length * 2;
+  const genCheckCount = 3 * (2 + 12);
+  const genRows = genLevels.map(({ n, j }) => {
+    const c3 = (j.criteria || []).find((c) => c.id === 'C-3') || {};
+    const c2 = (j.criteria || []).find((c) => c.id === 'C-2') || {};
+    const c5 = (j.criteria || []).find((c) => c.id === 'C-5') || {};
+    return `| G${n} ${j.label} | ${Number(j.responses.deflection_mm).toFixed(2)} mm | ${Number(j.responses.member_stress_MPa).toFixed(2)} MPa | ${Number(c2.ratio).toFixed(2)} | ${Number(c3.ratio).toFixed(4)} | ${Number(c5.ratio).toFixed(2)} |`;
+  }).join('\n');
 
   return `# 输电塔 AI 辅助设计与仿真建模 · 离线证据包
 
-- 冻结组：**${group}**
+- 统一网格冻结组：**${gen ? gen.version : '缺失'}**（画布/求解/计算书共用 ${meshDoc ? meshDoc.counts.nodes + '/' + meshDoc.counts.bars : '—'} 网格）
+- 旧模板冻结组：**${group}**（18/56，仅对照）
 - 生成时间（UTC）：${generatedAt}
 - 包内文件：${entries.length + 2} 个（含本说明与 \`manifest.json\`；清单与 SHA-256 见后者）
 - 唯一依赖：**Node.js ≥ 18**（不需要 \`npm install\`，不需要联网）
@@ -90,7 +99,7 @@ node rerun.js
 3. 把结果与 \`data/result/result_level{1,2,3}.json\`、\`data/result/c3_iteration_sequence.json\` **逐项比对**；
 4. 容差 5e-4 + 1e-5 相对；任何一项超出即打印 FAIL 并返回退出码 1。
 
-核对范围：3 工况 ×（位移 + 应力 + 6 条判据比值 + C-3 通过标志）+ C-3 截面阶梯 9 档 × 2 = **${checkCount} 项**。
+核对范围：旧模板 3 工况 ×（位移 + 应力 + 6 条判据比值 + 通过标志）+ C-3 截面阶梯 9 档 × 2 = **${checkCount} 项**；统一网格 3 工况 × 同样 14 项 = **${genCheckCount} 项**。合计 **${checkCount + genCheckCount} 项**。旧模板的 **${checkCount} 项保持不动**，保证历史快照仍可复现。
 
 ## 包内有什么
 
@@ -99,8 +108,9 @@ node rerun.js
 | \`README.md\` | 本说明 |
 | \`rerun.js\` | 离线重跑核对脚本 |
 | \`kernel/engine.js\` | 计算内核（直接刚度法 + 六判据 + C-3 Euler 复核） |
-| \`data/param/\` | 冻结阈值组 \`criteria_frozen.json\` |
-| \`data/result/\` | 三工况实算、阈值扫描、双维度偏差、边界区间、C-3 临界条件与迭代序列 |
+| \`data/param/\` | 冻结阈值组 \`criteria_frozen.json\`（旧模板）与 \`criteria_frozen_genmesh.json\`（统一网格） |
+| \`data/model/\` | \`generated_mesh.json\`：交给内核的节点/杆件/截面/支座/挂点原始表 |
+| \`data/result/\` | 三工况实算（旧模板 + 统一网格）、阈值扫描、双维度偏差、边界区间、C-3 临界条件与迭代序列 |
 | \`data/evidence/\` | 独立基准、AI 出错档案、局限章节、证据快照、导入与 OCR 摸底 |
 | \`sample_body.json\` | \`POST /api/solve\` 的完整请求体样例 |
 | \`manifest.json\` | 每个文件的字节数与 SHA-256 |
@@ -113,7 +123,22 @@ node rerun.js
 |---|---|---|---|---|
 ${levelRows}
 
-C-3 截面阶梯（同一控制杆、同一工况 ${seq.load_case || 'L2'}，只换截面）：
+## 统一网格 v2（画布 = 求解 = 计算书）
+
+旧模板是把 18 节点 / 56 杆硬编码在 \`buildTowerModel\` 里，画布 44/155 从未参与计算。
+v2 把生成器输出直接交给内核：节点、杆件、逐杆截面、支座、挂点全部来自 \`data/model/generated_mesh.json\`。
+同一张网、同一份内核，三工况结果如下：
+
+| 工况 | 最大位移 | 最大杆件应力 | C-2 | C-3 | C-5 |
+|---|---|---|---|---|---|
+${genRows}
+
+变化原因（如实写，不修饰）：旧模板 4 个 200mm 高大层，控制杆 L=305.45mm、λ=529.06、σ_cr=0.2116MPa，C-3=35.56；
+统一网格 9 层，杆长 67.7mm、λ=117.26、σ_cr=4.3067MPa，C-3 降到 1.44（L2）。
+但同一张网也暴露画布横担只是“端部—中点”单根悬臂，缺锥杆/拉杆，2×2 截面下 C-2=135.33、C-5=750.83，塔在 6kg 下不成立。
+旧模板的 35.56 与统一网格的 1.44 是两个口径，标签分清，不混用。
+
+C-3 截面阶梯（旧模板，同一控制杆、同一工况 ${seq.load_case || 'L2'}，只换截面）：
 
 | 截面 | A (mm²) | I_min (mm⁴) | 长细比 λ | σ_cr (MPa) | C-3 比值 | 结论 |
 |---|---|---|---|---|---|---|
@@ -191,22 +216,28 @@ function buildOfflinePackage() {
   const levels = [1, 2, 3].map((n) => ({ n, j: readJsonFile(path.join(DATA, 'result', `result_level${n}.json`)) }));
   const seq = readJsonFile(path.join(DATA, 'result', 'c3_iteration_sequence.json'));
   const limitations = readJsonFile(path.join(DATA, 'evidence', 'limitation_chapter.json'));
+  const gen = readJsonFile(path.join(DATA, 'param', 'criteria_frozen_genmesh.json'));
+  const genLevels = [1, 2, 3].map((n) => ({ n, j: readJsonFile(path.join(DATA, 'result', `gen_result_level${n}.json`)) }));
+  const meshDoc = readJsonFile(path.join(DATA, 'model', 'generated_mesh.json'));
 
   for (const f of PARAM_FILES) add('data/param/' + f, fs.readFileSync(path.join(DATA, 'param', f)));
   for (const f of RESULT_FILES) add('data/result/' + f, fs.readFileSync(path.join(DATA, 'result', f)));
   for (const f of EVIDENCE_FILES) add('data/evidence/' + f, fs.readFileSync(path.join(DATA, 'evidence', f)));
+  add('data/model/generated_mesh.json', fs.readFileSync(path.join(DATA, 'model', 'generated_mesh.json')));
 
   add('kernel/engine.js', fs.readFileSync(path.join(ROOT, 'server', 'kernel', 'engine.js')));
   add('rerun.js', fs.readFileSync(path.join(__dirname, 'rerun.template.js')));
   add('sample_body.json', JSON.stringify(buildSampleBody(frozen), null, 2) + '\n');
 
   const generatedAt = new Date().toISOString();
-  const readme = buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries });
+  const readme = buildReadme({ group, generatedAt, frozen, levels, seq, limitations, entries, gen, genLevels, meshDoc });
   add('README.md', readme);
 
   const manifest = {
     package: 'tower-evidence-offline',
     frozen_group: group,
+    canonical_group: gen.version,
+    canonical_mesh: { nodes: meshDoc.counts.nodes, bars: meshDoc.counts.bars },
     generated_at_utc: generatedAt,
     node_requirement: '>=18',
     how_to_run: 'node rerun.js',

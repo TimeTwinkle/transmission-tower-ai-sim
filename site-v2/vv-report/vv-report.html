@@ -223,7 +223,7 @@ footer .sources .src-url { display: block; margin-top: .15rem; font-size: .78rem
       </tbody>
     </table></div>
     <p class="small muted">全部随机数为确定性种子（xorshift32 + Box-Muller），全部特征值迭代为确定性初值，逐字节可复现。</p>
-    <p class="small muted">离线证据包（评委断网、服务器关闭时可自行复算核对）：<a href="/api/evidence/package.zip" download="tower-evidence-offline-v1-frozen.zip">下载 tower-evidence-offline-v1-frozen.zip</a> · 解压后 <span class="mono">node rerun.js</span> 逐项核对 60 个数字，超出容差即 FAIL。</p>
+    <p class="small muted">离线证据包（评委断网、服务器关闭时可自行复算核对）：<a href="/api/evidence/package.zip" download="tower-evidence-offline-v1-frozen.zip">下载 tower-evidence-offline-v1-frozen.zip</a> · 解压后 <span class="mono">node rerun.js</span> 逐项核对 <strong>102 个数字</strong>（旧模板 60 项保持不动 + 统一网格 44/155 的 42 项），超出容差即 FAIL。</p>
   </section>
 
   <footer>

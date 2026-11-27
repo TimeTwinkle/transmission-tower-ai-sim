@@ -313,11 +313,16 @@ var Engine = (() => {
         const loadNodes = st.load_nodes;
         const hangs = {};
         loadNodes.forEach((ln, i) => {
-          hangs[`L${i}`] = ln.id;
+          // 两个挂点按“右、左”命名，与荷载向量 kg_right/kg_left 对齐；更多挂点保留 L{i}
+          hangs[i === 0 ? "right" : i === 1 ? "left" : `L${i}`] = ln.id;
         });
         const totalLen = bars.reduce((s, b) => s + b.L_mm, 0);
         const firstSec = bars[0].section_id;
         const A = SECTIONS[firstSec].A_mm2;
+        // 质量按逐杆截面积分，而不是拿首杆面积乘全长（任意网格必须逐杆算）
+        const density = Number((st.material || {}).density_g_cm3 || 0.8);
+        let volume_mm3 = 0;
+        for (const b of bars) volume_mm3 += b.L_mm * (SECTIONS[b.section_id] || SECTIONS['2x2']).A_mm2;
         return {
           nodes,
           bars,
@@ -329,9 +334,11 @@ var Engine = (() => {
             n_nodes: Object.keys(nodes).length,
             n_bars: bars.length,
             total_length_mm: round(totalLen, 2),
-            mass_g: round(totalLen * A / 1e3 * Number((st.material || {}).density_g_cm3 || 0.8), 3),
+            mass_g: round(volume_mm3 / 1e3 * density, 3),
             section_area_mm2: A,
-            form_note: "\u901A\u7528\u6746\u7CFB\uFF08\u7528\u6237\u58F0\u660E\u6216 CAD/\u8BA1\u7B97\u4E66\u89E3\u6790\uFF09\uFF1B\u622A\u9762\u53D6\u9996\u6746\uFF0C\u9010\u6746\u622A\u9762\u89C1 bars"
+            section_ids: Array.from(new Set(bars.map((b) => b.section_id))),
+            mesh_kind: "generic",
+            form_note: "\u901A\u7528\u6746\u7CFB\uFF08\u7528\u6237\u58F0\u660E\u6216 CAD/\u8BA1\u7B97\u4E66\u89E3\u6790\uFF09\uFF1B\u9010\u6746\u622A\u9762\u89C1 bars\uFF0C\u8D28\u91CF\u6309\u9010\u6746\u4F53\u79EF\u79EF\u5206"
           }
         };
       }
@@ -585,7 +592,9 @@ var Engine = (() => {
         const hangDisp = {};
         for (const [side, hid] of Object.entries(model.hangs))
           hangDisp[side] = round(u[dofPer * idx[hid] + 2], 5);
-        const topIds = Object.entries(model.nodes).filter(([, v]) => Math.abs(v.z - 600) < 1e-6).map(([k]) => k);
+        // 顶部标高取真实网格最高点，不再写死 600（生成器可改塔高）
+        const zMax = Math.max(...Object.values(model.nodes).map((v) => Number(v.z) || 0));
+        const topIds = Object.entries(model.nodes).filter(([, v]) => Math.abs(v.z - zMax) < 1e-6).map(([k]) => k);
         let topSway = 0;
         for (const t of topIds)
           topSway = Math.max(topSway, Math.hypot(u[dofPer * idx[t]], u[dofPer * idx[t] + 1]));

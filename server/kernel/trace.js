@@ -27,15 +27,15 @@ function sectionProps(sid, E_MPa, schema) {
 }
 
 const PROVENANCE = [
-  { step: '1 荷载', fn: 'resolveLoadCase / buildLoadVector', file: 'server/kernel/engine.js', lines: 'L57-L69 / L569-L582', role: 'kg → N，左右挂点分配；持荷时间取自工况表' },
-  { step: '2 几何', fn: 'buildTowerModel', file: 'server/kernel/engine.js', lines: 'L217-L297', role: '四棱台节点坐标、柱/环/斜撑/横担锥/拉杆连接表' },
-  { step: '3 单元刚度', fn: 'frameElement / trussElement', file: 'server/kernel/engine.js', lines: 'L485-L568', role: '局部 12×12（刚架）或 6×6（桁架）单元刚度 + 坐标变换' },
-  { step: '4 总刚组装', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L695-L701', role: '按自由度映射累加总刚 K' },
-  { step: '5 约束处理', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L703-L711', role: '柱脚 6 DOF 固定；取自由自由度子矩阵 Kff；对角正则化' },
-  { step: '6 位移解', fn: 'linalg.solve', file: 'server/kernel/engine.js', lines: 'L404-L453', role: '带比例主元的高斯消元解 Kff·u=F' },
-  { step: '7 反力', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L715-L720', role: 'R = K·u − F' },
-  { step: '8 杆件内力', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L721-L740', role: 'fl = kloc·T·u_e；轴力 N=fl[0]，弯曲应力叠加' },
-  { step: '9 C-3 稳定', fn: 'evaluateCriteria', file: 'server/kernel/engine.js', lines: 'L857-L884', role: 'r=√(I/A)，λ=μL/r，σ_cr=π²E/λ²，R=σ/σ_cr' },
+  { step: '1 荷载', fn: 'resolveLoadCase / buildLoadVector', file: 'server/kernel/engine.js', lines: 'L57-L69 / L576-L589', role: 'kg → N，左右挂点分配；持荷时间取自工况表' },
+  { step: '2 几何', fn: 'buildTowerModel', file: 'server/kernel/engine.js', lines: 'L217-L297', role: '旧模板：四棱台节点坐标、柱/环/斜撑/横担锥/拉杆连接表' },
+  { step: '3 单元刚度', fn: 'frameElement / trussElement', file: 'server/kernel/engine.js', lines: 'L492-L575', role: '局部 12×12（刚架）或 6×6（桁架）单元刚度 + 坐标变换' },
+  { step: '4 总刚组装', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L700-L710', role: '按自由度映射累加总刚 K' },
+  { step: '5 约束处理', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L711-L720', role: '柱脚 6 DOF 固定；取自由自由度子矩阵 Kff；对角正则化' },
+  { step: '6 位移解', fn: 'linalg.solve', file: 'server/kernel/engine.js', lines: 'L411-L460', role: '带比例主元的高斯消元解 Kff·u=F' },
+  { step: '7 反力', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L724-L729', role: 'R = K·u − F' },
+  { step: '8 杆件内力', fn: 'solveFrame（同构循环）', file: 'server/kernel/engine.js', lines: 'L730-L750', role: 'fl = kloc·T·u_e；轴力 N=fl[0]，弯曲应力叠加' },
+  { step: '9 C-3 稳定', fn: 'evaluateCriteria', file: 'server/kernel/engine.js', lines: 'L866-L905', role: 'r=√(I/A)，λ=μL/r，σ_cr=π²E/λ²，R=σ/σ_cr' },
 ];
 
 function buildTrace(params, kernel) {
@@ -166,10 +166,16 @@ function buildTrace(params, kernel) {
       N = e.EA / e.len * L.dot(e.c, du);
       stress = N / e.pr.A;
     }
+    let V = 0, M = 0;
+    if (fl) {
+      V = Math.max(Math.abs(fl[1]), Math.abs(fl[2]), Math.abs(fl[7]), Math.abs(fl[8]));
+      M = Math.max(Math.abs(fl[4]), Math.abs(fl[5]), Math.abs(fl[10]), Math.abs(fl[11]));
+    }
     return {
       id: e.b.id, group: e.b.group, n1: e.b.n1, n2: e.b.n2,
-      L_mm: round(e.len, 4), N_N: round(N, 6), stress_MPa: round(stress, 6),
-      _N: N, _fl: fl,
+      L_mm: round(e.len, 4), N_N: round(N, 6), V_N: round(V, 6), M_Nmm: round(M, 6),
+      stress_MPa: round(stress, 6),
+      _N: N, _V: V, _M: M, _fl: fl,
     };
   });
 
@@ -192,6 +198,12 @@ function buildTrace(params, kernel) {
   });
   let c3max = c3bars[0];
   for (const row of c3bars) if (row._ratio > c3max._ratio) c3max = row;
+  // 模板有 b055；任意网格没有，则默认取 C-3 控制杆，也允许 param.focus_bar 指定
+  let focusId = params.focus_bar
+    || (model.bars.some((b) => b.id === 'b055') ? 'b055' : c3max.id);
+  let focus = c3bars.find((x) => x.id === focusId) || null;
+  let focusElem = elems.find((e) => e.b.id === focusId) || null;
+  let focusMem = members.find((m) => m.id === focusId) || null;
   const b055 = c3bars.find((x) => x.id === 'b055') || null;
   const b055elem = elems.find((e) => e.b.id === 'b055') || null;
   const b055mem = members.find((m) => m.id === 'b055') || null;
@@ -200,19 +212,36 @@ function buildTrace(params, kernel) {
   const ref = kernel.solve(params);
   if (ref.error) throw new Error('官方求解失败：' + JSON.stringify(ref.details || ref.error));
   const c3ref = (ref.criteria || []).find((c) => c.id === 'C-3') || {};
+  // 与 Engine.solve 认定的控制杆对齐（同比值并列时取官方那一根，避免 101/110 两说）
+  const officialC3Id = c3ref.inputs_trace && c3ref.inputs_trace.id;
+  if (officialC3Id) {
+    const row = c3bars.find((x) => x.id === officialC3Id);
+    if (row) {
+      c3max = row; focusId = row.id;
+      focus = row;
+      focusElem = elems.find((e) => e.b.id === focusId) || null;
+      focusMem = members.find((m) => m.id === focusId) || null;
+    }
+  }
   const refN055 = ((ref._debug && ref._debug.member_forces) || []).find((m) => m.id === 'b055');
+  const refNFocus = ((ref._debug && ref._debug.member_forces) || []).find((m) => m.id === focusId);
   const rawMaxHang = Math.max(0, ...Object.values((kind === 'frame' ? hangDispFrame(model, idx, u, dofPer) : hangDispFrame(model, idx, u, dofPer))).map(Math.abs));
   const diffs = {
     deflection: Math.abs(rawMaxHang - ref.responses.deflection_mm),
     stress: Math.abs(round(Math.max(0, ...members.map((m) => Math.abs(m._N || 0) ? Math.abs(m.stress_MPa) : 0)), 4) - ref.responses.member_stress_MPa),
     c3_ratio: Math.abs(c3max._ratio - (c3ref.ratio_raw != null ? c3ref.ratio_raw : NaN)),
     b055_N: b055mem && refN055 ? Math.abs(b055mem._N - refN055.N_N) : 0,
+    focus_N: focusMem && refNFocus ? Math.abs(focusMem._N - refNFocus.N_N) : 0,
   };
   // 官方 responses/criteria 已按 4~5 位小数落盘，容差按落盘精度设定
-  const tol = { deflection: 1e-5, stress: 1e-3, c3_ratio: 1e-4, b055_N: 1e-3 };
+  const tol = { deflection: 1e-5, stress: 1e-3, c3_ratio: 1e-4, b055_N: 1e-3, focus_N: 1e-3 };
   const checkPass = Object.keys(diffs).every((k) => Number.isFinite(diffs[k]) ? diffs[k] <= tol[k] : true);
 
   const criteriaSummary = (ref.criteria || []).filter((c) => c.id === 'C-1' || c.id === 'C-4').map((c) => ({
+    id: c.id, name: c.name, pass: c.pass, ratio: c.ratio, ratio_raw: c.ratio_raw,
+    threshold: c.threshold, formula: c.formula, inputs: c.inputs, inputs_trace: c.inputs_trace,
+  }));
+  const criteriaAll = (ref.criteria || []).map((c) => ({
     id: c.id, name: c.name, pass: c.pass, ratio: c.ratio, ratio_raw: c.ratio_raw,
     threshold: c.threshold, formula: c.formula, inputs: c.inputs, inputs_trace: c.inputs_trace,
   }));
@@ -246,6 +275,17 @@ function buildTrace(params, kernel) {
 
   const engineSha = crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'engine.js'))).digest('hex');
 
+  const elemOut = (el, mem) => el ? {
+    id: el.b.id, n1: el.b.n1, n2: el.b.n2, group: el.b.group,
+    L_mm: round(el.len, 6), section_id: el.b.section_id, props: el.pr,
+    dofs: el.dofs,
+    kloc: roundMat(el.kloc, 6),
+    T: el.T ? roundMat(el.T, 6) : null,
+    kg: roundMat(el.kg, 6),
+    u_e: el.dofs.map((d) => round(u[d], 8)),
+    fl: mem && mem._fl ? mem._fl.map((x) => round(x, 6)) : null,
+  } : null;
+
   const out = {
     schema_version: schema.SCHEMA_VERSION,
     frozen_group: 'v1-frozen',
@@ -272,20 +312,12 @@ function buildTrace(params, kernel) {
       metrics: model.metrics,
     },
     section_material: {
-      section_id: st.design_variables ? st.design_variables.section_id : model.bars[0].section_id,
-      section: schema.SECTIONS[st.design_variables ? st.design_variables.section_id : model.bars[0].section_id],
+      section_id: st.section_id || (st.design_variables && st.design_variables.section_id) || model.bars[0].section_id,
+      section: schema.SECTIONS[st.section_id || (st.design_variables && st.design_variables.section_id) || model.bars[0].section_id],
       material: { E_GPa: Number(mat.E_GPa), E_MPa, tensile_MPa: Number(mat.tensile_MPa), compressive_MPa: Number(mat.compressive_MPa), density_g_cm3: Number(mat.density_g_cm3), poisson: schema.ASSUMPTIONS.poisson_ratio },
     },
-    element_b055: b055elem ? {
-      id: 'b055', n1: b055elem.b.n1, n2: b055elem.b.n2, group: b055elem.b.group,
-      L_mm: round(b055elem.len, 6), section_id: b055elem.b.section_id, props: b055elem.pr,
-      dofs: b055elem.dofs,
-      kloc: roundMat(b055elem.kloc, 6),
-      T: b055elem.T ? roundMat(b055elem.T, 6) : null,
-      kg: roundMat(b055elem.kg, 6),
-      u_e: b055elem.dofs.map((d) => round(u[d], 8)),
-      fl: b055mem && b055mem._fl ? b055mem._fl.map((x) => round(x, 6)) : null,
-    } : null,
+    element_b055: elemOut(b055elem, b055mem),
+    element_focus: elemOut(focusElem, focusMem),
     assembly: {
       K: roundMat(K, 6),
       nnz, symmetry_max_abs_diff: round(symMax, 12),
@@ -307,14 +339,35 @@ function buildTrace(params, kernel) {
     },
     reactions,
     criteria_summary: criteriaSummary,
+    criteria_all: criteriaAll,
+    responses: {
+      deflection_mm: ref.responses.deflection_mm,
+      member_stress_MPa: ref.responses.member_stress_MPa,
+      top_sway_mm: ref.responses.top_sway_mm,
+      min_foot_FZ_N: ref.responses.min_foot_FZ_N,
+      uplift_N: ref.responses.uplift_N,
+    },
     load_path: loadPath,
-    members: members.map((m) => ({ id: m.id, group: m.group, L_mm: m.L_mm, N_N: m.N_N, stress_MPa: m.stress_MPa })),
+    members: members.map((m) => ({ id: m.id, group: m.group, L_mm: m.L_mm, N_N: m.N_N, V_N: m.V_N, M_Nmm: m.M_Nmm, stress_MPa: m.stress_MPa })),
     c3: {
       mu, E_MPa, gamma_note: 'σ_cr = π²E/(μL/r)²，r=√(I_min/A)，R=σ/σ_cr',
       max: {
         id: c3max.id, L_mm: c3max.L_mm, lambda: c3max.lambda, sigma_cr_MPa: c3max.sigma_cr_MPa,
         N_N: c3max.N_N, sigma_MPa: c3max.sigma_MPa, ratio: round(c3max._ratio, 6),
       },
+      focus: focus ? {
+        id: focus.id, group: focus.group,
+        L_mm: focus.L_mm, A_mm2: focus.A_mm2, I_min_mm4: focus.I_min_mm4,
+        r_mm: focus.r_mm, lambda: focus.lambda, sigma_cr_MPa: focus.sigma_cr_MPa,
+        N_N: focus.N_N, sigma_MPa: focus.sigma_MPa, ratio: round(focus._ratio, 6),
+        steps: [
+          `r = √(${focus.I_min_mm4}/${focus.A_mm2}) = ${focus.r_mm} mm`,
+          `λ = μL/r = ${mu}×${focus.L_mm}/${focus.r_mm} = ${focus.lambda}`,
+          `σ_cr = π²×${E_MPa}/λ² = ${focus.sigma_cr_MPa} MPa`,
+          `σ = N/A = ${focus.N_N}/${focus.A_mm2} = ${focus.sigma_MPa} MPa`,
+          `R = σ/σ_cr = ${round(focus._ratio, 6)}`,
+        ],
+      } : null,
       b055: b055 ? {
         L_mm: b055.L_mm, A_mm2: b055.A_mm2, I_min_mm4: b055.I_min_mm4,
         r_mm: b055.r_mm, lambda: b055.lambda, sigma_cr_MPa: b055.sigma_cr_MPa,
@@ -339,15 +392,30 @@ function buildTrace(params, kernel) {
         member_stress_MPa: ref.responses.member_stress_MPa,
         c3_ratio: c3ref.ratio_raw != null ? round(c3ref.ratio_raw, 8) : null,
         b055_N: refN055 ? refN055.N_N : null,
+        focus_N: refNFocus ? refNFocus.N_N : null,
       },
       diffs: Object.fromEntries(Object.entries(diffs).map(([k, v]) => [k, round(v, 10)])),
       tolerance: tol,
       pass: checkPass,
       note: '追踪器与 Engine.solve 走同一批内核函数；上表为逐项差值，超出容差会拒绝出报告。',
     },
-    provenance: PROVENANCE,
+    mesh: st.preset === 'transmission_tower' ? {
+      kind: 'template', label: '旧模板（18 节点 / 56 杆 / 4 标高）',
+      n_nodes: ids.length, n_bars: model.bars.length,
+      sections: Array.from(new Set(model.bars.map((b) => b.section_id))),
+    } : {
+      kind: 'generated', label: `生成器网格（${ids.length} 节点 / ${model.bars.length} 杆）`,
+      n_nodes: ids.length, n_bars: model.bars.length,
+      sections: Array.from(new Set(model.bars.map((b) => b.section_id))),
+      source: 'server/design/towerGen.js → preset=generic',
+    },
+    provenance: st.preset === 'transmission_tower' ? PROVENANCE : PROVENANCE.map((p) => {
+      if (p.step.startsWith('2 ')) return { ...p, fn: 'buildGenericModel', lines: 'L298-L352', role: '生成器给定的节点/杆件/逐杆截面/支座/挂点直接建模；不走 18 节点模板' };
+      if (p.step.startsWith('3 ')) return { ...p, role: p.role + '；截面来自生成器逐杆 section_id' };
+      return p;
+    }),
     kernel_sha256: engineSha,
-    meta: { params },
+    meta: { params, focus_bar: focusId },
   };
   if (!checkPass) {
     const e = new Error('计算书与官方内核结果不一致，已拒绝输出');
@@ -375,24 +443,29 @@ function computeLoadPath(model, members, lc, feet) {
     for (let guard = 0; guard < 40; guard++) {
       if (feet.includes(cur)) break;
       const curZ = model.nodes[cur].z;
-      const cands = (adj[cur] || []).filter((e) => !visited.has(e.to)).map((e) => ({
-        to: e.to, i: e.i, N: Math.abs(members[e.i]._N || 0), z: model.nodes[e.to].z,
-      }));
+      const cands = (adj[cur] || []).filter((e) => !visited.has(e.to)).map((e) => {
+        const m = members[e.i];
+        // 刚架杆件的传力不一定走轴力：横担悬臂靠剪力/弯矩，故用力指标 F = max(|N|,|V|)
+        return { to: e.to, i: e.i, F: Math.max(Math.abs(m._N || 0), Math.abs(m._V || 0)), z: model.nodes[e.to].z };
+      });
       if (!cands.length) break;
       const lower = cands.filter((c) => c.z < curZ - 1e-6); // 优先向柱脚方向（标高下降）
       const pool = lower.length ? lower : cands;
-      pool.sort((a, b) => b.N - a.N);
+      pool.sort((a, b) => b.F - a.F);
       const pick = pool[0];
+      const pm = members[pick.i];
       bars.push({
         id: model.bars[pick.i].id, group: model.bars[pick.i].group,
-        N_N: members[pick.i].N_N, L_mm: model.bars[pick.i].L_mm,
+        N_N: pm.N_N, V_N: pm.V_N, M_Nmm: pm.M_Nmm,
+        F_N: round(Math.max(Math.abs(pm._N || 0), Math.abs(pm._V || 0)), 6),
+        L_mm: model.bars[pick.i].L_mm,
         from: cur, to: pick.to,
       });
       visited.add(pick.to);
       nodes.push(pick.to);
       cur = pick.to;
     }
-    const total = bars.reduce((s, b) => s + Math.abs(b.N_N || 0), 0);
+    const total = bars.reduce((s, b) => s + (b.F_N || 0), 0);
     return { start: from, foot: feet.includes(cur) ? cur : null, heavy, total: round(total, 3), nodes, bars };
   };
   let best = start ? walk(start) : null;
@@ -404,7 +477,7 @@ function computeLoadPath(model, members, lc, feet) {
     }
   }
   if (!best) best = { start, foot: null, heavy, total: 0, nodes: [], bars: [] };
-  best.note = '从受载较大的挂点出发，每一步在未访问杆件中优先选“标高下降且 |N| 最大”的一根，直到柱脚；仅用于展示传力路径，不改变求解。';
+  best.note = '从受载较大的挂点出发，每一步在未访问杆件中优先选“标高下降且力指标 F=max(|N|,|V|) 最大”的一根，直到柱脚；刚架横担靠剪力/弯矩传力，单看轴力会漏掉，故同时给出 N/V/M。仅用于展示，不改变求解。';
   return best;
 }
 

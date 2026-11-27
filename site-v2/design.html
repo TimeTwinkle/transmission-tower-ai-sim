@@ -969,7 +969,7 @@ document.querySelectorAll('#viewTabs .vt').forEach(b=>b.addEventListener('click'
 /* ---------- 模型操作 ---------- */
 function addEdge(a,b){
   if(edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))){toast('这两点之间已有杆件');return;}
-  edges.push({id:seqE++,a,b});
+  edges.push({id:seqE++,a,b,section:'2x2'});
 }
 function delNode(id){
   nodes=nodes.filter(n=>n.id!==id);
@@ -1015,12 +1015,13 @@ function genTower(){
   const ar=rows[Math.max(0,rows.length-2)];
   const zc=nodes.find(n=>n.id===ar[0]).z;
   const half=arm; // 半悬挑
+  // 与 towerGen v1.2 完全同序：左端、右端、左中、右中（保证节点编号一致）
   const lTip=seqN++,rTip=seqN++,lMid=seqN++,rMid=seqN++;
   nodes.push(
-    {id:lMid,x:-b1-8,y:0,z:zc,fixed:false},
     {id:lTip,x:-b1-half,y:0,z:zc,fixed:false},
-    {id:rMid,x:b1+8,y:0,z:zc,fixed:false},
-    {id:rTip,x:b1+half,y:0,z:zc,fixed:false}
+    {id:rTip,x:b1+half,y:0,z:zc,fixed:false},
+    {id:lMid,x:-b1-8,y:0,z:zc,fixed:false},
+    {id:rMid,x:b1+8,y:0,z:zc,fixed:false}
   );
   addEdge(ar[0],lMid);addEdge(ar[3],lMid);addEdge(lMid,lTip);
   addEdge(ar[1],rMid);addEdge(ar[2],rMid);addEdge(rMid,rTip);
@@ -1119,7 +1120,7 @@ $('tplBtn').addEventListener('click',async()=>{
     const d=await fetch(href('/api/template/tower')).then(x=>x.json());
     if(!d.ok)throw new Error(d.error||'模板加载失败');
     loadExternal(d.nodes,d.edges,{view:'iso'});
-    showImport('内置输电塔最小模板 · '+d.name,[
+    showImport('旧模板（18 节点 / 56 杆，仅对照） · '+d.name,[
       '<div class="k">来源：<b>'+esc(d.source)+'</b>（赛题固定包络）</div>',
       '<div class="k">'+esc(d.note)+'</div>',
       '<div class="k">规模：<b>'+d.nodes.length+'</b> 节点 / <b>'+d.edges.length+'</b> 杆件 / <b>'+(d.feet||[]).length+'</b> 固定支座</div>',
@@ -1306,7 +1307,9 @@ function inferSimInputs(){
   // 加载点：最高 25% 高度里水平距中心最远的两个节点（横担端点）
   const zs=nodes.map(n=>n.z),zmax=Math.max(...zs),zmin=Math.min(...zs);
   const top=nodes.filter(n=>n.z>=zmin+(zmax-zmin)*0.6);
-  const loads=top.slice().sort((a,b)=>Math.hypot(b.x,b.y)-Math.hypot(a.x,a.y)).slice(0,2).map(n=>({id:String(n.id)}));
+  // 与内核约定一致：load_nodes[0]=右挂点（kg_right），load_nodes[1]=左挂点（kg_left）
+  const loads=top.slice().sort((a,b)=>Math.hypot(b.x,b.y)-Math.hypot(a.x,a.y)).slice(0,2)
+    .sort((a,b)=>b.x-a.x).map(n=>({id:String(n.id)}));
   return {fixed,loads};
 }
 async function runSim(){
@@ -1583,12 +1586,10 @@ const hadCanvas=restoreCanvas();
 resize();                       // 建立画布尺寸并首次绘制
 applyTheme();                   // 应用已保存配色
 renderTplList();                // 渲染自定义模板库
-if(!hadCanvas){                 // 首次（无存档）才自动加载内置模板作为起点
-  fetch(href('/api/template/tower')).then(x=>x.json()).then(d=>{
-    if(d.ok){loadExternal(d.nodes,d.edges,{view:'iso'});toast('已载入内置模板');
-      // 载入即实跑：仿真 + 审阅 + 阈值扫描，把占位符换成后端真实数值
-      setTimeout(()=>{try{runSim();review(true);sweep();}catch(e){}},420);}
-  }).catch(()=>{});
+if(!hadCanvas){                 // 首次（无存档）用生成器网格作起点，保证画布=求解同一张网
+  genTower();
+  // 生成即实跑：仿真 + 审阅 + 阈值扫描，把占位符换成后端真实数值
+  setTimeout(()=>{try{runSim();review(true);sweep();}catch(e){}},420);
 }else{check();}
 ping();setInterval(ping,15000);
 </script>
@@ -1717,20 +1718,37 @@ ping();setInterval(ping,15000);
       const d=await r.json();
       if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
       const L=d.layers||{};
-      const L2=L.result?.result_level2||{}; const CF=L.param?.criteria_frozen||{};
+      const G=d.canonical||null;
+      const GEN=G&&G.result&&G.result.gen_result_level2?G:null;
+      const L2=(GEN?GEN.result.gen_result_level2:(L.result?.result_level2||{}));
+      const CF=(GEN?GEN.param.criteria_frozen_genmesh:(L.param?.criteria_frozen||{}));
       // 冻结组标识
-      const fv=$e('frozenVer'); if(fv) fv.textContent=(d.frozen_group||'未冻结');
+      const fv=$e('frozenVer'); if(fv) fv.textContent=(GEN?(G.frozen_group+' · 统一网格 '+G.mesh.nodes+'/'+G.mesh.bars):(d.frozen_group||'未冻结'));
       // 核心发现
-      const bi=L.result?.boundary_intervals||{}, cb=bi.c3_control_bar||{};
-      const t=(L2.criteria||[]).find(c=>c.id==='C-3')?.inputs_trace||cb;
-      const c3Ratio=(L2.criteria||[]).find(c=>c.id==='C-3')?.ratio;
+      const c3=(L2.criteria||[]).find(c=>c.id==='C-3')||{};
+      const c3Ratio=c3.ratio;
+      const fo=L2.focus||{};
+      const A=fo.A_mm2||(c3.inputs_trace&&c3.inputs_trace.A_mm2)||4;
+      const I=fo.I_min_mm4||(c3.inputs_trace&&c3.inputs_trace.I_min_mm4)||1.3333;
+      const Lmm=fo.L_mm||(c3.inputs_trace&&c3.inputs_trace.L_mm)||0;
+      const lam=fo.lambda||(c3.inputs_trace&&c3.inputs_trace.lambda)||0;
+      const scr=fo.sigma_cr_MPa||(c3.inputs_trace&&c3.inputs_trace.sigma_cr_MPa)||0;
+      const N=fo.N_N||(c3.inputs_trace&&c3.inputs_trace.N_N)||0;
+      const sig=fo.sigma_MPa||(c3.inputs_trace&&c3.inputs_trace.sigma_MPa)||0;
+      const mu=(c3.inputs_trace&&c3.inputs_trace.mu)||1;
+      const c2=(L2.criteria||[]).find(c=>c.id==='C-2')||{};
+      const c5=(L2.criteria||[]).find(c=>c.id==='C-5')||{};
       const cf=$e('coreFinding');
       if(cf){
         cf.innerHTML=
-          '<div class="cf"><div class="t">原设计「长细比 150 以内即通过」是假通过</div>'+
-          '<div style="font-size:10.5px;color:var(--ink2);line-height:1.6">按 Euler 临界力复核，控制杆 <b style="color:#ff9b7a">'+esc(t.id||'—')+'</b> 的验算比为 <b style="color:#ff6b5a;font-size:14px">'+f(c3Ratio,2)+'</b>（&gt;1 即失稳），原截面在 6kg 不对称工况下不成立。</div>'+
-          '<div class="eq">截面 2x2 : A='+f(t.A,2)+' mm² , I_min='+f(t.I_min,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt((t.I_min||0)/(t.A||1)),4)+' mm\n计算长度 μL = μ·L = '+f(t.mu,2)+' × '+f(t.L_mm,2)+' = '+f((t.mu||1)*(t.L_mm||0),2)+' mm\n长细比 λ = μL/r = '+f(t.lambda,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(t.sigma_cr_MPa,4)+' MPa\n实际压应力 σ = N/A = '+f(t.N_N,2)+' / '+f(t.A,2)+' = '+f(t.stress_MPa,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+' ≫ 1 → 压杆整体失稳</b></div>'+
-          '<div style="font-size:9.5px;color:var(--ink3)">结论基于冻结组 '+esc(d.frozen_group||'v1-frozen')+' · E='+f((CF.material_ref&&CF.material_ref.E_GPa)||t.E_MPa,2)+' GPa · μ='+f(t.mu,2)+'（铰接假定，待标定）。</div></div>';
+          '<div class="cf"><div class="t">'+(GEN?'统一 44/155 网格下 C-3 = '+f(c3Ratio,2)+'；旧模板 35.56 是 305mm 长杆口径':'原设计「长细比 150 以内即通过」是假通过')+'</div>'+
+          '<div style="font-size:10.5px;color:var(--ink2);line-height:1.6">'+
+          (GEN
+            ?'画布生成器把 44 节点 / 155 杆直接交给内核后，控制杆 <b style="color:#ff9b7a">'+esc(fo.id||c3.inputs_trace?.id||'—')+'</b> 的 C-3 = <b style="'+(c3Ratio>1?'color:#ff6b5a':'color:#4ade9b')+';font-size:14px">'+f(c3Ratio,2)+'</b>。同时 C-2 = <b style="color:#ff6b5a">'+f(c2.ratio,2)+'</b>、C-5 = <b style="color:#ff6b5a">'+f(c5.ratio,2)+'</b>：横担只有“端部—中点”一根杆，缺锥杆/拉杆，端部悬臂在 2x2 截面下直接失效。旧模板的 35.56 只作对照。'
+            :'按 Euler 临界力复核，控制杆 <b style="color:#ff9b7a">'+esc((c3.inputs_trace&&c3.inputs_trace.id)||'—')+'</b> 的验算比为 <b style="color:#ff6b5a;font-size:14px">'+f(c3Ratio,2)+'</b>（&gt;1 即失稳），原截面在 6kg 不对称工况下不成立。')+
+          '</div>'+
+          '<div class="eq">截面 2x2 : A='+f(A,2)+' mm² , I_min='+f(I,3)+' mm⁴\n回转半径 r = √(I/A) = '+f(Math.sqrt(I/A),4)+' mm\n计算长度 μL = μ·L = '+f(mu,2)+' × '+f(Lmm,2)+' = '+f(mu*Lmm,2)+' mm\n长细比 λ = μL/r = '+f(lam,2)+'\nEuler 临界应力 σ_cr = π²E/λ² = '+f(scr,4)+' MPa\n实际压应力 σ = N/A = '+f(N,2)+' / '+f(A,2)+' = '+f(sig,3)+' MPa\n<b>验算比 R = σ/σ_cr = '+f(c3Ratio,2)+(c3Ratio>1?' > 1 → 压杆整体失稳':' ≤ 1 → 通过')+'</b></div>'+
+          '<div style="font-size:9.5px;color:var(--ink3)">结论基于冻结组 '+esc(GEN?G.frozen_group:(d.frozen_group||'v1-frozen'))+(GEN?' · 网格 '+G.mesh.nodes+' 节点 / '+G.mesh.bars+' 杆 / 截面 '+esc((G.mesh.sections||[]).join(',')):'')+' · E='+f((CF.material_ref&&CF.material_ref.E_GPa)||6,2)+' GPa · μ='+f(mu,2)+'（铰接假定，待标定）。</div></div>';
       }
       // 六判据（L2 控制工况）
       const box=$e('criteriaBox');
@@ -1755,7 +1773,7 @@ ping();setInterval(ping,15000);
             '<div class="cn">挠度 <b style="color:'+mark(x.rel_err_deflection)+'">'+f(x.rel_err_deflection*100,2)+'%</b> · 应力 <b style="color:'+mark(x.rel_err_stress)+'">'+f(x.rel_err_stress*100,2)+'%</b> · 反力 <b style="color:'+mark(x.rel_err_reaction)+'">'+f(x.rel_err_reaction*100,2)+'%</b></div>'+
             '<div class="cr '+(x.rel_err_reaction<0.10?'pass':'fail')+'">'+f(x.rel_err_reaction*100,1)+'%</div></div>';
         }).join('');
-        db.innerHTML=rows+(dv.pass_10pct?'<div style="font-size:9.5px;color:#4ade9b;margin-top:5px">全部三工况 ≤10%：桁架解在弹性小变形区间可替代刚架解</div>':'<div style="font-size:9.5px;color:#ff6b5a;margin-top:5px">存在 &gt;10% 项：桁架解不可无条件替代刚架解（越界机制见局限章节）</div>');
+        db.innerHTML='<div style="font-size:9.5px;color:var(--warn);margin-bottom:5px">旧模板 v1（18/56）的桁架/刚架偏差分析，仅作对照，不代表统一网格</div>'+rows+(dv.pass_10pct?'<div style="font-size:9.5px;color:#4ade9b;margin-top:5px">全部三工况 ≤10%：桁架解在弹性小变形区间可替代刚架解</div>':'<div style="font-size:9.5px;color:#ff6b5a;margin-top:5px">存在 &gt;10% 项：桁架解不可无条件替代刚架解（越界机制见局限章节）</div>');
       }
       // C-3 临界条件
       const kb=$e('c3CriticalBox');
@@ -1769,7 +1787,7 @@ ping();setInterval(ping,15000);
         }).join('');
         const crits=cr.critical||{};
         const best=Object.values(crits).sort((a,b)=>a.required_section_scale-b.required_section_scale)[0];
-        kb.innerHTML=rows+
+        kb.innerHTML='<div style="font-size:9.5px;color:var(--warn);margin-bottom:5px">旧模板 v1（18/56）的截面/μ 扫描，仅作对照；统一网格结论以上方六判据为准</div>'+rows+
           '<div style="font-size:9.5px;color:var(--ink3);margin-top:6px;line-height:1.6">判据：σ_cr=π²E/(μL/r)² 需 ≥ σ，即 λ≤π√(E/σ)='+
           (best?f(best.allowed_lambda_max,0):'—')+'。**没有任何现成截面在 μ∈[0.5,2.0] 区间内通过**；最接近的是 '+esc(best?best.section:'—')+'，仍需截面线性放大 '+f(best?best.required_section_scale:0,1)+'× 或 μ≤'+f(best?best.required_mu_max:0,3)+'（相当于计算长度缩到 '+f((best?best.required_mu_max:0)*100,0)+'%）。</div>'+
           '<div style="font-size:9.5px;color:#ff6b5a;margin-top:4px">结论：竹条按 2x2/3x3 离散截面建模，受压杆在 Euler 意义上全部失稳；通过的唯一现实路径是改用箱形/圆管封闭截面（I 提升 2 个量级），而非调阈值。</div>';
@@ -1824,14 +1842,26 @@ ping();setInterval(ping,15000);
     const gm=Number($('pGamma').value||1.5);
     const mu=Number($('pMu').value||1.0);
     const e=Number($('pE').value||6);
+    const sec=$('pSection').value||'2x2';
+    // 重算面板直接吃画布这张网：节点、杆件、截面、支座、挂点全部取当前画布
+    const fixed=nodes.filter(n=>n.fixed).map(n=>String(n.id));
+    const loads=inferSimInputs().loads;
     return {
       schema_version:'1.0',
       solver:'formula',
-      case_id:'live-panel',
+      case_id:'live-canvas',
       load_case:$('pCase').value,
       material:{E_GPa:e,tensile_MPa:60,compressive_MPa:30,density_g_cm3:0.8,value_kind:'reference'},
-      structure:{preset:'transmission_tower',design_variables:{taper_ratio:0.15,arm_overhang_mm:250,arm_height_mm:85,section_id:$('pSection').value,screw_count:6}},
-      criteria_config:{gamma_m:gm,euler_mu:mu},
+      structure:{
+        preset:'generic',
+        nodes:nodes.map(n=>({id:String(n.id),x:n.x,y:n.y,z:n.z})),
+        bars:edges.map(ed=>({id:'b'+ed.id,n1:String(ed.a),n2:String(ed.b),group:ed.group||'member',section:sec})),
+        fixed_nodes:fixed,
+        load_nodes:loads,
+        design_variables:{screw_count:6,section_id:sec},
+        section_id:sec,
+      },
+      criteria_config:{gamma_m:gm,euler_mu:mu,screw_count:6},
     };
   }
 

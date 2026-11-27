@@ -8,7 +8,9 @@
 
 | 层 | 路径 | 内容 | 产出者 | 消费者 |
 |---|---|---|---|---|
-| **param** | `server/data/param/` | 冻结阈值组、材料参考值、试验标定值（当前空） | 冻结脚本手动生成 | `/api/solve` 内核、`design.html` 冻结组标识 || **result** | `server/data/result/` | 三工况实算、阈值扫描、双维度偏差、边界区间 | `/api/solve`、`/api/design/sweep`、边界区间脚本 | `design.html` 核心发现区、V&V 报告 |
+| **param** | `server/data/param/` | 冻结阈值组、材料参考值、试验标定值（当前空） | 冻结脚本手动生成 | `/api/solve` 内核、`design.html` 冻结组标识 |
+| **model** | `server/data/model/` | 交给内核的生成器网格（节点/杆件/截面/支座/挂点） | `server/tools/build-genmesh-results.js` | 离线 `rerun.js`、计算书、生成器解剖页 |
+| **result** | `server/data/result/` | 三工况实算（旧模板 + 统一网格）、阈值扫描、双维度偏差、边界区间 | `/api/solve`、`/api/design/sweep`、边界区间脚本 | `design.html` 核心发现区、V&V 报告 |
 | **evidence** | `server/data/evidence/` | 独立基准、AI 出错档案、局限章节、证据快照 | V&V 套件、AI 审计脚本 | V&V 报告、提交材料 |
 | **raw** | `server/data/raw/` | 原始 CSV（材料级/节点级/构件级试验数据） | 用户上传（`/api/data/ingest`） | `calibrate.js` 标定 |
 | **calibrated** | `server/data/calibrated/` | 标定后的参数值 | `calibrate.js` | 下一次冻结阈值组 |
@@ -19,13 +21,15 @@
 
 | 文件 | 说明 |
 |---|---|
-| `criteria_frozen.json` | 提交版冻结阈值组：六条判据阈值公式、来源等级（SPEC_MANDATORY / MATERIAL_REFERENCE / MODELLING_ASSUMPTION / EXPERIMENT_CALIBRATED）、分项系数 gamma_m=1.5、Euler 计算长度系数 mu=1.0。**所有页面结论文本中的阈值数值均以此文件为准，不得以覆盖参数或自定义阈值替代。** |
+| `criteria_frozen.json` | **旧模板（18/56）冻结阈值组**：六条判据阈值公式、来源等级、gamma_m=1.5、mu=1.0。仅作对照，不参与统一网格结论。 |
+| `criteria_frozen_genmesh.json` | **统一网格（44/155）冻结快照 v2**：求解内核直接消费 `data/model/generated_mesh.json`；三工况 v2 结果、C-3 新控制杆与变化原因、旧模板对照指针。**统一网格的页面结论文本以此文件为准。** |
 
 ### result/ — 实算结果层
 
 | 文件 | 说明 |
 |---|---|
-| `result_level{1,2,3}.json` | 三工况实算结果：responses（位移、应力、反力、上拔）、六判据逐条（带 inputs_trace 可倒推）、failure_sequence、meta。工况：L1=4kg 对称，L2=6kg 不对称 4+2（控制工况），L3=12kg 对称。 |
+| `result_level{1,2,3}.json` | **旧模板 18/56** 三工况实算结果（仅对照）：responses、六判据逐条、failure_sequence、meta。 |
+| `gen_result_level{1,2,3}.json` | **统一网格 44/155** 三工况实算结果：responses、六判据、C-3 控制杆与 focus（含 N/V/M）、旧模板对照数。生成器页、计算书、design 重算面板共用这一组。 |
 | `threshold_scan.json` | 阈值扫描（slenderness 100-220），用于展示"某条判据阈值一变，哪个结论最先翻"。 |
 | `truss_frame_deviation.json` | 桁架解 vs 刚架解偏差：挠度/应力/柱脚反力三项的相对误差百分数；5%/10% 过线标记；**诚实标注 C2 工况反力 21.9% > 10% 不可无条件替代**。 |
 | `boundary_intervals.json` | 参数区间分析：mu ∈ [0.6, 1.4] 时 C-3 ratio 从 12.8 变 69.7；原 5 种截面（2x2/3x3/6x1/bark_single/bark_double）全部不通过 C-3；新增箱形/圆管后自 6×6 箱形起通过，见 `c3_iteration_sequence.json`。 |
@@ -39,7 +43,7 @@
 | `independent_benchmarks.json` | 独立基准：解析解基准（12/12 通过）、PyNiteFEA 第三求解器交叉验证（6/6 通过）、3 条手算验证点；**诚实标注物理试验层为明确缺口，不得补合成数据**。 |
 | `ai_error_timeline.json` | 5 条真实 AI 出错档案：自报自相矛盾的模态分析、错误套用地震荷载、缺失判据、未区分桁架/刚架机制、把长细比限值当稳定原理。每条标注 caught_by 捕获者。 |
 | `limitation_chapter.json` | 5 条如实写死的局限：物理试验层未执行、数据仓为空、Euler μ 铰接假定、桁架简化、MIDAS 适配器未配置。**不补估算值，不删列，不硬凑。** |
-| `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、60 项核对、包内清单）。提交时随作品一起打包，评委离线可验证。 |
+| `evidence_snapshot.json` | 打包所有交付物 + 三条复现命令 + 离线证据包元信息（下载地址、102 项核对 = 旧模板 60 + 统一网格 42、包内清单）。提交时随作品一起打包，评委离线可验证。 |
 | `import_probe.json` | 计算书/MIDAS 导入能力摸底：PDF（扫描件无文字层）、DOCX（抽 3419 字但 params=null）、requirement/read 字段缺口、解析器→内核映射缺口、MIDAS 适配器未配置。逐项量化，不补估算。 |
 | `ocr_probe.json` | OCR 可行性评估：tesseract.js + 本地 chi_sim/eng 已接入（12 页 6.6s、无外部请求），但 original.pdf 内嵌扫描图仅约 40–70 DPI，识别置信度 30%、总字符 260 → 不可用。替代方案：≥300 DPI 原件 / 直接用 DOCX / 人工录入。 |
 | `upload_chain_probe.json` | **网页上传链路实测**：真实 PDF/DOC/DOCX/DXF/扫描件经设计页 `#impFile` 上传——PDF 226 字 11 项、DOC 164 字 12 项、DOCX 164 字 12 项、DXF 4 节点 5 杆并进画布、扫描件 260 字/置信 40%/页均 22 字 → 判为不可用且不写面板。含样本生成方式与逐项控制台/网络结果。 |
@@ -47,8 +51,8 @@
 ### 离线证据包（断网复核）
 
 - 接口：`GET /api/evidence/package.zip`（`server/export/offline.js` + `zip.js` 零依赖内存打包）。
-- 内容：三层 JSON + `kernel/engine.js`（与线上同一份内核）+ `rerun.js` + `README.md` + `sample_body.json` + `manifest.json`（逐文件 SHA-256）。
-- 复核方式：解压后 `node rerun.js`（Node ≥ 18，无需 npm install、无需联网），复算三工况与 C-3 截面阶梯共 60 项，与冻结 JSON 逐项比对；超容差打印 FAIL 并返回退出码 1。
+- 内容：三层 JSON + 生成器网格 `data/model/generated_mesh.json` + `kernel/engine.js`（与线上同一份内核）+ `rerun.js` + `README.md` + `sample_body.json` + `manifest.json`（逐文件 SHA-256）。
+- 复核方式：解压后 `node rerun.js`（Node ≥ 18，无需 npm install、无需联网）。**旧模板 60 项保持不动**（历史快照可复现），另加统一网格 42 项，合计 **102 项**；超容差打印 FAIL 并返回退出码 1。
 - 页面入口：`design.html` 右列「复现说明」面板 + `vv-report.html` 第 8 节。
 
 ### raw/ & calibrated/ — 原始与标定层

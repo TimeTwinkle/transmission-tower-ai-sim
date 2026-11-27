@@ -538,6 +538,24 @@ const server = http.createServer(async (req, res) => {
         out.layers[layer] = layerOut;
       }
       out.frozen_group = out.layers.param.criteria_frozen?.version || null;
+      // 统一网格（v2）：画布/求解/计算书共用 44/155 生成器网格；旧 v1 层保留作对照
+      const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', rel), 'utf-8')); } catch { return null; } };
+      const gp = readJson('param/criteria_frozen_genmesh.json');
+      if (gp) {
+        out.frozen_group = gp.version;
+        out.canonical = {
+          frozen_group: gp.version,
+          mesh: gp.mesh,
+          note: gp.note,
+          change_reason: gp.change_reason,
+          param: { criteria_frozen_genmesh: gp },
+          result: {
+            gen_result_level1: readJson('result/gen_result_level1.json'),
+            gen_result_level2: readJson('result/gen_result_level2.json'),
+            gen_result_level3: readJson('result/gen_result_level3.json'),
+          },
+        };
+      }
       out.layer_meta = {
         param: { path: 'server/data/param', producer: '冻结脚本 /api/evidence/frozen GET', consumer: 'design.html / api/solve' },
         result: { path: 'server/data/result', producer: '三工况 solve / 阈值扫描 / 边界区间', consumer: 'design.html 核心发现区' },
@@ -564,7 +582,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/generator/plan' && (req.method === 'GET' || headOnly)) {
       const u = new URL(req.url, 'http://local');
       const q = {};
-      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top']) {
+      for (const k of ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw']) {
         const v = u.searchParams.get(k);
         if (v != null) q[k] = v;
       }
@@ -577,7 +595,27 @@ const server = http.createServer(async (req, res) => {
 
     /* ---------- 结构计算书 / 内核解剖 ---------- */
     const CALC_CASES = ['level1_4kg_sym', 'level2_6kg_asym', 'level3_12kg_sym'];
-    const calcBookParams = (caseId) => {
+    const GEN_KEYS = ['layers', 'bay', 'arm', 'height', 'base', 'top', 'section', 'screw', 'focus'];
+    const genQuery = (u) => {
+      const q = {};
+      for (const k of GEN_KEYS) {
+        const v = u.searchParams.get(k);
+        if (v != null) q[k] = v;
+      }
+      return q;
+    };
+    const meshOf = (u) => (u.searchParams.get('mesh') === 'generated' ? 'generated' : 'template');
+    const calcBookParams = (caseId, mesh, q) => {
+      if (mesh === 'generated') {
+        // 画布生成器输出的同一张网：节点/杆件/截面/支座/挂点全部由生成器给
+        const plan = planTower(q || {});
+        return {
+          schema_version: '1.0', case_id: 'CB-GEN-' + caseId, solver: 'formula',
+          load_case: caseId, material: {},
+          structure: plan.solver,
+          focus_bar: (q && q.focus) || undefined,
+        };
+      }
       const f = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'param', 'criteria_frozen.json'), 'utf8'));
       const dv = Object.assign({ tower_height_mm: f.structure.envelope.tower_height_mm }, f.structure.design_variables);
       return {
@@ -594,12 +632,17 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, {
           ok: true, frozen_group: f.version, cases: CALC_CASES,
           design_variables: f.structure.design_variables,
-          solver: 'formula', note: 'GET ?case=<id> 返回该工况逐步追踪；.html / .csv 为导出',
+          meshes: {
+            generated: '画布生成器网格（默认参数 44 节点 / 155 杆）；可带 layers/bay/arm/height/base/top/section/screw',
+            template: '旧模板（18 节点 / 56 杆），仅作对照',
+          },
+          solver: 'formula', note: 'GET ?case=<id>&mesh=generated 返回该工况逐步追踪；.html / .csv 为导出',
         }, headOnly);
       }
       if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况，可选：' + CALC_CASES.join(', ') });
       try {
-        const t = timed('calcbook', () => buildTrace(calcBookParams(c), kernel));
+        const mesh = meshOf(u), q = genQuery(u);
+        const t = timed('calcbook', () => buildTrace(calcBookParams(c, mesh, q), kernel));
         return sendJson(res, 200, { ok: true, ...t }, headOnly);
       } catch (e) {
         return sendJson(res, 500, { ok: false, error: '计算书生成失败：' + e.message, details: e.details || null });
@@ -610,10 +653,11 @@ const server = http.createServer(async (req, res) => {
       const c = u.searchParams.get('case') || 'level2_6kg_asym';
       if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况' });
       try {
-        const t = buildTrace(calcBookParams(c), kernel);
+        const mesh = meshOf(u), q = genQuery(u);
+        const t = buildTrace(calcBookParams(c, mesh, q), kernel);
         const html = renderCalcBook(t);
         const dispo = u.searchParams.get('download') === '1'
-          ? `attachment; filename="calc-book-${c}.html"` : 'inline';
+          ? `attachment; filename="calc-book-${mesh}-${c}.html"` : 'inline';
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': dispo, 'Cache-Control': 'no-store' });
         return res.end(headOnly ? undefined : html);
       } catch (e) {
@@ -626,7 +670,8 @@ const server = http.createServer(async (req, res) => {
       const m = u.searchParams.get('matrix') || 'K';
       if (!CALC_CASES.includes(c)) return sendJson(res, 400, { ok: false, error: '未知工况' });
       try {
-        const t = buildTrace(calcBookParams(c), kernel);
+        const mesh = meshOf(u), q = genQuery(u);
+        const t = buildTrace(calcBookParams(c, mesh, q), kernel);
         const rows = matrixCsv(t, m);
         if (!rows) return sendJson(res, 400, { ok: false, error: '未知矩阵：' + m });
         const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\n');
