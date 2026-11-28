@@ -1824,8 +1824,9 @@ init();
     c.innerHTML =
       '<div class="ag-h"><h2>计算书分析 · 通用范式</h2>' +
       '<span class="ag-badge">NODE 强约束层</span>' +
-      '<span class="ag-badge dim" id="agMode">模型接口预留 · 未绑定实现</span></div>' +
-      '<div class="ag-desc">以内置赛题为示例输入，由 AI 自行归纳通用输电塔建模赛题的考虑范式；' +
+      '<span class="ag-badge dim" id="agMode">模型在 Supabase 后端</span></div>' +
+      '<div class="ag-desc">模型本体在 Supabase 后端解读赛题与抽取计算书；应用整体是壳子，' +
+      '以内置赛题为示例输入由 AI 自行归纳通用输电塔建模赛题的考虑范式，' +
       '上传的计算书由本地 NODE 内核独立复算，模型的任何判断都必须经复算后才进入结论。' +
       '名称项集合基本稳定、名头可变；取值随赛题变化，界面不要求逐项列出。</div>' +
       '<div class="ag-actions">' +
@@ -1888,6 +1889,16 @@ init();
     var cov = a.coverage || {};
     var crit = c.criteria || [];
     var pass = crit.filter(function (x) { return x.pass; }).length;
+    var ca = a.cloud_analysis || {}, rd = ca.requirement_read || {}, de = ca.document_extract || {};
+    var cloudLine = '';
+    if (rd.ok || de.ok || de.code) {
+      cloudLine = '<b>模型分析：</b>';
+      if (rd.ok) cloudLine += '赛题解读 ' + esc(rd.constraint_count == null ? '—' : rd.constraint_count) + ' 条约束 / ' + esc(rd.verdict_count || 0) + ' 条判据' + (rd.cached ? '（命中缓存）' : '');
+      if (rd.ok && de.ok) cloudLine += ' · ';
+      if (de.ok) cloudLine += '计算书识别 ' + esc(de.doc_type || '—') + ' / 原文依据 ' + esc(de.evidence_count || 0) + ' 条 / 候选主张 ' + esc(de.claim_items || 0) + ' 项';
+      else cloudLine += '计算书抽取本次未就绪（' + esc(de.code || '—') + '），未产生候选主张；结论仍由 NODE 内核实算';
+      if (de.summary) cloudLine += '；' + esc(String(de.summary).slice(0, 84));
+    }
     var html = '<h3>① 计算书分析结果 <span>NODE 复算</span></h3>' +
       '<div class="ag-metrics">' +
       '<span class="ag-chip">来源 <b>' + esc((a.source && a.source.type) || '—') + '</b></span>' +
@@ -1896,6 +1907,7 @@ init();
       '<span class="ag-chip ' + (pass === crit.length ? 'pass' : 'fail') + '">六判据 <b>' + pass + '/' + crit.length + '</b></span>' +
       '<span class="ag-chip">几何 <b>' + esc((c.geometry && c.geometry.counts && c.geometry.counts.nodes) || '—') + ' 节点</b></span></div>' +
       '<div class="ag-line">' + esc(a.one_liner || '') + '</div>' +
+      (cloudLine ? '<div class="ag-line">' + cloudLine + '</div>' : '') +
       '<div class="ag-line">' + esc(a.verdict_note || '') + '</div>';
     var slots = a.slots || [];
     var rank = { structured: 0, extracted: 1, text_match: 2 };
@@ -1932,14 +1944,18 @@ init();
     f.innerHTML = '<b>强约束证据：</b>' + esc(c.method || 'NODE 真实计算') +
       ' · 三级工况实算 · ' + esc((c.gates || []).length) + ' 条校验门 · 输入契约门拦截 ' + rej + ' 项越界抽取值' +
       (rej ? '（已回退冻结值后再求解）' : '') +
-      ' · 模型声明核对 ' + esc((c.claim_verification && c.claim_verification.total) || 0) + ' 项' +
+      ' · ' + (((c.claim_verification && c.claim_verification.total) || 0) > 0
+        ? '模型声明核对 ' + esc(c.claim_verification.total) + ' 项'
+        : '本次无模型主张（云端抽取未就绪，结论仍由 NODE 实算）') +
       ' · 耗时 ' + esc(r.elapsed_ms) + ' ms' +
-      '<br><b>能力状态：</b>' + esc((r.capabilities && r.capabilities.model && r.capabilities.model.binding) || '—') +
+      '<br><b>能力状态：</b>模型在 ' + esc((r.capabilities && r.capabilities.model_location) || '—') +
+      ' · ' + esc((r.capabilities && r.capabilities.cloud_model && r.capabilities.cloud_model.binding) || '—') +
       ' · 图片解析 ' + esc((r.capabilities && r.capabilities.vision && r.capabilities.vision.binding) || '—') +
+      ' · 模型声明被复算纠正 ' + esc((c.claim_verification && c.claim_verification.corrected && c.claim_verification.corrected.length) || 0) + ' 项' +
       ' · ' + esc((r.agent && r.agent.trace || []).map(function (t) { return t.tool; }).join(' → '));
     var m = document.getElementById('agMode');
-    if (m && r.capabilities && r.capabilities.model) {
-      m.textContent = r.capabilities.model.configured ? '模型接口已接入' : '模型接口预留 · 未绑定实现';
+    if (m && r.capabilities && r.capabilities.cloud_model) {
+      m.textContent = r.capabilities.cloud_model.configured ? '模型在 Supabase 后端' : '模型暂不可用 · NODE 自动归纳';
     }
   }
 

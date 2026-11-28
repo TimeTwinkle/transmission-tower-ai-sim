@@ -2,6 +2,7 @@
  * tools/verify-agent.js — Agent / NODE 强约束层验收（零第三方依赖）
  * ---------------------------------------------------------------------
  * 覆盖：服务就绪 → 能力状态 → 通用范式 → 内置赛题分析 → 上传赛题分析
+ *       → Supabase 后端模型接线 / AI 自行归纳 / 模型主张被 NODE 复算
  *       → 四页注入/零外链 → 输出中不显式出现字母缩写 → UI 形态锚点
  * 用法：node tools/verify-agent.js [base_url]
  * ===================================================================== */
@@ -51,6 +52,10 @@ const UPLOAD_TEXT = [
   ok(cap.body.model.api_key_loaded === false || cap.body.model.configured === false, '未配置时不回显密钥真值');
   ok(cap.body.vision && cap.body.vision.beyond_ocr === true, '图片解析能力非仅 OCR（向量化预留）');
   ok(cap.body.kernel && cap.body.kernel.python_online === false, '内核为 Node 侧真实计算，Python 不参与线上');
+  ok(cap.body.model_location === 'supabase-edge-functions', '模型本体在 Supabase 后端');
+  ok(cap.body.cloud_model && cap.body.cloud_model.binding === 'supabase-edge-agent' && cap.body.cloud_model.configured === true, '云端模型通道已接入：tower-read / tower-extract');
+  ok(cap.body.cloud_model && cap.body.cloud_model.frontend_visible_key === false && /system_config/.test(cap.body.cloud_model.key_source || ''), '模型密钥由云端 system_config 持有，前端不可见');
+  ok(/未配置/.test(((cap.body.cloud_model || {}).vision || {}).cloud_multimodal_model || ''), '当前非多模态：图片走 NODE 结构化 / 向量化通道');
 
   const par = await get('/api/agent/paradigm');
   const groups = (par.body.shape || []).length;
@@ -58,6 +63,10 @@ const UPLOAD_TEXT = [
   ok(par.status === 200 && par.body.ok === true, 'paradigm 200');
   ok(groups >= 5 && slots >= 30, '通用范式名称集合稳定：' + groups + ' 组 / ' + slots + ' 项');
   ok(!!par.body.induction_mode, '归纳模式如实标注：' + par.body.induction_mode);
+  ok(par.body.induction_mode === 'llm_induced_verified', 'AI 自行归纳生效（云端不可用时如实降级，此断言 FAIL 即提醒）');
+  ok(!!par.body.llm_summary, '归纳摘要来自云端模型解读');
+  ok(par.body.reconcile && par.body.reconcile.llm_items > 0 && par.body.reconcile.retained_from_baseline > 0,
+    '云端归纳项与 Node 冻结骨架对齐：' + ((par.body.reconcile || {}).llm_items) + ' 项 / 补回 ' + ((par.body.reconcile || {}).retained_from_baseline) + ' 项');
 
   const bi = await post('/api/agent/analyze', { use_builtin: true });
   const b = bi.body;
@@ -70,6 +79,18 @@ const UPLOAD_TEXT = [
   ok(b.constraints && b.constraints.gates && b.constraints.gates.length >= 10, '校验门数量：' + (b.constraints.gates || []).length);
   ok(b.agent && b.agent.trace && b.agent.trace.length >= 5, 'Agent 工具链留痕：' + (b.agent.trace || []).map(t => t.tool).join(' → '));
   ok(Array.isArray(b.constraints.input_rejections), '输入契约门就位，越界抽取值被拦截：' + (b.constraints.input_rejections || []).length + ' 项');
+  const ca = (b.analysis && b.analysis.cloud_analysis) || {};
+  ok(ca.requirement_read && ca.requirement_read.ok === true, '云端 LLM 解读内置赛题成功');
+  ok(ca.document_extract && ca.document_extract.ok === true && !!ca.document_extract.model,
+    '云端 LLM 抽取计算书成功：' + ((ca.document_extract || {}).model || '—'));
+  ok((b.agent.trace || []).some(t => t.tool === 'cloud_read_requirement') && (b.agent.trace || []).some(t => t.tool === 'cloud_extract_document'),
+    'Agent 工具链包含两个 Supabase 后端模型步骤');
+  ok(b.constraints && b.constraints.claim_verification && b.constraints.claim_verification.total > 0,
+    '云端模型主张进入强约束层被逐条复算：' + (((b.constraints || {}).claim_verification || {}).total) + ' 项');
+  ok((((b.constraints || {}).claim_verification || {}).corrected || []).length > 0 || (((b.constraints || {}).claim_verification || {}).confirmed || []).length > 0,
+    '模型主张给出明确核对结论（确认 / 纠正）');
+  ok(b.capabilities && b.capabilities.model_location === 'supabase-edge-functions' && b.capabilities.model_claims && /supabase\//.test(b.capabilities.model_claims.provider || ''),
+    '能力回显指向 Supabase 后端模型');
 
   const up = await post('/api/agent/analyze', { text: UPLOAD_TEXT, filename: '自定义赛题.txt' });
   const u = up.body;
@@ -84,6 +105,7 @@ const UPLOAD_TEXT = [
   ok(!/K\s*\/\s*V|\bKV\b/i.test(biStr), 'API 输出无字母缩写标签');
   const bridge = fs.readFileSync(path.join(SS, 'agent-bridge.js'), 'utf8');
   ok(!/K\s*\/\s*V|\bKV\b/.test(bridge), '前端 UI 文案无字母缩写标签');
+  ok(bridge.indexOf('模型在 Supabase 后端') !== -1 && bridge.indexOf('llm_induced_verified') !== -1, '前端如实展示模型位置与 AI 归纳状态');
   ok(!/逐项列出|请填写|请逐项/.test(bridge.replace(/不要求逐项列出/g, '')), '前端不要求用户逐项列出');
 
   /* 四页：模块块恰好 1 份、旧遮罩 0、UI 形态锚点仍在 */

@@ -181,5 +181,22 @@ PUBLIC_DIR=single-source PORT=8123 node server/index.js
 
 ### 验收
 
-在项目根目录执行 `node tools/verify-agent.js`（34 项：能力 / 范式 / 内置与上传赛题 / 四页注入 /
-UI 锚点 / 无字母缩写）。改动前备份：`../back-up/Agent强约束改造前_20261129_0235/`。
+在项目根目录执行 `node tools/verify-agent.js`（能力 / 范式 / 内置与上传赛题 / 四页注入 /
+UI 锚点 / 无字母缩写 / 云端模型接线）。改动前备份：`../back-up/Agent强约束改造前_20261129_0235/`。
+
+### 2026-11-29 补记：模型本体在 Supabase 后端
+
+模型**不在本地**，而已在两个云端 Edge Function 中跑通：`tower-read`（赛题要求解读，
+大模型驱动、非关键词正则）与 `tower-extract`（计算书结构化识别，实测
+`model=agnes-3.0-flash`）。凭据由云端 `system_config` 持有（`llm_api_base` /
+`llm_api_key` / `llm_model`），前端不可见、不入库、不回显。
+
+NODE 侧新增 `../server/agent/supabase-llm.js` 作为唯一调用通道：并行调这两个云端 Agent →
+`tower-read` 以内置赛题为示例让 AI 自行归纳名称项集合 → `paradigm.reconcile()` 与 Node
+冻结骨架对齐；`tower-extract` 抽取当前计算书产出候选主张 → `constraint.verifyClaims()`
+逐条与内核实算核对，不一致以实算为准。云端未配置专用多模态模型（`llm_vision_model` 缺），
+所以图片仍由 NODE 结构化 / 向量化通道解析，文字并入文本后再送云端，不送图。
+
+`model-provider.js` / `vision-provider.js` 保留为「计算方自研 OpenAI 兼容实现」的可选覆盖 /
+兜底通道。前端只改文案与一行云端分析摘要，UI 形态不变。
+改动前备份：`../back-up/Supabase模型接线前_20261129_0700/`。

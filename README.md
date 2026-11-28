@@ -258,3 +258,45 @@ node tools/verify-agent.js  # 34 项验收（服务就绪 → 能力 → 范式 
 ```
 
 改动前备份：`back-up/Agent强约束改造前_20261129_0235/`（9 文件）。
+
+---
+
+## 2026-11-29 补记：模型本体在 Supabase 后端（接线纠错）
+
+上一版把模型能力描述为「本地预留、待计算方导入」，**这是漏接**。`personal-workbench`
+（ref `rivhytrowwwdmdylghvn`）里模型早已就位：
+
+| 云端 Edge Function | 角色 | 实测 |
+|---|---|---|
+| `tower-read` | 大模型驱动的赛题要求解读 Agent（非关键词正则） | `source=llm`、`gate.verdict=accepted`、12 条约束 / 5 条判据 |
+| `tower-extract` | 计算书 / CAD 结构化识别 Agent | `source=llm`、`model=agnes-3.0-flash`、`design_basis` / `material` / `reported_results` / `evidence` |
+
+模型凭据由云端 `system_config` 持有（`llm_api_base` / `llm_api_key` / `llm_model`），
+**前端不可见、不入库、不回显**；`llm_vision_model` 未配置 → 当前模型并非多模态。
+
+### 接线后的真实链路
+
+```
+上传计算书 / 内置赛题
+  → NODE 侧文件解析 + 图片结构化 / 向量化（版面块 → 表格 → 几何图元 → 数值槽位，文字并入文本）
+  → 并行调用 Supabase 后端：
+       tower-read    解读内置赛题 → AI 自行归纳的名称项集合
+       tower-extract 抽取当前计算书 → 候选数值主张
+  → paradigm.reconcile()：云端归纳项与 Node 冻结骨架对齐（映射 / 候选 / 骨架补回）
+  → constraint.verifyClaims()：每条模型主张与内核实算逐条核对（confirmed / corrected / unverified）
+  → 输出：计算书分析结果 + 通用范式 + 强约束证据
+```
+
+- 新增 `server/agent/supabase-llm.js`：复用 `server/supabase-bridge.js` 的同一份 adapter 与进程内
+  密钥注入，含 90s 超时、内置赛题解读缓存、`data` / 顶层双形态兼容；不含任何模型密钥。
+- `server/agent/paradigm.js` 的 `induce()` 新增 `cloudInduced` 注入通道，仍走原有 `reconcile()`，
+  不绕过强约束。`server/agent/service.js` 把两个云端调用作为 DeepAgents 工具步骤纳入 trace。
+- `model-provider.js` / `vision-provider.js` 保留为「计算方自研 OpenAI 兼容实现」的可选覆盖 /
+  兜底通道，未配置时不伪造输出。
+- 实测强约束生效：云端主张 `deflection_mm=0` → NODE 实算 `0.43984`（`corrected`），
+  `screw_count=8` → 实算 `6`（`corrected`）；范式归纳 `induction_mode=llm_induced_verified`。
+- 新增回显字段：`capabilities.model_location` / `cloud_model`、`analysis.cloud_analysis`、
+  `capabilities.model_claims.provider=supabase/tower-extract`。
+- 前端只改文案与一行云端分析摘要，UI 形态（层级二分法 / 逐层保证 / 配色 / 四步流程 /
+  右栏 12 面板 / 左栏 6 折叠卡）不变。
+- 改动前备份：`back-up/Supabase模型接线前_20261129_0700/`（12 文件）。

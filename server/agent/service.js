@@ -13,13 +13,16 @@
  *     → NODE 强约束层：真实直接刚度法求解 + 生成器排料 + 判据复算
  *     → 输出：计算书分析结果 + 通用范式 + 强约束证据
  *
- * 模型与图片解析能力只留接口、不绑定实现；未配置时不伪造结果，
- * 工具链照常完整执行，并如实标注归纳模式与能力状态。
+ * 模型本体在 Supabase 后端（tower-read / tower-extract，密钥由云端
+ * system_config 持有、前端不可见）；NODE 只做编排与强约束复算。
+ * 计算方另可经 registerModelProvider 注入自研 OpenAI 兼容实现作为覆盖通道；
+ * 未接任何模型时不伪造结果，工具链照常完整执行并如实标注。
  * ===================================================================== */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 
+const supabaseLlm = require('./supabase-llm.js');
 const modelProvider = require('./model-provider.js');
 const visionProvider = require('./vision-provider.js');
 const paradigm = require('./paradigm.js');
@@ -119,6 +122,8 @@ function capabilities() {
   return {
     ok: true, version: VERSION, computed_on: 'server',
     architecture: '应用整体是壳子；NODE 计算作为强约束层，约束模型对上传计算书的分析',
+    model_location: 'supabase-edge-functions',
+    cloud_model: supabaseLlm.capabilities(),
     model: modelProvider.capabilities(),
     vision: visionProvider.capabilities(),
     kernel: {
@@ -130,15 +135,15 @@ function capabilities() {
       python_online: false,
       note: '所有响应量在本进程内算出；Python 内核仅离线数值对照，不参与线上结论。',
     },
-    tools: ['extract_document', 'induce_paradigm', 'match_paradigm', 'read_images', 'compute', 'verify'],
-    orchestration: 'DeepAgents 简单应用范式：计划 → 真实 Node 工具 → 观察 → 强约束校验 → 收敛',
+    tools: ['cloud_read_requirement', 'cloud_extract_document', 'extract_document', 'induce_paradigm', 'match_paradigm', 'read_images', 'compute', 'verify'],
+    orchestration: 'DeepAgents 简单应用范式：计划 → 真实 Node 工具（含 Supabase 后端模型）→ 观察 → 强约束校验 → 收敛',
     endpoints: [
       'GET  /api/agent/capabilities',
       'GET  /api/agent/paradigm',
       'POST /api/agent/analyze   {text? | filename+base64? | use_builtin?, images?}',
       'POST /api/agent/induce    {text?, sample_text?}',
     ],
-    key_policy: '模型 / 图片解析密钥只从本地 .env 或进程环境注入，不写源码、不回显、不下发浏览器。',
+    key_policy: '模型密钥由云端 system_config 持有（llm_api_base / llm_api_key / llm_model），前端不可见、不入库、不回显；本地 .env 仅存 Supabase 网关密钥。',
   };
 }
 
@@ -178,14 +183,66 @@ async function analyze(payload) {
     }
   }
 
-  /* 3) 模型候选判断（有模型才发生，随后被强约束层核对） */
-  const claims = await llmClaims(text);
+  /* 3) 模型在 Supabase 后端：并行调两个云端 Agent（图片文字已并入 text，
+   *    当前未配置专用多模态模型，故只送文本、不送图）。
+   *    tower-read    以内置赛题为示例输入 → AI 自行归纳名称项集合
+   *    tower-extract 抽取当前计算书 → 候选主张，随后由 NODE 逐条复算 */
+  const [cloudRead, cloudExtract] = await Promise.all([
+    supabaseLlm.readRequirement(builtinText),
+    supabaseLlm.extractDocument(text, source.filename),
+  ]);
+  const cloudInduced = cloudRead.ok ? supabaseLlm.toInduced(cloudRead.data, cloudRead.model) : null;
+
+  let claims;
+  if (cloudExtract.ok) {
+    claims = {
+      ok: true,
+      items: supabaseLlm.toClaimItems(cloudExtract.data),
+      summary: (cloudExtract.data && cloudExtract.data.summary) || '',
+      provider: 'supabase/' + supabaseLlm.FN_EXTRACT,
+      model: cloudExtract.model,
+      cloud: {
+        doc_type: cloudExtract.data && cloudExtract.data.doc_type,
+        evidence_count: Array.isArray(cloudExtract.data && cloudExtract.data.evidence) ? cloudExtract.data.evidence.length : 0,
+        boundary: (cloudExtract.data && cloudExtract.data.boundary) || '',
+      },
+    };
+  } else if (modelProvider.configured()) {
+    /* 计算方另行注入的自研 OpenAI 兼容实现，作为覆盖 / 兜底通道 */
+    claims = await llmClaims(text);
+  } else {
+    claims = { ok: false, code: cloudExtract.code || 'CLOUD_LLM_UNAVAILABLE', error: cloudExtract.error, items: [] };
+  }
 
   /* 4) 真实计算基线（范式取值来自实算） */
   const baselineValues = computedBaseline();
 
   /* 5) Agent 工具链：每个工具都是真实 Node 函数，返回体统一落 workspace */
   const rawTools = {
+    cloud_read_requirement: {
+      description: '调用 Supabase 后端 LLM 解读内置赛题（模型本体在云端，密钥前端不可见）',
+      run: async () => ({
+        ok: cloudRead.ok,
+        engine: 'supabase/' + supabaseLlm.FN_READ,
+        model: cloudRead.model || null,
+        cached: !!cloudRead.cached,
+        induced_groups: cloudInduced ? cloudInduced.llm_groups.length : 0,
+        induced_items: cloudInduced ? cloudInduced.llm_groups.reduce((n, g) => n + g.items.length, 0) : 0,
+        one_liner: cloudInduced ? cloudInduced.llm_summary : '',
+        error: cloudRead.error || null,
+      }),
+    },
+    cloud_extract_document: {
+      description: '调用 Supabase 后端 LLM 抽取当前计算书结构化数据（主张随后由 NODE 逐条复算）',
+      run: async () => ({
+        ok: cloudExtract.ok,
+        engine: 'supabase/' + supabaseLlm.FN_EXTRACT,
+        model: cloudExtract.model || null,
+        doc_type: (cloudExtract.data && cloudExtract.data.doc_type) || null,
+        claim_items: claims.items ? claims.items.length : 0,
+        error: cloudExtract.error || null,
+      }),
+    },
     extract_document: {
       description: 'Node 侧解析计算书：规则抽取 / 结构文档 / 要求解读',
       run: async () => {
@@ -197,8 +254,8 @@ async function analyze(payload) {
       },
     },
     induce_paradigm: {
-      description: '以内置赛题为示例输入，AI 自行归纳通用输电塔建模赛题范式',
-      run: async () => ({ ok: true, induced: await paradigm.induce(builtinText, baselineValues, { noModel: payload.no_model === true }) }),
+      description: '以内置赛题为示例输入，AI 自行归纳通用输电塔建模赛题范式（云端归纳结果与 Node 冻结骨架对齐）',
+      run: async () => ({ ok: true, induced: await paradigm.induce(builtinText, baselineValues, { noModel: payload.no_model === true, cloudInduced: cloudInduced }) }),
     },
     match_paradigm: {
       description: '用稳定名称项集合自动匹配当前计算书（不要求逐项列出）',
@@ -236,7 +293,7 @@ async function analyze(payload) {
   const agent = deepagent.createAgent({
     system: deepagent.DEFAULT_SYSTEM,
     tools,
-    plan: ['extract_document', 'induce_paradigm', 'match_paradigm', 'read_images', 'compute'],
+    plan: ['cloud_read_requirement', 'cloud_extract_document', 'extract_document', 'induce_paradigm', 'match_paradigm', 'read_images', 'compute'],
     maxSteps: 10,
     verifier: (ws) => {
       const tr = ws.__toolResults || {};
@@ -291,6 +348,24 @@ async function analyze(payload) {
     unresolved: book.unresolved,
     gaps,
     vision: visionResults,
+    cloud_analysis: {
+      model_location: 'supabase-edge-functions',
+      requirement_read: cloudRead.ok ? {
+        ok: true, engine: 'supabase/' + supabaseLlm.FN_READ, model: cloudRead.model || null,
+        cached: !!cloudRead.cached,
+        one_liner: (cloudRead.data && cloudRead.data.brief && cloudRead.data.brief.one_liner) || '',
+        constraint_count: (cloudRead.data && cloudRead.data.constraints && cloudRead.data.constraints.count) || null,
+        verdict_count: Array.isArray(cloudRead.data && cloudRead.data.verdicts) ? cloudRead.data.verdicts.length : 0,
+      } : { ok: false, code: cloudRead.code, error: cloudRead.error },
+      document_extract: cloudExtract.ok ? {
+        ok: true, engine: 'supabase/' + supabaseLlm.FN_EXTRACT, model: cloudExtract.model || null,
+        doc_type: cloudExtract.data && cloudExtract.data.doc_type,
+        summary: (cloudExtract.data && cloudExtract.data.summary) || '',
+        evidence_count: Array.isArray(cloudExtract.data && cloudExtract.data.evidence) ? cloudExtract.data.evidence.length : 0,
+        boundary: (cloudExtract.data && cloudExtract.data.boundary) || '',
+        claim_items: claims.items ? claims.items.length : 0,
+      } : { ok: false, code: cloudExtract.code, error: cloudExtract.error },
+    },
     note: '名称项与取值由 Node 自动比对，不要求逐项列出；缺失项只标注缺失，不填 0、不猜值。',
     disclaimer: book.disclaimer,
   };
@@ -317,6 +392,8 @@ async function analyze(payload) {
     paradigm: paradigmOut,
     constraints: enforced,
     capabilities: {
+      model_location: 'supabase-edge-functions',
+      cloud_model: supabaseLlm.capabilities(),
       model: modelProvider.capabilities(),
       vision: visionProvider.capabilities(),
       model_claims: claims.ok ? { ok: true, count: claims.items.length, provider: claims.provider, model: claims.model, summary: claims.summary } : { ok: false, code: claims.code, error: claims.error },
@@ -329,7 +406,8 @@ async function analyze(payload) {
     },
     disclaimers: [
       enforced.disclaimer,
-      '模型与图片解析能力当前只预留接口、不绑定具体实现；未配置时不伪造输出，全部结论仍由 NODE 真实函数链产生。',
+      '模型本体在 Supabase 后端（tower-read / tower-extract），密钥由云端 system_config 持有、前端不可见；NODE 只做编排与强约束复算，不把模型结论当作最终结论。',
+      '当前未配置云端专用多模态模型：图片由 NODE 侧结构化 / 向量化通道解析版面块、表格、几何图元与数值槽位，文字并入计算书文本后再送云端；OCR 仅最低档兜底。',
       '应用输出不显式标注字母缩写；形状与取值成对保存，通用范式由 AI 以内置赛题为示例自行归纳并与 Node 冻结真源对齐。',
     ],
   };
@@ -341,7 +419,13 @@ async function paradigmOnly(payload) {
   payload = payload || {};
   const builtinText = kernel().builtin().text;
   const sampleText = (typeof payload.text === 'string' && payload.text.trim()) ? payload.text.trim() : builtinText;
-  const induced = await paradigm.induce(sampleText, computedBaseline(), { noModel: payload.no_model === true });
+  const noModel = payload.no_model === true || payload.no_model === '1';
+  let cloudInduced = null;
+  if (!noModel) {
+    const r = await supabaseLlm.readRequirement(sampleText);
+    if (r.ok) cloudInduced = supabaseLlm.toInduced(r.data, r.model);
+  }
+  const induced = await paradigm.induce(sampleText, computedBaseline(), { noModel: noModel, cloudInduced: cloudInduced });
   return {
     ok: true, version: VERSION, computed_on: 'server',
     sample: induced.sample, sample_chars: induced.sample_chars,
@@ -350,6 +434,7 @@ async function paradigmOnly(payload) {
     reconcile: induced.reconcile || null,
     llm_summary: induced.llm_summary || null,
     model_state: modelProvider.capabilities(),
+    cloud_model: supabaseLlm.capabilities(),
     note: paradigmOutNote(),
   };
 }
@@ -386,6 +471,6 @@ module.exports = {
   /* 供计算方在进程内注入自研模型 / 图片解析实现 */
   registerModelProvider: modelProvider.registerProvider,
   registerVisionProvider: visionProvider.registerVisionProvider,
-  modelProvider, visionProvider,
+  modelProvider, visionProvider, supabaseLlm,
   ENV,
 };

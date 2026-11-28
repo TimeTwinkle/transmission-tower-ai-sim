@@ -231,9 +231,21 @@ function reconcile(induced, baseline) {
 async function induce(sampleText, computed, opts) {
   opts = opts || {};
   const baseline = deterministicInduction(sampleText, computed);
-  if (opts.noModel || !modelProvider.configured()) {
+  if (opts.noModel) {
     return Object.assign({}, baseline, {
-      induction_mode: opts.noModel ? 'deterministic_baseline' : 'model_unavailable_deterministic_baseline',
+      induction_mode: 'deterministic_baseline',
+      model_state: modelProvider.capabilities(),
+    });
+  }
+  /* 模型本体在 Supabase 后端：编排层把云端 LLM 以内置赛题为示例归纳出的
+   * 名称项集合注入这里，仍走同一套 reconcile 与 Node 冻结骨架对齐，
+   * 不绕过强约束、不把模型新增项直接写进稳定集合。 */
+  if (opts.cloudInduced && Array.isArray(opts.cloudInduced.llm_groups) && opts.cloudInduced.llm_groups.length) {
+    return reconcile(opts.cloudInduced, baseline);
+  }
+  if (!modelProvider.configured()) {
+    return Object.assign({}, baseline, {
+      induction_mode: 'model_unavailable_deterministic_baseline',
       model_state: modelProvider.capabilities(),
     });
   }
