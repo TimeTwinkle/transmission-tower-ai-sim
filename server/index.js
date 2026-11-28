@@ -33,9 +33,11 @@ const { URL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 /* 静态目录：优先 PUBLIC_DIR；否则 public/ 存在时用 public/（云托管打包布局），
- * 不存在时退回仓库内的 site-v2/ —— 保证本地 npm start 无需额外环境变量即可打开全部页面。 */
+ * 再否则用 single-source/（整合后的唯一真源），最后退回旧 site-v2/ —— 保证 npm start 无需环境变量。 */
 const PUBLIC = path.resolve(process.env.PUBLIC_DIR
-  || (fs.existsSync(path.join(ROOT, 'public')) ? path.join(ROOT, 'public') : path.join(ROOT, 'site-v2')));
+  || (fs.existsSync(path.join(ROOT, 'public')) ? path.join(ROOT, 'public')
+    : (fs.existsSync(path.join(ROOT, 'single-source')) ? path.join(ROOT, 'single-source')
+      : path.join(ROOT, 'site-v2'))));
 const PORT = Number(process.env.PORT || 8000);
 const HOST = process.env.HOST || '0.0.0.0';
 const STARTED_AT = Date.now();
@@ -215,7 +217,7 @@ function health() {
       python_note: '云端运行时只提供 Node；Python 内核仅作离线数值对照，不参与线上计算',
     },
     features: {
-      solve: true, solve_all: true, simulate: true, template: true,
+      solve: true, solve_all: true, simulate: true, simulate_levels: true, template: true,
       requirement_read: true, intake_pdf: true, intake_doc: true, intake_docx: true, intake_dxf: true,
       parse_cad: true, parse_design_book: true,
       review: true, auto_design: true, threshold_sweep: true,
@@ -293,6 +295,12 @@ const server = http.createServer(async (req, res) => {
       const params = await readBody(req);
       const r = timed('solves', () => kernel.solveAll(params));
       return sendJson(res, 200, { ok: true, cases: r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
+    }
+
+    if (p === '/api/design/simulate/all' && req.method === 'POST') {
+      const params = await readBody(req);
+      const r = timed('simulations', () => kernel.simulateLevels(params));
+      return sendJson(res, r.ok ? 200 : 400, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
     }
 
     if (p === '/api/design/simulate' && req.method === 'POST') {

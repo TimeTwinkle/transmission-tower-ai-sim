@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 辅助输电塔结构设计 · 生成器解剖</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#070809;--surface:#0b0e12;--surface2:#0f1319;--surface3:#141920;
+  --ink:#eef1f6;--ink2:#a2acba;--ink3:#69737f;
+  --line:#1b212a;--line2:#28313d;
+  --brand:#c8f751;--brand2:#e9f1ff;--brandSoft:rgba(200,247,81,.09);--brandLine:rgba(200,247,81,.24);
+  --ok:#4ade9b;--okSoft:rgba(74,222,155,.10);
+  --bad:#ff6b5a;--badSoft:rgba(255,107,90,.12);
+  --warn:#f2b84b;--warnSoft:rgba(242,184,75,.10);
+  --blue:#6aa8ff;--teal:#43d3c6;--orange:#ffa257;--yellow:#ffe16b;
+  --mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Inter","HarmonyOS Sans SC","PingFang SC","Noto Sans SC","Microsoft YaHei",-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.55}
+button,select,input{font-family:inherit}
+.topbar{background:rgba(8,10,13,.92);border-bottom:1px solid var(--line);padding:8px 0;position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
+.wrap{max-width:1760px;margin:0 auto;padding:0 20px}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.proj{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.proj small{color:var(--ink3);font-weight:500;font-size:10.5px;letter-spacing:.02em}
+.formtag{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--brand);border:1px solid var(--brandLine);border-radius:4px;padding:2px 6px}
+.formnav{display:flex;align-items:center;gap:2px;background:#0d1015;border:1px solid var(--line);padding:2px;border-radius:6px}
+.formtab{color:var(--ink2);text-decoration:none;border-radius:4px;padding:4px 11px;font-size:11.5px;font-weight:600}
+.formtab:hover{background:#161b22;color:var(--ink)}
+.formtab.on{background:var(--brand);color:#070809;font-weight:750}
+.subbar{background:#090b0f;border-bottom:1px solid var(--line);padding:8px 0}
+.subbar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.subbar .txt{font-size:12px;color:var(--ink2);flex:1;min-width:280px}
+.subbar .txt b{color:var(--ink)}
+.chip{font-family:var(--mono);font-size:10px;color:var(--ink3);border:1px solid var(--line2);border-radius:999px;padding:2px 9px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr) 420px;gap:14px;padding:14px 20px 40px;max-width:1760px;margin:0 auto;align-items:start}
+@media(max-width:1380px){.layout{grid-template-columns:250px minmax(0,1fr)}.col.right{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.col.right{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card>h3{margin:0;padding:10px 13px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);background:var(--surface2);font-weight:800}
+.card .body{padding:12px 13px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:none}
+.kv span{color:var(--ink2)}
+.kv b{font-family:var(--mono);color:var(--brand2);font-weight:700}
+.slider{margin-bottom:10px}
+.slider label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.slider label b{font-family:var(--mono);color:var(--brand)}
+.slider input[type=range]{width:100%;accent-color:var(--brand);height:18px}
+.btn{border:1px solid var(--line2);background:var(--surface2);color:var(--ink2);border-radius:6px;padding:6px 11px;font-size:11.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn.on{background:var(--brand);border-color:var(--brand);color:#070809}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.canvas-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.canvas-head .grow{flex:1}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+svg{display:block;width:100%;height:auto;background:#070a0d;touch-action:none;user-select:none;cursor:grab}
+svg:active{cursor:grabbing}
+.barline{stroke-linecap:round}
+.stepbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--line);background:var(--surface2)}
+.stepbar .pos{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
+.stepbar .pos b{color:var(--brand);font-size:13px}
+.rulelist{display:flex;flex-direction:column;gap:7px}
+.rule{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--surface2)}
+.rule.on{border-color:var(--brand);background:var(--brandSoft)}
+.rule .h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;color:var(--ink)}
+.rule .h .id{font-family:var(--mono);font-size:10px;color:var(--brand);border:1px solid var(--brandLine);border-radius:4px;padding:0 5px}
+.rule .h .code{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--ink3);font-weight:400}
+.rule p{margin:4px 0 0;font-size:11px;color:var(--ink2);line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{padding:4px 5px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink3);font-weight:700;font-size:10px;letter-spacing:.04em}
+td{font-family:var(--mono);color:var(--ink2)}
+.tag{display:inline-block;font-size:9.5px;font-weight:800;border-radius:4px;padding:1px 6px;font-family:var(--mono)}
+.tag.ok{background:var(--okSoft);color:var(--ok)}
+.tag.bad{background:var(--badSoft);color:var(--bad)}
+.tag.warn{background:var(--warnSoft);color:var(--warn)}
+.mono{font-family:var(--mono)}
+.note{font-size:11px;color:var(--ink3);line-height:1.65;background:var(--surface2);border-left:3px solid var(--brandLine);border-radius:0 6px 6px 0;padding:8px 10px;margin-top:8px}
+.note b{color:var(--brand2)}
+details{border:1px solid var(--line);border-radius:7px;margin-bottom:7px;background:var(--surface2)}
+details>summary{cursor:pointer;padding:7px 10px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+details[open]>summary{color:var(--brand);border-bottom:1px solid var(--line)}
+details .dbody{padding:8px 10px}
+.hard-item{font-size:11px;color:var(--ink2);padding:6px 0;border-bottom:1px dashed var(--line);line-height:1.6}
+.hard-item:last-child{border:none}
+.hard-item b{color:var(--ink)}
+.hard-item .where{font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
+.trace-step{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);align-items:flex-start}
+.trace-step .n{width:20px;height:20px;flex:none;border-radius:50%;background:var(--brandSoft);border:1px solid var(--brandLine);color:var(--brand);font-family:var(--mono);font-size:10px;display:flex;align-items:center;justify-content:center}
+.trace-step .c{flex:1;min-width:0;font-size:11px;color:var(--ink2)}
+.trace-step .c b{font-family:var(--mono);color:var(--ink)}
+.force{font-family:var(--mono);font-size:10.5px;color:var(--brand)}
+.bigR{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.bigR .v{font-family:var(--mono);font-size:30px;font-weight:800;color:var(--brand);line-height:1}
+.bigR .k{font-size:11px;color:var(--ink3)}
+.linkrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.linkrow a{font-size:10.5px;text-decoration:none;color:var(--brand);border:1px solid var(--brandLine);border-radius:5px;padding:3px 8px;font-family:var(--mono)}
+.linkrow a:hover{background:var(--brandSoft)}
+.status{font-size:11.5px;color:var(--ink3);padding:10px 0}
+.err{color:var(--bad);font-size:11.5px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <div class="proj">输电塔 · 结构设计与仿真 <small>生成器解剖 / 内核传力路径</small><span class="formtag">NODE KERNEL</span></div>
+  <div class="formnav">
+    <a class="formtab" href="./index.html">要求解读</a>
+    <a class="formtab" href="./design.html">三维设计台</a>
+    <a class="formtab on" href="./generator.html">生成器解剖</a>
+    <a class="formtab" href="./reader.html">原件逐页</a>
+  </div>
+</div></div>
+
+<div class="subbar"><div class="wrap">
+  <div class="txt"><b>这一页只做一件事：把“参数进、塔出来”的黑箱摊开。</b> 左边参数真的驱动右边拓扑；每一步新增哪些节点、哪根杆、依据哪条规则，都能前后走；下方传力路径直接取内核 <span class="mono">/api/kernel/calc-book</span> 的真实解，不是示意图。</div>
+  <span class="chip" id="conn">API 连接中…</span>
+</div></div>
+
+<main class="layout">
+
+  <!-- 左：参数 -->
+  <div class="col left">
+    <section class="card">
+      <h3>生成参数（实时驱动拓扑）</h3>
+      <div class="body" id="sliders">
+        <div class="slider"><label>塔层数 L <b id="v-layers">9</b></label><input type="range" id="layers" min="2" max="18" step="1" value="9"></div>
+        <div class="slider"><label>每面分格 bay <b id="v-bay">1</b></label><input type="range" id="bay" min="1" max="3" step="1" value="1"></div>
+        <div class="slider"><label>横担半悬挑 arm / mm <b id="v-arm">100</b></label><input type="range" id="arm" min="40" max="180" step="10" value="100"></div>
+        <div class="slider"><label>塔高 H / mm <b id="v-height">600</b></label><input type="range" id="height" min="300" max="1200" step="50" value="600"></div>
+        <div class="slider"><label>底宽 B / mm <b id="v-base">200</b></label><input type="range" id="base" min="100" max="400" step="20" value="200"></div>
+        <div class="slider"><label>顶宽 T / mm <b id="v-top">50</b></label><input type="range" id="top" min="20" max="180" step="10" value="50"></div>
+        <div class="slider"><label>拓扑版本 topology <b id="v-topology">v3</b></label>
+          <select id="topology" style="width:100%;background:#0f1319;color:#eef1f6;border:1px solid #28313d;border-radius:6px;padding:5px">
+            <option value="v1">v1 原画布（155 杆，无横担支撑）</option>
+            <option value="v2">v2 横担锥杆+拉杆（163 杆）</option>
+            <option value="v3" selected>v3 横担支撑+横隔斜杆（173 杆）</option>
+          </select>
+        </div>
+        <div class="slider"><label>杆件截面 section <b id="v-section">3x3</b></label>
+          <select id="section" style="width:100%;background:#0f1319;color:#eef1f6;border:1px solid #28313d;border-radius:6px;padding:5px">
+            <option value="2x2">2x2 竹条（A=4mm²，原设计）</option>
+            <option value="3x3" selected>3x3 竹条（A=9mm²，最小可行）</option>
+            <option value="6x1">6x1 竹条（A=6mm²）</option>
+            <option value="bark_double">竹皮 0.35 双层（A=7mm²）</option>
+            <option value="box_5x5x0.4">箱形 5×5×0.4（A=7.36mm²）</option>
+            <option value="box_6x6x0.5">箱形 6×6×0.5（A=11mm²）</option>
+            <option value="tube_10x1">圆管 10×1（A=28.27mm²）</option>
+            <option value="box_10x10x1">箱形 10×10×1（A=36mm²）</option>
+          </select>
+        </div>
+        <div class="btnrow" style="margin-top:4px">
+          <button class="btn" id="replay">从头播放</button>
+          <button class="btn" id="resetView">复位视角</button>
+          <button class="btn" id="preset">恢复默认</button>
+        </div>
+        <div class="note">默认值 = 设计台 <span class="mono">genTower()</span> 里原来的写死值：H600 / B200 / T50 / arm100。改任意滑块都会重新请求服务端生成器，不是换图。</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>参数 → 拓扑计数</h3>
+      <div class="body" id="counts"><div class="status">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <h3>几何校验（服务端自检）</h3>
+      <div class="body" id="checks"><div class="status">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <h3>材料用量核对（赛题表1）</h3>
+      <div class="body" id="matBox"><div class="status">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <h3>选型迭代（点任意一行回放该版）</h3>
+      <div class="body" id="iterBox"><div class="status">加载迭代矩阵…</div></div>
+    </section>
+  </div>
+
+  <!-- 中：画布 + 步骤 -->
+  <div class="col mid">
+    <section class="card">
+      <div class="canvas-head">
+        <span class="mono" style="font-size:11px;color:var(--ink2)" id="modelTag">gen-v1.1</span>
+        <div class="legend">
+          <span><i style="background:var(--brand)"></i>主材 column</span>
+          <span><i style="background:#5b6b7d"></i>横杆 ring</span>
+          <span><i style="background:var(--blue)"></i>正斜 brace</span>
+          <span><i style="background:var(--teal)"></i>反斜 brace_x</span>
+          <span><i style="background:var(--orange)"></i>横担 arm</span>
+          <span><i style="background:#e07a5f"></i>锥杆 arm_cone</span>
+          <span><i style="background:var(--yellow)"></i>拉杆 arm_tie</span>
+          <span><i style="background:#9c6ade"></i>隔板斜杆 ring_brace</span>
+        </div>
+        <span class="grow"></span>
+        <span class="chip" id="canvasHint">拖拽旋转 · 滚轮缩放</span>
+      </div>
+      <svg id="genSvg" viewBox="0 0 100 64" aria-label="生成器三维拓扑"></svg>
+      <div class="stepbar">
+        <button class="btn" id="first" title="回到起点">⏮</button>
+        <button class="btn" id="prev" title="上一步">◀ 上一步</button>
+        <span class="pos">第 <b id="stepNow">1</b> / <span id="stepAll">1</span> 步</span>
+        <button class="btn" id="next" title="下一步">下一步 ▶</button>
+        <button class="btn" id="last" title="跳到完成">⏭</button>
+        <button class="btn" id="play">▶ 自动播放</button>
+        <span class="grow" style="flex:1"></span>
+        <span class="mono" style="font-size:10.5px;color:var(--ink3)" id="barCount"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>这一步做了什么（新增节点 / 新增杆件）</h3>
+      <div class="body" id="stepDetail"><div class="status">加载中…</div></div>
+    </section>
+  </div>
+
+  <!-- 右：规则 / 传力 / 硬编码 -->
+  <div class="col right">
+    <section class="card">
+      <h3>生成规则（逐条对应代码）</h3>
+      <div class="body"><div class="rulelist" id="rules"></div></div>
+    </section>
+
+    <section class="card">
+      <h3>传力路径 · 内核真实解</h3>
+      <div class="body">
+        <div class="btnrow" id="caseTabs" style="margin-bottom:8px"></div>
+        <svg id="kernSvg" viewBox="0 0 100 64" style="border:1px solid var(--line);border-radius:7px"></svg>
+        <div id="pathBox" style="margin-top:10px"><div class="status">加载内核解…</div></div>
+        <div class="note" id="modelMismatch"></div>
+        <div class="linkrow" id="bookLinks"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>旧模板对照（18 / 56，仅对照）</h3>
+      <div class="body" id="legacyBox"><div class="status">加载旧模板…</div></div>
+    </section>
+
+    <section class="card">
+      <h3>生成器硬编码清单</h3>
+      <div class="body"><div id="hard"></div></div>
+    </section>
+  </div>
+
+</main>
+
+<script>
+
+/* ================= 单一真源 · 双后端切换内核 =================
+ * 设计原则：页面所有 /api/* 调用契约保持 Node 版原样不动；
+ *           backend=node       → 请求转发到本地 Node server（同源 /api/*，由 engine.js+shim.js 提供）
+ *           backend=supabase   → 请求映射到 Supabase Edge Functions（零密钥直调）
+ * 切换只改后端，不改前端任何业务代码。切到 supabase 时自动禁用不需要的轮询。
+ * 环境自适应：启动时探测本机 Node 内核 / Supabase 云端是否可用；不可用的后端按钮自动置灰，
+ *            Node-only 功能按钮在当前后端不支持时置灰禁按，避免点击后报错。
+ */
+(function(){
+  'use strict';
+  var KEY='tower3d_backend';
+  // Supabase 入口可配置：外部脚本可先设 window.__SUPABASE_URL__（形如 https://<ref>.supabase.co/functions/v1/）；
+  // 内置默认保证 GitHub clone 后公网部署开箱即用，无需改代码。
+  var SB=(window.__SUPABASE_URL__||'https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/').replace(/\/+$/,'')+'/';
+  var HEADERS={'Content-Type':'application/json'};
+  var EXPECT_VERSION='data-driven-v2';
+
+  function getBackend(){
+    try{var v=localStorage.getItem(KEY);return v==='supabase'?'supabase':'node';}catch(e){return 'node';}
+  }
+  window.__BACKEND__=getBackend();
+
+  /* ---- 环境探测：Node 内核 / Supabase 云端各自可用性 ----
+   * 结果放 window.__ENV__，供按钮灰度与自动选后端使用。
+   * 探测走原始 fetch，绕开下方 /api/* 拦截，避免自我循环。 */
+  var ENV={node:false,supabase:false,checked:false,supabaseError:''};
+  window.__ENV__=ENV;
+  function origGet(url,ms){
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var timer=ctl?setTimeout(function(){ctl.abort();},ms||2500):null;
+    return origFetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){
+      if(timer)clearTimeout(timer);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+    }).catch(function(e){if(timer)clearTimeout(timer);throw e;});
+  }
+  function probeEnv(){
+    ENV.supabaseError='';
+    var np=origGet('/api/health',2200).then(function(d){
+      return !!(d&&d.ok!==false&&/node/i.test(String(d.runtime||d.engine||'')));
+    }).catch(function(){return false;});
+    var sp=origGet(SB+'tower-solve/health',3500).then(function(d){
+      if(!(d&&d.ok!==false))throw new Error('health 返回 ok=false');
+      return true;
+    }).catch(function(e){
+      ENV.supabaseError=(e&&e.name==='AbortError')?'超时 3.5s':((e&&e.message)||'网络不可达');
+      return false;
+    });
+    return Promise.all([np,sp]).then(function(r){
+      ENV.node=!!r[0];ENV.supabase=!!r[1];ENV.checked=true;
+      // 自动选后端（Supabase 优先兜底）：本机无 Node → 一律落 Supabase；
+      // 探测失败(supabase=false 但云端仍作为兜底)也不停留在 Node，保证资料站始终可计算。
+      var pick=ENV.node?window.__BACKEND__:'supabase';
+      if(pick!==window.__BACKEND__){
+        window.__BACKEND__=pick;
+        try{localStorage.setItem(KEY,pick);}catch(e){}
+      }
+      if(window.__BACKEND_READY__){
+        applyBackendUI();
+        notifyProbeResult();   // 探测失败只提醒，不禁用 Supabase 按钮
+      }
+      return ENV;
+    });
+  }
+  window.__PROBE_ENV__=probeEnv;
+
+  /* ---- Supabase v2 契约适配 ---- */
+  var V2_SECTIONS={
+    '2x2':{b_mm:2,h_mm:2,A_mm2:4,I_min_mm4:1.333333},
+    '3x3':{b_mm:3,h_mm:3,A_mm2:9,I_min_mm4:6.75},
+    '6x1':{b_mm:6,h_mm:1,A_mm2:6,I_min_mm4:0.5},
+    bark_single:{b_mm:20,h_mm:0.2,A_mm2:4,I_min_mm4:0.013333},
+    bark_double:{b_mm:20,h_mm:0.35,A_mm2:7,I_min_mm4:0.071458}
+  };
+  var LOAD_KG={
+    level1_4kg_sym:{kg_left:2,kg_right:2,hold_s:10},
+    level2_6kg_asym:{kg_left:4,kg_right:2,hold_s:10},
+    level3_12kg_sym:{kg_left:6,kg_right:6,hold_s:10}
+  };
+  function toV2(p){
+    var q=JSON.parse(JSON.stringify(p||{}));
+    q.schema_version='2.0';
+    var mat=q.material||{};
+    if(!mat.poisson_ratio)mat.poisson_ratio=0.3;
+    if(!mat.sections)mat.sections=V2_SECTIONS;
+    q.material=mat;
+    if(!q.custom_loads)q.custom_loads=LOAD_KG[q.load_case]||LOAD_KG.level2_6kg_asym;
+    return q;
+  }
+  function sbPost(fn,body){
+    return fetch(SB+fn,{method:'POST',headers:HEADERS,body:JSON.stringify(body||{})}).then(function(r){
+      return r.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){throw new Error('后端响应非 JSON: '+t.slice(0,120));}
+        if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));return d;});
+    });
+  }
+  function sbGet(fn){
+    return fetch(SB+fn,{method:'GET',headers:HEADERS}).then(function(r){
+      return r.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){throw new Error('后端响应非 JSON: '+t.slice(0,120));}
+        if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));return d;});
+    });
+  }
+  var BUILTIN_TEXT=(window.__BUILTIN_TEXT__||'');
+
+  // Supabase 路由：保持 Node /api/* 契约，字段原样返回
+  async function supaRoute(p,method,body){
+    p=String(p||'');try{p=decodeURIComponent(p);}catch(e){}p=p.trim();
+    if(method==='GET'){
+      if(/\/api\/health$/.test(p)){
+        var d=await sbGet('tower-solve/health');
+        return {ok:d.ok!==false,version:d.version,expect_version:EXPECT_VERSION,core:d.core,
+                engine:d.engine||'supabase',service:'single-source',note:'单一真源 + Supabase 后端',
+                stats:d.stats||{solves:0,simulations:0,last_compute_ms:0},runtime:'supabase',
+                kernel:{module:'supabase/tower-solve'}};
+      }
+      if(/\/api\/requirement\/builtin$/.test(p))return {ok:true,text:BUILTIN_TEXT};
+      if(/\/api\/template\/tower$/.test(p))return {ok:true,nodes:[],edges:[],source:'supabase-param-build',
+        note:'内置写死模板已废弃；请在来源选择后按设计依据参数化建塔。'};
+      if(/\/api\/verify\/results$/.test(p))return {ok:true,policy:'云端模式（仅 Node 内核提供完整 V&V）',suites:{},items:[]};
+      if(/\/api\/data\/status$/.test(p))return {ok:true,calibrated:false};
+      if(/\/api\/schema$/.test(p))return {ok:true,criteria_defs:[],env_defs:[],note:'完整判据库仅 Node 内核提供'};
+      // 冻结证据链：安全空结构，避免只读区加载即红字
+      if(/\/api\/evidence\/frozen$/.test(p))return {ok:true,frozen_group:'云端模式 · 无冻结数据',layers:{},canonical:null,
+        note:'冻结证据链仅在 Node 内核提供；切到 Node 后端查看真实数值'};
+      // 生成器：参数化建塔过程仅 Node 内核提供，返回空骨架避免自动加载报错
+      if(/\/api\/generator\/plan$/.test(p))return {ok:true,steps:[],meta:{},note:'建塔过程回放仅 Node 内核提供'};
+      if(/\/api\/generator\/iteration$/.test(p))return {ok:true,matrix:[],note:'选型迭代矩阵仅 Node 内核提供'};
+      if(/\/api\/kernel\/calc-book/.test(p))return {ok:true,ok2:true,html:'<div class="empty">计算书仅 Node 内核提供</div>',
+        note:'计算书仅 Node 内核提供'};
+      return {ok:true,empty:true,path:p,note:'Supabase 后端无此 GET 接口（已静默降级）'};
+    }
+    if(method==='POST'){
+      if(/\/api\/requirement\/read$/.test(p)){
+        if(!body.text||!body.text.trim())return {ok:false,error:'要求文本为空'};
+        return sbPost('tower-read',{text:body.text,name:body.name});
+      }
+      if(/\/api\/intake\/extract$/.test(p)){
+        var payload;
+        if(Array.isArray(body.pages)&&body.pages.length){
+          payload={pages:body.pages,question:body.question||'逐页输出全部文字与数字，保留数值与单位',concurrency:body.concurrency||8};
+        }else if(body.base64){
+          payload={pages:[{label:body.filename||'第1页',image_base64:body.base64}],
+                   question:body.question||'逐页输出全部文字与数字，保留数值与单位',concurrency:body.concurrency||8};
+        }else return {ok:false,error:'缺少 pages 或文件内容'};
+        return sbPost('tower-intake',payload).then(function(d){
+          if(Array.isArray(d.results)&&!d.text)d.text=d.results.map(function(r){return r.text||'';}).join('\n');
+          return d;
+        });
+      }
+      if(/\/api\/parse\/cad$/.test(p))return sbPost('tower-parse-cad',{text:body.text,filename:body.filename});
+      if(/\/api\/parse\/design-book$/.test(p)){
+        return sbPost('tower-extract',{text:body.text,filename:body.filename}).then(function(d){
+          if(d&&d.data)return {ok:true,extracted:d.data.extracted||d.data,evidence:d.data.evidence||{},
+                               structure_classification:d.data.structure_classification||{},note:d.note||''};
+          return d;
+        });
+      }
+      if(/\/api\/parse\/map-to-model$/.test(p))return {ok:true,mapped:body.extracted||{}};
+      if(/\/api\/intake\/ocr$/.test(p))return {ok:false,error:'扫描件 OCR 仅 Node 内核提供；该按钮已置灰，请切到 Node 后端使用'};
+      if(/\/api\/design\/simulate(\/all)?$/.test(p))return sbPost('tower-solve/simulate',toV2(body));
+      if(/\/api\/solve$/.test(p))return sbPost('tower-solve/solve',toV2(body));
+      if(/\/api\/solve\/all$/.test(p))return sbPost('tower-solve/solve-all',toV2(body));
+      if(/\/api\/design\/review$/.test(p)||/\/api\/design\/apply$/.test(p)||
+         /\/api\/design\/auto$/.test(p)||/\/api\/design\/sweep$/.test(p)){
+        return {ok:false,error:'审阅/应用/自动设计/扫描仅 Node 内核提供；该按钮已置灰，请切到 Node 后端'};
+      }
+      if(/\/api\/data\/ingest$/.test(p))return {ok:false,error:'数据标定仅 Node 内核提供；该按钮已置灰，请切到 Node 后端'};
+      return {ok:false,error:'Supabase 后端无此 POST 接口（该操作需 Node 内核）',path:p};
+    }
+    return {ok:false,error:'不支持的方法',method:method};
+  }
+
+  function mkResp(d){
+    return new Response(JSON.stringify(d),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});
+  }
+
+  // 统一 fetch 拦截：仅 /api/* 走后端判定，其余原样放行
+  var origFetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    var url=(typeof input==='string')?input:(input&&input.url);
+    if(url&&url.indexOf('/api/')!==-1){
+      if(window.__BACKEND__==='node')return origFetch(input,init);
+      try{
+        var u=new URL(url,location.href);
+        var method=((init&&init.method)||'GET').toUpperCase();
+        var body={};if(init&&init.body){try{body=JSON.parse(init.body);}catch(e){body={};}}
+        if(window.__BACKEND__==='supabase'){
+          return supaRoute(u.pathname,method,body).then(mkResp).catch(function(e){
+            return mkResp({ok:false,error:e.message});
+          });
+        }
+      }catch(e){}
+    }
+    return origFetch(input,init);
+  };
+
+  // 后端切换 UI：动态创建（适配所有页面，不依赖具体顶栏结构）
+  var SEG_CSS='.backend-seg{display:inline-flex;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--line,#28313d);background:var(--surface2,#0f1319);vertical-align:middle}'+
+    '.backend-seg button{border:none;background:transparent;color:var(--ink2,#a2acba);font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}'+
+    '.backend-seg button.on{background:var(--brand,#c8f751);color:var(--bg,#070809);font-weight:800}'+
+    '.backend-seg button:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}'+
+    '.node-only-off{opacity:.32!important;cursor:not-allowed!important;filter:grayscale(.6);pointer-events:none}'+
+    '.node-only-hint{color:var(--ink3,#687585);font-size:10px;margin-left:6px}';
+
+  /* 仅 Node 内核提供的功能按钮：Supabase 模式下置灰禁按
+   * key=按钮 id，value=悬浮提示。各页只命中自己存在的按钮。 */
+  var NODE_ONLY_BTNS={
+    reviewBtn:'运行审阅：仅 Node 内核提供（逐杆利用率/增删建议）',
+    autoBtn:'辅助设计：仅 Node 内核提供',
+    applyBtn:'应用建议：仅 Node 内核提供',
+    sweepBtn:'参数扫描：仅 Node 内核提供',
+    calIngestBtn:'数据标定入库：仅 Node 内核提供',
+    calStatusBtn:'标定状态：仅 Node 内核提供',
+    ocrBtn:'扫描件 OCR：仅 Node 内核提供（可改用逐页图片读图）'
+  };
+  function applyNodeOnlyGate(){
+    var isNode=(window.__BACKEND__==='node');
+    Object.keys(NODE_ONLY_BTNS).forEach(function(id){
+      var el=document.getElementById(id);if(!el)return;
+      if(isNode){el.classList.remove('node-only-off');el.removeAttribute('title');}
+      else{el.classList.add('node-only-off');el.title='☁ Supabase 云端模式不支持 · '+NODE_ONLY_BTNS[id]+' · 切到 Node 内核可用';}
+    });
+  }
+  function ensureSeg(){
+    var seg=document.getElementById('backendSeg');
+    if(seg)return seg;
+    // 注入样式
+    var st=document.createElement('style');st.textContent=SEG_CSS;document.head.appendChild(st);
+    seg=document.createElement('div');seg.className='backend-seg';seg.id='backendSeg';
+    seg.title='切换计算后端：Node 本地内核 / Supabase 云端函数';
+    seg.innerHTML='<button data-backend="node" type="button">⬢ Node 内核</button>'+
+                  '<button data-backend="supabase" type="button">☁ Supabase</button>';
+    // 找插入点：优先 formnav 之后，其次 .shell-right / 顶栏 wrap
+    var host=document.querySelector('.formnav')||document.querySelector('.shell-right')||
+             document.querySelector('.topbar .wrap')||document.querySelector('.topbar')||document.body;
+    if(host&&host.parentElement&&host.classList.contains('formnav')){
+      host.parentElement.insertBefore(seg,host.nextSibling);
+    }else if(host){host.appendChild(seg);}
+    return seg;
+  }
+  /* ---- 探测失败提醒：只提醒、不禁用 ----
+   * Supabase 是单一兜底后端，探测失败也必须可点；此处仅做可见提醒，
+   * 避免用户把后续请求失败误判为前端 bug。点击角标可重探并查看原因。 */
+  var WARN_CSS='.sb-probe-warn{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 9px;border-radius:999px;'+
+    'background:#c8f751;color:#070809;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap;border:1px solid #c8f751}';
+  var _warnOnce=false;
+  function notifyProbeResult(){
+    if(!ENV.checked)return;
+    // 分场景提醒：本地有 Node 内核时，本就走 Node，Supabase 探测失败属正常，静默不打扰；
+    // 仅公网静态部署（无本地 Node）时，Supabase 是唯一计算后端，失败才需要显眼提醒。
+    if(ENV.node)return;
+    var msg='☁ Supabase 探测失败'+(ENV.supabaseError?'（'+ENV.supabaseError+'）':'')+
+            ' · 公网部署下这是唯一计算后端，已保持可用（兜底直连），请求仍可能失败';
+    var old=document.getElementById('sbProbeWarn');
+    if(ENV.supabase){
+      if(old&&old.parentNode)old.parentNode.removeChild(old);
+      _warnOnce=false;
+      return;
+    }
+    if(!old){
+      var st=document.getElementById('sbWarnStyle');
+      if(!st){st=document.createElement('style');st.id='sbWarnStyle';st.textContent=WARN_CSS;document.head.appendChild(st);}
+      var seg=document.getElementById('backendSeg');
+      old=document.createElement('span');
+      old.id='sbProbeWarn';old.className='sb-probe-warn';old.textContent='⚠ 云端未连通 · 点击查看';
+      old.addEventListener('click',function(){
+        if(typeof window.toast==='function')window.toast(msg);
+        if(typeof window.__PROBE_ENV__==='function')window.__PROBE_ENV__();
+      });
+      if(seg&&seg.parentNode)seg.parentNode.insertBefore(old,seg.nextSibling);
+      else document.body.appendChild(old);
+    }
+    old.title=msg;
+    if(!_warnOnce){
+      _warnOnce=true;
+      if(typeof window.toast==='function')window.toast(msg);
+      if(typeof console!=='undefined'&&console.warn)console.warn('[backend] '+msg);
+    }
+  }
+  function backendAvail(b){
+    // Supabase 是兜底后端：无论探测结果如何都始终可用，绝不置灰（资料站唯一可计算后端）
+    if(b==='supabase')return true;
+    if(!ENV.checked)return true;           // 探测未完成时先都放行，避免闪烁
+    return ENV.node!==false;
+  }
+  function applyBackendUI(){
+    var b=window.__BACKEND__;
+    var seg=ensureSeg();
+    if(seg)seg.querySelectorAll('button').forEach(function(btn){
+      var k=btn.dataset.backend;
+      btn.classList.toggle('on',k===b);
+      var off=!backendAvail(k);
+      btn.disabled=off;
+      btn.title=off?'本机未检测到 Node 内核（静态部署/未启动服务） · 该后端不可用':
+                    ((k==='supabase'?
+                      (ENV.supabase?'☁ Supabase 云端（始终可用 · 兜底后端）':'☁ Supabase 探测失败 · 仍可点击（兜底直连）'):
+                      '切换到 Node 本地内核'));
+    });
+    var tag=document.getElementById('kernelTag');
+    if(tag)tag.textContent=(b==='node')?'NODE KERNEL':'SUPABASE CLOUD';
+    applyNodeOnlyGate();
+  }
+  function bindBackend(){
+    applyBackendUI();
+    document.addEventListener('click',function(e){
+      var btn=e.target.closest&&e.target.closest('#backendSeg button[data-backend]');
+      if(!btn)return;
+      var b=btn.dataset.backend;
+      if(b===window.__BACKEND__)return;
+      if(!backendAvail(b)){
+        if(typeof window.toast==='function')window.toast((b==='node'?'本机 Node 内核不可用':'Supabase 云端不可达')+'，无法切换');
+        return;
+      }
+      window.__BACKEND__=b;
+      try{localStorage.setItem(KEY,b);}catch(e){}
+      applyBackendUI();
+      if(typeof window.ping==='function')window.ping();
+      if(typeof window.toast==='function')window.toast('已切换到 '+(b==='node'?'Node 本地内核':'Supabase 云端函数'));
+    });
+  }
+  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',bindBackend);
+  else bindBackend();
+  // 后台探测两个后端；完成后自动纠正不可用后端并刷新按钮灰度
+  if(typeof window.__PROBE_ENV__==='function')window.__PROBE_ENV__();
+  window.__BACKEND_READY__=true;
+})();
+'use strict';
+const $ = (s) => document.querySelector(s);
+const fmt = (x, n = 2) => (Number.isFinite(+x) ? (+x).toFixed(n) : String(x));
+
+const state = {
+  q: { topology: 'v3', layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '3x3', screw: 6 },
+  plan: null,
+  step: 0,
+  playing: null,
+  yaw: Math.PI / 4,
+  zoom: 1,
+  db: {},
+  caseId: 'level2_6kg_asym',
+  kb: null,
+  drag: null,
+};
+
+/* ---------------- 取生成计划 ---------------- */
+async function fetchPlan() {
+  const qs = new URLSearchParams(state.q).toString();
+  const r = await fetch('/api/generator/plan?' + qs, { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.plan = j;
+  state.step = j.steps.length - 1;
+  state.db = {};
+  stopPlay();
+  renderAll();
+  await loadCase(state.caseId);
+}
+
+/* ---------------- 三维投影 ---------------- */
+function projector(nodes, w, h, pad) {
+  const c30 = Math.cos(Math.PI / 6), s30 = Math.sin(Math.PI / 6);
+  const raw = nodes.map((n) => ({
+    X: ((+n.x - +n.y) * c30) * state.zoom,
+    Y: ((+n.x + +n.y) * s30 - +n.z) * state.zoom,
+  }));
+  const xs = raw.map((p) => p.X), ys = raw.map((p) => p.Y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+  const s = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+  const ox = (w - spanX * s) / 2 - minX * s, oy = (h - spanY * s) / 2 - minY * s;
+  return (n) => {
+    const i = nodes.indexOf(n);
+    return { x: ox + raw[i].X * s, y: oy + raw[i].Y * s };
+  };
+}
+
+function rotXY(x, y) {
+  const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+function projectFull(nodes, w, h, pad) {
+  const c30 = Math.cos(Math.PI / 6), s30 = Math.sin(Math.PI / 6);
+  const raw = nodes.map((n) => {
+    const r = rotXY(+n.x, +n.y);
+    return { X: r.x * c30, Y: (r.y * s30 - +n.z) };
+  });
+  const xs = raw.map((p) => p.X), ys = raw.map((p) => p.Y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const spanX = Math.max(1e-6, maxX - minX), spanY = Math.max(1e-6, maxY - minY);
+  const s = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY) * state.zoom;
+  const ox = (w - spanX * s) / 2 - minX * s, oy = (h - spanY * s) / 2 - minY * s;
+  const m = new Map();
+  nodes.forEach((n, i) => m.set(n.id, { x: ox + raw[i].X * s, y: oy + raw[i].Y * s }));
+  return m;
+}
+
+const GROUP_COLOR = {
+  column: 'var(--brand)', ring: '#5b6b7d', brace: 'var(--blue)',
+  brace_x: 'var(--teal)', arm: 'var(--orange)', arm_cone: '#e07a5f',
+  arm_tie: 'var(--yellow)', arm_cross: '#8c98a6', ring_brace: '#9c6ade',
+};
+
+/* ---------------- 逐步可见集合 ---------------- */
+function visibleSet(plan, step) {
+  const nodes = new Set(), bars = new Set(), newNode = new Set(), newBar = new Set();
+  plan.steps.slice(0, step + 1).forEach((s, i) => {
+    (s.new_nodes || []).forEach((n) => { nodes.add(n.id); if (i === step) newNode.add(n.id); });
+    (s.new_bars || []).forEach((b) => { bars.add(b.id); if (i === step) newBar.add(b.id); });
+  });
+  return { nodes, bars, newNode, newBar };
+}
+
+/* ---------------- 画生成器 ---------------- */
+function renderGenerator() {
+  const plan = state.plan;
+  const svg = $('#genSvg');
+  const W = 100, H = 64, pad = 5;
+  const nodeById = new Map(plan.model.nodes.map((n) => [n.id, n]));
+  const vis = visibleSet(plan, state.step);
+  const P = projectFull(plan.model.nodes, W, H, pad);
+
+  const parts = [];
+  parts.push('<rect x="0" y="0" width="100" height="64" fill="#070a0d"/>');
+  // 地面参考线
+  const feet = plan.model.nodes.filter((n) => n.fixed).map((n) => P.get(n.id));
+  if (feet.length === 4) {
+    parts.push('<polygon points="' + feet.map((p) => p.x.toFixed(2) + ',' + p.y.toFixed(2)).join(' ') +
+      '" fill="rgba(200,247,81,.06)" stroke="rgba(200,247,81,.18)" stroke-width="0.2"/>');
+  }
+  for (const b of plan.model.bars) {
+    if (!vis.bars.has(b.id)) continue;
+    const p1 = P.get(b.a), p2 = P.get(b.b);
+    if (!p1 || !p2) continue;
+    const isNew = vis.newBar.has(b.id);
+    const col = GROUP_COLOR[b.group] || '#7c8794';
+    const w = isNew ? 0.55 : 0.3;
+    parts.push('<line class="barline" x1="' + p1.x.toFixed(2) + '" y1="' + p1.y.toFixed(2) +
+      '" x2="' + p2.x.toFixed(2) + '" y2="' + p2.y.toFixed(2) +
+      '" stroke="' + col + '" stroke-width="' + w + '" opacity="' + (isNew ? 1 : 0.55) + '"><title>' +
+      b.id + ' · ' + b.group + ' · ' + b.a + '→' + b.b + '</title></line>');
+  }
+  for (const n of plan.model.nodes) {
+    if (!vis.nodes.has(n.id)) continue;
+    const p = P.get(n.id);
+    const isNew = vis.newNode.has(n.id);
+    const r = isNew ? 0.75 : (n.fixed ? 0.6 : 0.42);
+    parts.push('<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + r +
+      '" fill="' + (n.fixed ? '#070a0d' : (isNew ? '#c8f751' : '#8c98a6')) + '" stroke="' +
+      (n.fixed ? 'var(--brand)' : (isNew ? '#fff' : '#2a333f')) + '" stroke-width="' + (n.fixed ? 0.35 : 0.2) + '"><title>N' + n.id +
+      ' (' + n.x + ', ' + n.y + ', ' + n.z + ') ' + (n.fixed ? '固定支座' : '') + '</title></circle>');
+    if (isNew) {
+      parts.push('<text x="' + (p.x + 0.9).toFixed(2) + '" y="' + (p.y - 0.7).toFixed(2) +
+        '" font-size="1.9" fill="#c8f751" font-family="ui-monospace,monospace">' + n.id + '</text>');
+    }
+  }
+  svg.innerHTML = parts.join('');
+}
+
+/* ---------------- 步骤详情 ---------------- */
+function renderStep() {
+  const plan = state.plan, s = plan.steps[state.step];
+  $('#stepNow').textContent = state.step + 1;
+  $('#stepAll').textContent = plan.steps.length;
+  $('#prev').disabled = state.step === 0;
+  $('#first').disabled = state.step === 0;
+  $('#next').disabled = state.step === plan.steps.length - 1;
+  $('#last').disabled = state.step === plan.steps.length - 1;
+  $('#barCount').textContent = '当前可见：' + visibleSet(plan, state.step).bars.size + ' / ' + plan.counts.bars + ' 杆 · ' +
+    visibleSet(plan, state.step).nodes.size + ' / ' + plan.counts.nodes + ' 节点';
+  document.querySelectorAll('.rule').forEach((el) => el.classList.toggle('on', s.rule_ids.includes(el.dataset.rule)));
+
+  const nodes = (s.new_nodes || []).slice().sort((a, b) => a.id - b.id)
+    .map((n) => '<tr><td>N' + n.id + '</td><td>' + fmt(n.x) + '</td><td>' + fmt(n.y) + '</td><td>' + fmt(n.z) + '</td><td>' + (n.fixed ? '固定' : '自由') + '</td></tr>').join('');
+  const bars = (s.new_bars || []).slice().sort((a, b) => a.id - b.id)
+    .map((b) => '<tr><td>' + b.id + '</td><td>' + b.a + ' → ' + b.b + '</td><td>' + b.group + '</td></tr>').join('');
+  $('#stepDetail').innerHTML =
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<span class="tag warn">步骤 ' + (state.step + 1) + '</span>' +
+      '<b style="font-size:13px">' + s.title + '</b>' +
+      '<span style="font-size:10.5px;color:var(--ink3)">规则 ' + s.rule_ids.join(' / ') + '</span>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--ink2);margin-bottom:10px">' + s.detail + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="stepTables">' +
+      '<div><div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:4px">新增节点 (' + (s.new_nodes || []).length + ')</div>' +
+        '<div style="max-height:190px;overflow:auto"><table><thead><tr><th>ID</th><th>x</th><th>y</th><th>z</th><th>约束</th></tr></thead><tbody>' + nodes + '</tbody></table></div></div>' +
+      '<div><div style="font-size:10.5px;color:var(--ink3);font-weight:800;margin-bottom:4px">新增杆件 (' + (s.new_bars || []).length + ')</div>' +
+        '<div style="max-height:190px;overflow:auto"><table><thead><tr><th>ID</th><th>连接</th><th>组</th></tr></thead><tbody>' + bars + '</tbody></table></div></div>' +
+    '</div>';
+}
+
+/* ---------------- 计数 / 校验 / 规则 / 硬编码 ---------------- */
+function renderMeta() {
+  const p = state.plan.params, c = state.plan.counts;
+  $('#v-layers').textContent = p.layers;
+  $('#v-bay').textContent = p.bay;
+  $('#v-arm').textContent = p.arm;
+  $('#v-height').textContent = p.height;
+  $('#v-base').textContent = p.base;
+  $('#v-top').textContent = p.top;
+  $('#v-section').textContent = p.section;
+  $('#v-topology').textContent = p.topology;
+  $('#modelTag').textContent = state.plan.version + ' · ' + (state.plan.topology ? state.plan.topology.id : p.topology) + ' · 总分区 ' + p.levels + ' · 层高 ' + fmt(p.layer_height_mm, 1) + ' mm';
+
+  const arm = state.plan.model.nodes.slice(-4);
+  const tipL = arm.find((n) => n.x < 0 && Math.abs(Math.abs(n.x) - (p.top / 2 + p.arm)) < 1e-6);
+  const tipR = arm.find((n) => n.x > 0 && Math.abs(n.x - (p.top / 2 + p.arm)) < 1e-6);
+  const bottom = state.plan.model.nodes.filter((n) => Math.abs(n.z) < 1e-9);
+  const topRow = state.plan.model.nodes.filter((n) => Math.abs(n.z - p.height) < 1e-6);
+  $('#counts').innerHTML =
+    '<div class="kv"><span>节点数</span><b>' + c.nodes + '</b></div>' +
+    '<div class="kv"><span>杆件数</span><b>' + c.bars + '</b></div>' +
+    '<div class="kv"><span>总分区（L×bay）</span><b>' + p.levels + '</b></div>' +
+    '<div class="kv"><span>柱脚固定</span><b>' + c.feet + '</b></div>' +
+    '<div class="kv"><span>底层角点 N' + bottom[0].id + '</span><b>(' + fmt(bottom[0].x, 1) + ', ' + fmt(bottom[0].y, 1) + ', 0)</b></div>' +
+    '<div class="kv"><span>顶层角点 N' + topRow[0].id + '</span><b>(' + fmt(topRow[0].x, 1) + ', ' + fmt(topRow[0].y, 1) + ', ' + fmt(topRow[0].z, 1) + ')</b></div>' +
+    '<div class="kv"><span>左挂点 N' + (tipL ? tipL.id : '?') + '</span><b>x=' + (tipL ? fmt(tipL.x, 1) : '?') + '</b></div>' +
+    '<div class="kv"><span>右挂点 N' + (tipR ? tipR.id : '?') + '</span><b>x=' + (tipR ? fmt(tipR.x, 1) : '?') + '</b></div>' +
+    (state.plan.adjusted.length ? '<div class="note">参数被调整：' + state.plan.adjusted.join('；') + '</div>' : '');
+
+  $('#checks').innerHTML = state.plan.checks.map((c2) =>
+    '<div class="kv"><span>' + c2.name + ' <span style="color:var(--ink3);font-size:10px">' + c2.formula + '</span></span>' +
+    '<b>' + c2.actual + (c2.pass ? ' <span class="tag ok">PASS</span>' : ' <span class="tag bad">FAIL / 期望 ' + c2.expect + '</span>') + '</b></div>'
+  ).join('') +
+    '<div style="margin-top:12px;font-size:10.5px;color:var(--ink3);font-weight:800">塔身逐层回检（主材 / X 斜 / 横隔 / 支撑）</div>' +
+    (state.plan.body_review || []).map((r) =>
+      '<div class="kv"><span>' + r.item + ' <span style="color:var(--ink3);font-size:10px">期望 ' + r.expect + '</span></span>' +
+      '<b>' + r.actual + ' ' + (r.pass ? '<span class="tag ok">PASS</span>' : '<span class="tag bad">FAIL</span>') + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin:-2px 0 4px">' + r.note + '</div>'
+    ).join('');
+
+  const mt = state.plan.material;
+  if (mt) {
+    const tag = (r) => !r.allowed
+      ? '<span class="tag bad">非赛题材料</span>'
+      : (r.pass ? '<span class="tag ok">用量内</span>' : '<span class="tag bad">超用量</span>');
+    const rows = mt.rows.map((r) => '<div class="kv"><span>' + r.label + ' <span style="color:var(--ink3);font-size:10px">' +
+      r.count + ' 根 · ' + fmt(r.total_length_mm, 0) + ' mm / 上限 ' + (r.limit_mm == null ? '—' : fmt(r.limit_mm, 0)) + ' mm' +
+      (r.roots_needed != null ? ' · 排料 ' + r.roots_needed + '/' + r.roots_limit + ' 根' : '') +
+      '</span></span><b>' + (r.mass_g == null ? '—' : fmt(r.mass_g, 1) + ' g') + ' ' + tag(r) + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin:-2px 0 4px">' + r.note + '</div>').join('');
+    const total = mt.total_mass_g == null ? '—' : fmt(mt.total_mass_g, 1);
+    $('#matBox').innerHTML = rows +
+      '<div class="kv"><span>合计质量（螺丝按 1 g/颗另计）</span><b>' + total + ' g' +
+      (mt.screw_count != null ? ' + ' + mt.screw_count + ' g = ' + fmt(mt.total_mass_g + mt.screw_count, 1) + ' g' : '') + '</b></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3)">' + mt.note + '</div>';
+  }
+
+  $('#rules').innerHTML = state.plan.rules.map((r) =>
+    '<div class="rule" data-rule="' + r.id + '"><div class="h"><span class="id">' + r.id + '</span>' + r.title +
+    '<span class="code">' + r.code + '</span></div><p>' + r.text + '</p></div>'
+  ).join('');
+
+  $('#hard').innerHTML = state.plan.hardcoded.map((h) =>
+    '<div class="hard-item"><b>' + h.item + '</b><div class="where">' + h.where + '</div>' + h.impact + '</div>'
+  ).join('');
+}
+
+function renderAll() {
+  renderMeta();
+  renderGenerator();
+  renderStep();
+  renderIteration();
+  if (state.kb) renderPathBox(state.kb); // 参数变化后同步刷新“对账”里的生成器计数
+}
+
+/* ---------------- 选型迭代矩阵（点行回放） ---------------- */
+let ITER = null;
+async function loadIteration() {
+  try {
+    const r = await fetch('/api/generator/iteration', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    ITER = j;
+    renderIteration();
+  } catch (e) {
+    $('#iterBox').innerHTML = '<div class="err">迭代矩阵加载失败：' + e.message + '</div>';
+  }
+}
+function renderIteration() {
+  if (!ITER) return;
+  const rows = ITER.matrix.map((r) => {
+    const l2 = r.cases.level2_6kg_asym || {};
+    const c = l2.criteria || {};
+    const val = (id) => {
+      const x = c[id];
+      if (!x) return '—';
+      return '<b style="color:' + (x.pass ? 'var(--ok)' : 'var(--bad)') + '">' + fmt(x.ratio, 3) + '</b>';
+    };
+    const on = state.q.topology === r.topology && state.q.section === r.section;
+    const mstat = r.material ? r.material.status : '—';
+    const mtag = mstat === '用量内'
+      ? '<span class="tag ok">用量内</span>'
+      : (mstat === '超用量' ? '<span class="tag bad">超用量</span>' : '<span class="tag bad">非赛题材料</span>');
+    return '<tr class="iter-row' + (on ? ' on' : '') + '" data-top="' + r.topology + '" data-sec="' + r.section + '" style="cursor:pointer' + (on ? ';outline:1px solid var(--brand)' : '') + '">' +
+      '<td>' + r.topology + '</td><td>' + r.section + '</td><td>' + r.counts.nodes + '/' + r.counts.bars + '</td>' +
+      '<td>' + val('C-1') + '</td><td>' + val('C-2') + '</td><td>' + val('C-3') + '</td>' +
+      '<td>' + val('C-4') + '</td><td>' + val('C-5') + '</td><td>' + val('C-6') + '</td>' +
+      '<td>' + mtag + '</td>' +
+      '<td>' + (r.all_pass ? '<span class="tag ok">全通过</span>' : '<span class="tag bad">失败</span>') + '</td></tr>';
+  }).join('');
+  const concl = ITER.conclusion || {};
+  const first = concl.first_all_pass;
+  const base = ITER.matrix.find((r) => r.topology === 'v1' && r.section === '2x2');
+  const now = ITER.matrix.find((r) => r.topology === 'v3' && r.section === '3x3');
+  let cmp = '';
+  if (base && now) {
+    const CS = [['level1_4kg_sym', 'L1'], ['level2_6kg_asym', 'L2'], ['level3_12kg_sym', 'L3']];
+    const cell = (a, b, pick) => {
+      const va = pick(a), vb = pick(b);
+      return '<td>' + fmt(va, 3) + ' → <b>' + fmt(vb, 3) + '</b></td>';
+    };
+    cmp = '<div style="margin-top:10px;font-size:10.5px;color:var(--ink3);font-weight:800">44/155（v1, 2x2）→ 44/173（v3, 3x3）逐项对比</div>' +
+      '<div style="overflow:auto"><table style="font-size:10px"><thead><tr><th>工况</th><th>位移 mm</th><th>C-2</th><th>C-3</th><th>C-5</th></tr></thead><tbody>' +
+      CS.map(([id, lbl]) => {
+        const a = base.cases[id] || {}, b = now.cases[id] || {};
+        const c = (o, k) => ((o.criteria || {})[k] || {}).ratio;
+        return '<tr><td>' + lbl + '</td>' +
+          cell(a, b, (o) => o.deflection_mm) +
+          cell(a, b, (o) => c(o, 'C-2')) +
+          cell(a, b, (o) => c(o, 'C-3')) +
+          cell(a, b, (o) => c(o, 'C-5')) + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  const ms = concl.minimum_scheme || null;
+  let msHtml = '';
+  if (ms) {
+    const sc = ms.section_counts || [];
+    const line = (x) => '<div class="kv"><span>' + x.section + ' · ' + x.count + ' 根</span><b>' +
+      fmt(x.length_mm, 0) + ' mm · 排料 ' + x.roots + '/' + x.limit + ' 根 · ' + fmt(x.mass_g, 1) + ' g</b></div>';
+    const crows = Object.entries(ms.cases || {}).map(([id, c]) => {
+      const q = (k) => ((c.criteria || {})[k] || {}).ratio;
+      const lbl = id === 'level1_4kg_sym' ? 'L1' : id === 'level2_6kg_asym' ? 'L2' : 'L3';
+      return '<tr><td>' + lbl + '</td><td>' + fmt(c.deflection_mm, 3) + '</td><td>' + fmt(q('C-1'), 3) + '</td><td>' + fmt(q('C-2'), 3) + '</td><td>' + fmt(q('C-3'), 3) + '</td><td>' + fmt(q('C-4'), 3) + '</td><td>' + fmt(q('C-5'), 3) + '</td><td>' + fmt(q('C-6'), 3) + '</td><td>' + (c.all_pass ? '通过' : '失败') + '</td></tr>';
+    }).join('');
+    msHtml = '<div style="margin-top:12px;font-size:10.5px;color:var(--ok);font-weight:800">赛题包络内最小方案（混合截面，拓扑 ' + ms.topology + '）</div>' +
+      sc.map(line).join('') +
+      '<div class="kv"><span>总质量（含 6 颗螺丝）</span><b>' + fmt(ms.total_mass_with_screws_g, 2) + ' g</b></div>' +
+      '<div style="overflow:auto"><table style="font-size:10px"><thead><tr><th>工况</th><th>位移 mm</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>结论</th></tr></thead><tbody>' + crows + '</tbody></table></div>' +
+      '<div style="font-size:9.5px;color:var(--ink3);margin-top:4px">3x3 只给 C-3 控制压杆，6x1 只给全程受拉杆，其余 2x2；每类竹杆排料均 ≤10 根。' +
+      (ms.section_map ? ' <a href="/api/kernel/calc-book.html?case=level2_6kg_asym&mesh=generated&section=2x2&section_map=' + encodeURIComponent(JSON.stringify(ms.section_map)) + '" target="_blank" style="color:var(--brand)">打开混合方案计算书 →</a>' : '') +
+      ' 详见 data/result/gen_material.json。</div>';
+  }
+  $('#iterBox').innerHTML =
+    '<div class="note" style="margin-bottom:6px">' + (concl.note || '') + '</div>' +
+    (first ? '<div class="kv"><span>六判据全通过（未计材料）</span><b>' + first.topology + ' + ' + first.section + '（' + first.counts.nodes + '/' + first.counts.bars + '）' + (first.material_pass ? '' : ' <span class="tag bad">超用量</span>') + '</b></div>' : '') +
+    (concl.two_by_two ? '<div class="note" style="color:var(--bad)">' + concl.two_by_two.verdict + '</div>' : '') +
+    '<div style="max-height:320px;overflow:auto;margin-top:6px"><table style="font-size:10px">' +
+    '<thead><tr><th>拓扑</th><th>截面</th><th>节点/杆</th><th>C-1</th><th>C-2</th><th>C-3</th><th>C-4</th><th>C-5</th><th>C-6</th><th>材料</th><th>结论</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>' + cmp + msHtml +
+    '<div style="font-size:9.5px;color:var(--ink3);margin-top:4px">表内为 L2 6kg 不对称；三工况与完整数值见 data/result/gen_iteration.json。点任意一行把该版拓扑+截面装回画布并重算。</div>';
+  document.querySelectorAll('.iter-row').forEach((tr) => {
+    tr.addEventListener('click', () => {
+      state.q.topology = tr.dataset.top;
+      state.q.section = tr.dataset.sec;
+      const t = $('#topology'); if (t) t.value = tr.dataset.top;
+      const s = $('#section'); if (s) s.value = tr.dataset.sec;
+      $('#v-topology').textContent = tr.dataset.top;
+      $('#v-section').textContent = tr.dataset.sec;
+      fetchPlan().catch(showErr);
+    });
+  });
+}
+
+/* ---------------- 交互 ---------------- */
+document.querySelectorAll('#sliders input[type=range]').forEach((el) => {
+  el.addEventListener('input', () => {
+    state.q[el.id] = +el.value;
+    $('#v-' + el.id).textContent = el.value;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => fetchPlan().catch(showErr), 180);
+  });
+});
+$('#preset').addEventListener('click', () => {
+  state.q = { topology: 'v3', layers: 9, bay: 1, arm: 100, height: 600, base: 200, top: 50, section: '3x3', screw: 6 };
+  Object.entries(state.q).forEach(([k, v]) => {
+    const el = $('#' + k); if (el) el.value = v;
+    const lab = $('#v-' + k); if (lab) lab.textContent = v;
+  });
+  fetchPlan().catch(showErr);
+});
+$('#section').addEventListener('change', (e) => {
+  state.q.section = e.target.value;
+  $('#v-section').textContent = e.target.value;
+  fetchPlan().catch(showErr);
+});
+$('#topology').addEventListener('change', (e) => {
+  state.q.topology = e.target.value;
+  $('#v-topology').textContent = e.target.value;
+  fetchPlan().catch(showErr);
+});
+$('#replay').addEventListener('click', () => { state.step = 0; renderAll(); startPlay(); });
+$('#resetView').addEventListener('click', () => { state.yaw = Math.PI / 4; state.zoom = 1; renderGenerator(); renderKernel(); });
+
+function go(d) { state.step = Math.max(0, Math.min(state.plan.steps.length - 1, state.step + d)); renderGenerator(); renderStep(); }
+$('#prev').addEventListener('click', () => go(-1));
+$('#next').addEventListener('click', () => go(1));
+$('#first').addEventListener('click', () => { state.step = 0; renderGenerator(); renderStep(); });
+$('#last').addEventListener('click', () => { state.step = state.plan.steps.length - 1; renderGenerator(); renderStep(); });
+
+function startPlay() {
+  stopPlay();
+  if (state.step >= state.plan.steps.length - 1) state.step = 0;
+  renderGenerator(); renderStep();
+  $('#play').classList.add('on'); $('#play').textContent = '⏸ 暂停';
+  state.playing = setInterval(() => {
+    if (state.step >= state.plan.steps.length - 1) { stopPlay(); return; }
+    go(1);
+  }, 900);
+}
+function stopPlay() {
+  if (state.playing) clearInterval(state.playing);
+  state.playing = null;
+  $('#play').classList.remove('on'); $('#play').textContent = '▶ 自动播放';
+}
+$('#play').addEventListener('click', () => state.playing ? stopPlay() : startPlay());
+
+/* 拖拽旋转 + 滚轮缩放 */
+(function bindOrbit() {
+  const svg = $('#genSvg');
+  svg.addEventListener('pointerdown', (e) => { state.drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', (e) => {
+    if (!state.drag) return;
+    state.yaw += (e.clientX - state.drag.x) * 0.012;
+    state.drag = { x: e.clientX, y: e.clientY };
+    renderGenerator();
+  });
+  svg.addEventListener('pointerup', () => { state.drag = null; });
+  svg.addEventListener('pointercancel', () => { state.drag = null; });
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); state.zoom = Math.max(0.6, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08))); renderGenerator(); }, { passive: false });
+})();
+
+/* ---------------- 内核传力路径 ---------------- */
+const CASE_LABEL = { level1_4kg_sym: 'L1 4kg 对称', level2_6kg_asym: 'L2 6kg 不对称', level3_12kg_sym: 'L3 12kg 对称' };
+
+function bookQuery(id, extra) {
+  const q = Object.assign({ case: id }, extra || {}, state.q);
+  return new URLSearchParams(q).toString();
+}
+async function fetchCase(id) {
+  if (state.db[id]) return state.db[id];
+  // 求解直接吃生成器输出的同一张网（mesh=generated + 当前参数）
+  const r = await fetch('/api/kernel/calc-book?' + bookQuery(id, { mesh: 'generated' }), { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.db[id] = j;
+  return j;
+}
+
+function renderKernel() {
+  const t = state.kb;
+  if (!t) return;
+  const svg = $('#kernSvg');
+  const W = 100, H = 64, pad = 5;
+  const P = projectFull(t.model.nodes, W, H, pad);
+  const pathIds = new Set(t.load_path.bars.map((b) => b.id));
+  const pathNodeIds = new Set(t.load_path.nodes);
+  const parts = ['<rect x="0" y="0" width="100" height="64" fill="#070a0d"/>'];
+  for (const b of t.model.bars) {
+    const p1 = P.get(b.n1), p2 = P.get(b.n2);
+    if (!p1 || !p2) continue;
+    const on = pathIds.has(b.id);
+    parts.push('<line x1="' + p1.x.toFixed(2) + '" y1="' + p1.y.toFixed(2) + '" x2="' + p2.x.toFixed(2) + '" y2="' + p2.y.toFixed(2) +
+      '" stroke="' + (on ? '#c8f751' : '#2a333f') + '" stroke-width="' + (on ? 0.85 : 0.22) + '" stroke-linecap="round"><title>' +
+      b.id + ' · ' + b.group + '</title></line>');
+  }
+  for (const n of t.model.nodes) {
+    const p = P.get(n.id);
+    const isPath = pathNodeIds.has(n.id);
+    const isHang = n.id.startsWith('hang_');
+    parts.push('<circle cx="' + p.x.toFixed(2) + '" cy="' + p.y.toFixed(2) + '" r="' + (isPath ? 0.85 : (isHang ? 0.7 : 0.38)) +
+      '" fill="' + (n.fixed ? '#070a0d' : (isPath ? '#c8f751' : '#4a5563')) + '" stroke="' + (n.fixed ? '#c8f751' : (isHang ? '#ffa257' : '#1b212a')) +
+      '" stroke-width="0.25"><title>' + n.id + ' (' + n.x + ', ' + n.y + ', ' + n.z + ')</title></circle>');
+    if (isHang || n.fixed) {
+      parts.push('<text x="' + (p.x + 0.9).toFixed(2) + '" y="' + (p.y - 0.8).toFixed(2) +
+        '" font-size="1.9" fill="' + (isHang ? '#ffa257' : '#c8f751') + '" font-family="ui-monospace,monospace">' + n.id + '</text>');
+    }
+  }
+  // 路径内力标注
+  for (const b of t.load_path.bars) {
+    const bary = t.model.bars.find((x) => x.id === b.id);
+    if (!bary) continue;
+    const p1 = P.get(bary.n1), p2 = P.get(bary.n2);
+    if (!p1 || !p2) continue;
+    const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+    parts.push('<text x="' + mx.toFixed(2) + '" y="' + (my - 0.6).toFixed(2) + '" font-size="1.8" fill="#c8f751" text-anchor="middle" font-family="ui-monospace,monospace">' +
+      b.id + ' ' + fmt(b.N_N) + 'N</text>');
+  }
+  svg.innerHTML = parts.join('');
+  renderPathBox(t);
+}
+
+function renderPathBox(t) {
+  const path = t.load_path;
+  const load = t.load.entries;
+  const steps = path.bars.map((b, i) =>
+    '<div class="trace-step"><div class="n">' + (i + 1) + '</div><div class="c">' +
+      '<b>' + b.from + '</b> → <b>' + b.to + '</b>　杆 <span class="force">' + b.id + '</span>（' + b.group + '）' +
+      '<div>N = <span class="force">' + fmt(b.N_N, 3) + ' N</span>　V = ' + fmt(b.V_N, 2) + ' N　M = ' + fmt(b.M_Nmm, 1) + ' N·mm　L = ' + fmt(b.L_mm, 1) + ' mm</div>' +
+    '</div></div>'
+  ).join('');
+  const feet = t.reactions.map((r) =>
+    '<tr><td>' + r.node + '</td><td>' + fmt(r.FX, 3) + '</td><td>' + fmt(r.FY, 3) + '</td><td>' + fmt(r.FZ, 3) + '</td></tr>'
+  ).join('');
+  const crit = (t.criteria_all || t.criteria_summary || []).map((c) =>
+    '<div class="kv"><span>' + c.id + ' ' + c.name + '</span><b>R=' + fmt(c.ratio, 4) +
+    ' <span class="tag ' + (c.pass ? 'ok' : 'bad') + '">' + (c.pass ? 'PASS' : 'FAIL') + '</span></b></div>' +
+    '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:5px">' + c.formula + '</div>' +
+    '<div style="font-size:10.5px;color:var(--ink3);padding-bottom:6px">输入：' + JSON.stringify(c.inputs_trace) + '</div>'
+  ).join('');
+  const b = t.c3.focus || t.c3.b055;
+  const b55 = b ? (
+    '<div class="bigR"><span class="v">' + fmt(b.ratio, 2) + '</span><span class="k">控制杆 ' + b.id + ' 的 C-3 比值 R（' + (b.group || '') + '）</span></div>' +
+    b.steps.map((s, i) => '<div style="font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding:2px 0">' + (i + 1) + '. ' + s + '</div>').join('')
+  ) : '<div class="status">本工况没有 C-3 控制杆</div>';
+
+  const heavyEntry = load.filter((l) => l.side === path.heavy)[0] || load[0];
+  const heavyNode = heavyEntry.node;
+  // 与挂点直接相连的杆件（这张网里是横担端部—中点）
+  const around = t.model.bars.filter((x) => x.n1 === heavyNode || x.n2 === heavyNode);
+  const aroundIds = new Set(around.map((x) => x.id));
+  const hangBars = t.members.filter((m) => aroundIds.has(m.id))
+    .map((m) => '<tr><td>' + m.id + '</td><td>' + m.group + '</td><td>' + fmt(m.N_N, 2) + '</td><td>' + fmt(m.V_N, 2) + '</td><td>' + fmt(m.M_Nmm, 1) + '</td></tr>').join('');
+  const aroundN = t.members.filter((m) => aroundIds.has(m.id)).map((m) => Math.max(Math.abs(m.N_N), Math.abs(m.V_N)));
+  if (!aroundN.length) aroundN.push(0);
+  const firstBar = path.bars[0] || {};
+  const lastBar = path.bars[path.bars.length - 1] || {};
+  const footRow = t.reactions.find((r) => r.node === path.foot) || {};
+  const seg = [
+    { k: '① 挂点荷载', id: heavyEntry.node, v: fmt(Math.abs(heavyEntry.force_N), 3) + ' N', d: heavyEntry.kg + ' kg × 9.80665' },
+    { k: '② 挂点邻杆（横担）', id: around.length + ' 根', v: fmt(Math.min(...aroundN), 2) + ' ~ ' + fmt(Math.max(...aroundN), 2) + ' N', d: '这张网里横担只有端部—中点一根杆，无锥杆/拉杆' },
+    { k: '③ 路径首杆', id: firstBar.id || '—', v: firstBar.F_N != null ? 'F=' + fmt(firstBar.F_N, 2) + ' N（V=' + fmt(firstBar.V_N, 2) + '）' : '—', d: (firstBar.group || '') + '，' + (firstBar.from || '') + '→' + (firstBar.to || '') },
+    { k: '④ 路径末杆', id: lastBar.id || '—', v: lastBar.F_N != null ? 'F=' + fmt(lastBar.F_N, 2) + ' N（N=' + fmt(lastBar.N_N, 2) + '）' : '—', d: (lastBar.group || '') + '，' + (lastBar.from || '') + '→' + (lastBar.to || '') },
+    { k: '⑤ 柱脚反力', id: path.foot || '—', v: fmt(footRow.FZ, 3) + ' N', d: 'FZ，与 C-1 上拔判定直接对账' },
+  ];
+  const segHtml = seg.map((s) =>
+    '<div class="trace-step"><div class="c"><b>' + s.k + '</b>　' + s.id +
+    ' <span class="force">' + s.v + '</span><div style="color:var(--ink3);font-size:10.5px">' + s.d + '</div></div></div>'
+  ).join('');
+  const fzMin = Math.min(...t.reactions.map((r) => r.FZ));
+
+  // 与旧模板的 C-3 对照（旧模板只作对照，不参与本页结论）
+  const old = state.legacyCase || state.legacy;
+  const oldC3 = old && old.c3 && (old.c3.focus || old.c3.b055);
+  const change = (b && oldC3) ? (
+    '<div class="note"><b>C-3 从旧模板到这张网：</b> ' + fmt(oldC3.ratio, 2) + ' → ' + fmt(b.ratio, 4) +
+    '。控制杆长度 ' + fmt(oldC3.L_mm, 2) + ' → ' + fmt(b.L_mm, 2) + ' mm，λ ' + fmt(oldC3.lambda, 2) + ' → ' + fmt(b.lambda, 2) +
+    '，σ_cr ' + fmt(oldC3.sigma_cr_MPa, 4) + ' → ' + fmt(b.sigma_cr_MPa, 4) + ' MPa，N ' + fmt(oldC3.N_N, 3) + ' → ' + fmt(b.N_N, 3) +
+    ' N。旧模板是 4 个 200mm 高大层，杆长 305mm；这张网切成 9 层、杆长 ' + fmt(b.L_mm, 1) +
+    'mm，长细比降 4.5 倍，所以 C-3 大幅下降。<br>但同一张网暴露了另一件事：横担没有锥杆/拉杆，荷载只经“端部—中点”一根杆，C-2=' +
+    fmt((t.criteria_all.find((c) => c.id === 'C-2') || {}).ratio, 2) + '、C-5=' +
+    fmt((t.criteria_all.find((c) => c.id === 'C-5') || {}).ratio, 2) + '，塔在 6kg 下不成立。这不是求解器坏，是画布生成器缺横担支撑。</div>'
+  ) : '';
+
+  $('#pathBox').innerHTML =
+    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:6px">挂点荷载（' + t.load.load_case_label + '）</div>' +
+    load.map((l) => '<div class="kv"><span>' + l.side + ' · ' + l.node + '</span><b>' + l.kg + ' kg → ' + fmt(l.force_N, 3) + ' N</b></div>').join('') +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">逐段传力（荷载 → 横担 / 挂点邻杆 → 传力路径 → 柱脚）</div>' + segHtml +
+    '<div style="font-size:11px;color:var(--ink3);margin:4px 0 10px">C-1 对账：四角 FZ 最小值 = ' + fmt(fzMin, 3) + ' N' +
+      (fzMin >= 0 ? '（全为正 → 无上拔 → R=0）' : '（出现负值 → 上拔 ' + fmt(-fzMin, 3) + ' N）') + '</div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:10px 0 4px">主传力链：' + path.nodes.join(' → ') + '（合计力指标 ΣF = max(|N|,|V|)：' + fmt(path.total, 2) + ' N）</div>' +
+    steps +
+    '<div style="font-size:10.5px;color:var(--ink3);margin:6px 0 10px">' + path.note + '</div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin-bottom:4px">挂点直接相连的杆件</div>' +
+    '<div style="max-height:150px;overflow:auto"><table><thead><tr><th>杆</th><th>组</th><th>N / N</th><th>V / N</th><th>M / N·mm</th></tr></thead><tbody>' + hangBars + '</tbody></table></div>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">柱脚反力 FZ（与 C-1 上拔判定对账）</div>' +
+    '<table><thead><tr><th>节点</th><th>FX</th><th>FY</th><th>FZ / N</th></tr></thead><tbody>' + feet + '</tbody></table>' +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">六条判据（同一张网、同一内核）</div>' + crit +
+    '<div style="font-size:11.5px;color:var(--ink2);margin:12px 0 4px">C-3 控制杆与变化原因</div>' + b55 + change;
+
+  $('#modelMismatch').innerHTML =
+    '<b>统一网格：</b>画布 = 求解 = 计算书 = <span class="mono">' + t.model.n_nodes + ' 节点 / ' + t.model.n_bars +
+    ' 杆 / 截面 ' + (t.mesh.sections || []).join(' / ') + '</span>。节点、杆件、截面、支座、挂点全部由 <span class="mono">towerGen v1.3</span> 输出并直接送进内核，' +
+    '不再有第二套 18/56 模板参与计算。旧模板只在右下“旧模板对照”卡片里出现，且已标为旧模板。';
+
+  const qstr = new URLSearchParams(Object.assign({ mesh: 'generated' }, state.q)).toString();
+  const base = '/api/kernel/calc-book';
+  const link = (ext, label, extra, dl) => '<a href="' + base + ext + '?case=' + state.caseId + '&' + qstr +
+    (extra ? '&' + extra : '') + '"' + (dl ? ' download' : ' target="_blank"') + '>' + label + '</a>';
+  $('#bookLinks').innerHTML =
+    link('.html', '查看计算书 HTML', '', false) +
+    link('.html', '下载计算书 HTML', 'download=1', true) +
+    link('.csv', '总刚 K.csv', 'matrix=K', true) +
+    link('.csv', '位移 u.csv', 'matrix=u', true) +
+    link('.csv', 'C-3 逐杆.csv', 'matrix=c3', true) +
+    link('.csv', '杆件内力.csv', 'matrix=members', true);
+}
+
+async function fetchTemplateCase(id) {
+  const key = 'tpl:' + id;
+  if (state.db[key]) return state.db[key];
+  const r = await fetch('/api/kernel/calc-book?case=' + encodeURIComponent(id) + '&mesh=template', { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  state.db[key] = j;
+  return j;
+}
+async function loadCase(id) {
+  state.caseId = id;
+  document.querySelectorAll('#caseTabs .btn').forEach((b) => b.classList.toggle('on', b.dataset.case === id));
+  $('#pathBox').innerHTML = '<div class="status">加载内核解…</div>';
+  try {
+    // 同一工况同时取统一网格与旧模板（旧模板仅用于对照）
+    const [gen, tpl] = await Promise.all([fetchCase(id), fetchTemplateCase(id).catch(() => null)]);
+    state.kb = gen;
+    state.legacyCase = tpl;
+    renderKernel();
+  } catch (e) {
+    $('#pathBox').innerHTML = '<div class="err">内核解加载失败：' + e.message + '</div>';
+  }
+}
+
+$('#caseTabs').innerHTML = Object.entries(CASE_LABEL).map(([id, label]) =>
+  '<button class="btn" data-case="' + id + '">' + label + '</button>'
+).join('');
+$('#caseTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-case]');
+  if (b) loadCase(b.dataset.case);
+});
+
+/* ---------------- 旧模板（仅对照） ---------------- */
+async function loadLegacy() {
+  try {
+    const r = await fetch('/api/kernel/calc-book?case=level2_6kg_asym&mesh=template', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    state.legacy = j;
+    renderLegacy();
+  } catch (e) {
+    $('#legacyBox').innerHTML = '<div class="err">旧模板对照加载失败：' + e.message + '</div>';
+  }
+}
+function renderLegacy() {
+  const t = state.legacy; if (!t) return;
+  const b = t.c3.focus || t.c3.b055;
+  $('#legacyBox').innerHTML =
+    '<div class="note"><b>旧模板 v1（18 节点 / 56 杆 / 4 标高）</b>：这张网已不参与本页任何计算，只用来回答“35.56 从哪来”。</div>' +
+    '<div class="kv"><span>节点 / 杆件</span><b>' + t.model.n_nodes + ' / ' + t.model.n_bars + '</b></div>' +
+    '<div class="kv"><span>工况</span><b>L2 6kg 不对称</b></div>' +
+    '<div class="kv"><span>C-3 控制杆</span><b>' + (b ? b.id : '—') + '</b></div>' +
+    '<div class="kv"><span>L / λ / σ_cr</span><b>' + (b ? fmt(b.L_mm, 2) + ' / ' + fmt(b.lambda, 2) + ' / ' + fmt(b.sigma_cr_MPa, 4) : '—') + '</b></div>' +
+    '<div class="kv"><span>C-3 比值 R</span><b style="color:var(--bad)">' + (b ? fmt(b.ratio, 2) : '—') + '</b></div>' +
+    '<div class="kv"><span>最大位移</span><b>' + fmt(t.responses.deflection_mm, 3) + ' mm</b></div>' +
+    '<div style="margin-top:8px;font-size:10.5px;color:var(--ink3)">旧模板把横担做成 4 锥 + 2 拉杆，所以能算出 35.56 这个“长杆失稳”；v2 的 44/155 网没有锥杆/拉杆，数字换成 C-2/C-5 爆掉；v3 补回支撑后 C-3 降到 0.55（3x3）。三套数都保留，标签分清。</div>';
+}
+
+/* ---------------- 启动 ---------------- */
+function showErr(e) {
+  $('#conn').textContent = 'API 异常：' + e.message;
+  $('#conn').style.color = 'var(--bad)';
+}
+
+(async function boot() {
+  try {
+    const h = await fetch('/api/health', { cache: 'no-store' });
+    $('#conn').textContent = h.ok ? 'API 已连接 · 本机 :8000' : 'API 异常';
+    $('#conn').style.color = h.ok ? 'var(--ok)' : 'var(--bad)';
+  } catch (e) { showErr(e); }
+  try {
+    await loadLegacy();
+    await loadIteration();
+    await fetchPlan();
+    if (!state.kb) await loadCase('level2_6kg_asym');
+  } catch (e) {
+    $('#conn').textContent = '启动失败：' + e.message;
+    $('#conn').style.color = 'var(--bad)';
+  }
+})();
+</script>
+</body>
+</html>

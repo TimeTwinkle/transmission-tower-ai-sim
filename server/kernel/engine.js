@@ -48,6 +48,84 @@ var Engine = (() => {
         "box_10x10x1": { b_mm: 10, h_mm: 10, t_mm: 1, A_mm2: 36, I_min_mm4: 492, family: "box", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u7BB1\u5F62 10\u00D710 \u58C1\u539A 1.0mm" },
         "tube_10x1": { b_mm: 10, h_mm: 10, t_mm: 1, A_mm2: 28.2743, I_min_mm4: 289.8119, family: "tube", source_kind: "modelling_assumption", source: "\u81EA\u8BBE\u6838\u5BF9\u6863\uFF1A\u5706\u7BA1 \u5916\u5F8410 \u58C1\u539A1.0mm" }
       };
+      // 截面几何实算：形状 + 外形尺寸 + 壁厚 → A / I_min / 回转半径 r（不查表）
+      // box  : A=b·h−(b−2t)(h−2t) ; Ix=(b·h³−(b−2t)(h−2t)³)/12 ; Iy=(h·b³−(h−2t)(b−2t)³)/12
+      // tube : A=π(d²−(d−2t)²)/4 ; I=π(d⁴−(d−2t)⁴)/64
+      // rect : A=b·h ; Ix=b·h³/12 ; Iy=h·b³/12
+      // bark_single : A=w·t ; I_min=w·t³/12
+      // bark_double : 两层同向叠合、按完全共同工作（无层间滑移）假定 A=w·2t ; I_min=w·(2t)³/12
+      function sectionFromSpec(spec) {
+        const s = spec || {};
+        const shape = String(s.shape || "box").toLowerCase();
+        const num = (v) => (v === "" || v == null ? NaN : Number(v));
+        let b = num(s.b_mm);
+        if (!Number.isFinite(b) && Number.isFinite(num(s.side_mm))) b = num(s.side_mm);
+        let h = num(s.h_mm);
+        if (!Number.isFinite(h) && Number.isFinite(b)) h = b;
+        let t = num(s.t_mm);
+        let d = num(s.d_mm);
+        if (!Number.isFinite(d) && Number.isFinite(num(s.diameter_mm))) d = num(s.diameter_mm);
+        let w = num(s.w_mm);
+        if (!Number.isFinite(w) && Number.isFinite(num(s.band_mm))) w = num(s.band_mm);
+        if (!Number.isFinite(w) && Number.isFinite(b)) w = b;
+        const err = [];
+        let A = NaN, Ix = NaN, Iy = NaN, depth = NaN, label = "";
+        if (shape === "box") {
+          if (!(b > 0 && h > 0 && t > 0 && 2 * t < Math.min(b, h))) err.push("箱形需 b>0、h>0、t>0 且 2t<min(b,h)");
+          else {
+            const bi = b - 2 * t, hi = h - 2 * t;
+            A = b * h - bi * hi;
+            Ix = (b * Math.pow(h, 3) - bi * Math.pow(hi, 3)) / 12;
+            Iy = (h * Math.pow(b, 3) - hi * Math.pow(bi, 3)) / 12;
+            depth = Ix <= Iy ? h : b;
+            label = "箱形 " + b + "×" + h + " t" + t;
+          }
+        } else if (shape === "tube") {
+          if (!(d > 0 && t > 0 && 2 * t < d)) err.push("圆管需 d>0、t>0 且 2t<d");
+          else {
+            const di = d - 2 * t;
+            A = Math.PI * (d * d - di * di) / 4;
+            Ix = Math.PI * (Math.pow(d, 4) - Math.pow(di, 4)) / 64;
+            Iy = Ix;
+            depth = d;
+            label = "圆管 φ" + d + " t" + t;
+          }
+        } else if (shape === "rect" || shape === "solid") {
+          if (!(b > 0 && h > 0)) err.push("实心矩形需 b>0、h>0");
+          else {
+            A = b * h;
+            Ix = b * Math.pow(h, 3) / 12;
+            Iy = h * Math.pow(b, 3) / 12;
+            depth = Ix <= Iy ? h : b;
+            label = "实心 " + b + "×" + h;
+          }
+        } else if (shape === "bark_single" || shape === "bark_double") {
+          if (!(w > 0 && t > 0)) err.push("竹皮需带宽 w>0、单层厚 t>0");
+          else {
+            const tt = shape === "bark_double" ? 2 * t : t;
+            A = w * tt;
+            Ix = w * Math.pow(tt, 3) / 12;
+            Iy = tt * Math.pow(w, 3) / 12;
+            depth = Ix <= Iy ? tt : w;
+            label = (shape === "bark_double" ? "竹皮双层" : "竹皮单层") + " 宽" + w + " 厚" + tt;
+          }
+        } else {
+          err.push("截面形状必须为 box / tube / rect / bark_single / bark_double");
+        }
+        if (err.length) return { ok: false, error: err.join("；") };
+        const Imin = Math.min(Ix, Iy), Imax = Math.max(Ix, Iy);
+        return {
+          ok: true, shape, label,
+          b_mm: depth, h_mm: h, t_mm: t, d_mm: d, w_mm: w,
+          A_mm2: A, I_min_mm4: Imin, I_max_mm4: Imax,
+          r_mm: Math.sqrt(Imin / A),
+          formula: shape === "box" ? "Ix=(b·h³−(b−2t)(h−2t)³)/12 ; Iy=(h·b³−(h−2t)(b−2t)³)/12 ; A=b·h−(b−2t)(h−2t)"
+            : shape === "tube" ? "I=π(d⁴−(d−2t)⁴)/64 ; A=π(d²−(d−2t)²)/4"
+            : (shape === "rect" || shape === "solid") ? "Ix=b·h³/12 ; Iy=h·b³/12 ; A=b·h"
+            : "I_min=w·t_total³/12 ; A=w·t_total（双层 t_total=2t，完全共同工作假定）",
+          source_kind: "user_input"
+        };
+      }
       var G_MS2 = 9.80665;
       var LOAD_CASES = {
         level1_4kg_sym: { kg_left: 2, kg_right: 2, hold_s: 10, label: "\u4E00\u7EA7 4kg \u5BF9\u79F0" },
@@ -196,6 +274,7 @@ var Engine = (() => {
         ASSUMPTIONS,
         SOLVERS,
         resolveLoadCase,
+        sectionFromSpec,
         validateInput,
         validateOutput
       };
@@ -1043,6 +1122,8 @@ var Engine = (() => {
         return Math.round(x * p) / p;
       }
       function solve(params) {
+        const secEnv = applySectionSpec(params);
+        if (secEnv && !secEnv.ok) return { error: "截面几何无效：" + secEnv.error, details: [secEnv.error] };
         const errs = schema.validateInput(params);
         if (errs.length) return { error: "\u8F93\u5165\u6821\u9A8C\u5931\u8D25", details: errs };
         const st = params.structure;
@@ -1110,24 +1191,166 @@ var Engine = (() => {
         delete out.u;
         return out;
       }
+      // 画布/通用模型统一成字符串 id（构件求解器内部键一致）
+      function normalizeStructure(s) {
+        if (s.preset === "transmission_tower") return s;
+        const nodes2 = s.nodes.map((n) => ({ ...n, id: String(n.id) }));
+        const bars2 = s.bars.map((b) => ({ ...b, n1: String(b.n1), n2: String(b.n2) }));
+        return {
+          ...s,
+          nodes: nodes2,
+          bars: bars2,
+          fixed_nodes: (s.fixed_nodes || []).map(String),
+          load_nodes: (s.load_nodes || []).map((ln) => ({ ...ln, id: String(ln.id) }))
+        };
+      }
+      // 用户截面：按几何实算后注册进 SECTIONS 并覆盖全部杆件（同步作用于 /api/solve 与 /api/design/simulate/all）
+      function applySectionSpec(params) {
+        const spec = params && params.section_spec;
+        if (!spec) return null;
+        const g = schema.sectionFromSpec(spec);
+        if (!g.ok) return g;
+        const id = "__user__";
+        schema.SECTIONS[id] = {
+          b_mm: g.b_mm, h_mm: g.h_mm, t_mm: g.t_mm, d_mm: g.d_mm, w_mm: g.w_mm,
+          A_mm2: g.A_mm2, I_min_mm4: g.I_min_mm4, I_max_mm4: g.I_max_mm4,
+          family: g.shape, shape: g.shape, label: g.label,
+          source_kind: "user_input", source: "用户输入截面几何：" + g.formula
+        };
+        const st = params.structure;
+        if (st && Array.isArray(st.bars)) st.bars = st.bars.map((b) => ({ ...b, section: id }));
+        if (st && st.design_variables) st.design_variables = { ...st.design_variables, section_id: id };
+        return g;
+      }
+      // 逐杆输出：N（压正拉负）、应变 ε、应力 σ、Euler 临界力、利用率 R（强度/稳定取大）
+      function barResponse(model, resp, mat, cfg) {
+        const E = Number(mat.E_GPa != null ? mat.E_GPa : 6) * 1e3;
+        const gm = Number(cfg && cfg.gamma_m != null ? cfg.gamma_m : 1.5);
+        const mu = Number(cfg && cfg.euler_mu != null ? cfg.euler_mu : 1);
+        const ten = Number(mat.tensile_MPa != null ? mat.tensile_MPa : 60) / gm;
+        const com = Number(mat.compressive_MPa != null ? mat.compressive_MPa : 30) / gm;
+        const byId = {};
+        (resp.member_forces || []).forEach((m) => { byId[m.id] = m; });
+        return model.bars.map((b) => {
+          const sec = schema.SECTIONS[b.section_id] || schema.SECTIONS["2x2"];
+          const mf = byId[b.id] || {};
+          const A = Number(sec.A_mm2), I = Number(sec.I_min_mm4);
+          const L = Number(mf.L_mm != null ? mf.L_mm : b.L_mm || 0);
+          const N = Number(mf.N_N || 0);
+          const sigma = A > 0 ? N / A : 0;
+          const eps = E > 0 && A > 0 ? N / (E * A) : 0;
+          const allow = N >= 0 ? com : ten;
+          const R_strength = allow > 0 ? Math.abs(sigma) / allow : 9.9;
+          const Ncr = I > 0 && L > 0 ? Math.PI * Math.PI * E * I / Math.pow(mu * L, 2) : 0;
+          const R_stability = N > 0 && Ncr > 0 ? Math.abs(N) / Ncr : 0;
+          const R = Math.max(R_strength, R_stability);
+          const r = A > 0 ? Math.sqrt(I / A) : 0;
+          return {
+            id: b.id, n1: b.n1, n2: b.n2, group: b.group, section: b.section_id,
+            section_label: sec.label || b.section_id,
+            L_mm: round(L, 3), A_mm2: A, I_min_mm4: I, r_mm: round(r, 5),
+            N_N: round(N, 4), strain: round(eps, 9), stress_MPa: round(sigma, 5),
+            N_cr_N: round(Ncr, 3), sigma_cr_MPa: A > 0 ? round(Ncr / A, 5) : 0,
+            state: N > 0 ? "压" : N < 0 ? "拉" : "零",
+            R: round(R, 5), R_strength: round(R_strength, 5), R_stability: round(R_stability, 5),
+            governing: R_stability > R_strength ? "stability" : N >= 0 ? "strength_compression" : "strength_tension",
+            status: R > 1 ? "over" : R >= 0.85 ? "near" : R < 0.3 ? "slack" : "ok"
+          };
+        });
+      }
+      /* 三级荷载一次真实求解：L1/L2/L3 各自一套节点位移、杆件 N/ε/σ/R、六判据与反力；
+       * 截面 A/I/r 由 section_spec 的几何公式实算，前端只呈现。 */
+      function simulateLevels(params) {
+        const secInfo = applySectionSpec(params);
+        if (secInfo && !secInfo.ok) return { ok: false, error: "截面几何无效：" + secInfo.error };
+        if (!params.load_case && !params.custom_loads)
+          params.load_case = Array.isArray(params.load_cases) && params.load_cases[0] || "level2_6kg_asym";
+        const errs = schema.validateInput(params);
+        if (errs.length) return { ok: false, error: "输入校验失败", details: errs };
+        const stN = normalizeStructure(params.structure);
+        const mat = { ...schema.MATERIAL_REFERENCE, ...params.material || {} };
+        const model = stN.preset === "transmission_tower" ? geo.buildTowerModel(stN.design_variables, mat) : geo.buildGenericModel(stN);
+        const cfg = params.criteria_config || {};
+        const cases = Array.isArray(params.load_cases) && params.load_cases.length
+          ? params.load_cases : ["level1_4kg_sym", "level2_6kg_asym", "level3_12kg_sym"];
+        const zs = Object.values(model.nodes).map((n) => Number(n.z) || 0);
+        const Hmm = Math.max(...zs) - Math.min(...zs);
+        const allowDisp = Hmm > 0 ? Hmm / 250 : 0;
+        const levels = cases.map((lc, order) => {
+          const pc = { ...params, load_case: lc, case_id: (params.case_id || "canvas") + "__" + lc };
+          const resp = stiff.solveFrame(model, pc, mat);
+          const bars = barResponse(model, resp, mat, cfg);
+          const nodeMap = resp.node_u || {};
+          const nodes = Object.keys(model.nodes).map((id) => {
+            const u = nodeMap[id] || {};
+            const mag = Number(u.mag || 0);
+            return {
+              id, x: model.nodes[id].x, y: model.nodes[id].y, z: model.nodes[id].z,
+              ux: u.ux != null ? u.ux : 0, uy: u.uy != null ? u.uy : 0, uz: u.uz != null ? u.uz : 0,
+              mag, ratio: allowDisp > 0 ? round(mag / allowDisp, 4) : 0
+            };
+          });
+          let maxNode = nodes[0] || null;
+          nodes.forEach((n) => { if (!maxNode || n.mag > maxNode.mag) maxNode = n; });
+          let maxBar = bars[0] || null;
+          bars.forEach((b) => { if (!maxBar || b.R > maxBar.R) maxBar = b; });
+          const criteria = crit.evaluateCriteria(model, resp, pc, mat, cfg);
+          const lcs = schema.resolveLoadCase(lc, params.custom_loads);
+          return {
+            order: order + 1, load_case: lc,
+            load: lcs ? { kg_left: lcs.kg_left, kg_right: lcs.kg_right, label: lcs.label } : null,
+            nodes, bars,
+            max_disp_mm: round(Math.max(0, ...nodes.map((n) => n.mag)), 5),
+            max_node: maxNode ? { id: maxNode.id, ux: maxNode.ux, uy: maxNode.uy, uz: maxNode.uz, mag: maxNode.mag } : null,
+            max_R: maxBar ? maxBar.R : 0,
+            max_bar: maxBar ? { id: maxBar.id, N_N: maxBar.N_N, stress_MPa: maxBar.stress_MPa, R: maxBar.R, state: maxBar.state, governing: maxBar.governing, section_label: maxBar.section_label } : null,
+            criteria,
+            reactions: resp.reactions,
+            max_stress_MPa: round(Math.max(0, ...bars.map((b) => Math.abs(b.stress_MPa))), 4)
+          };
+        });
+        const now = new Date();
+        const stamp = now.toISOString().replace(/[-:.TZ]/g, "").slice(0, 14);
+        const sectionOut = secInfo && secInfo.ok ? secInfo : (() => {
+          const first = model.bars[0] && schema.SECTIONS[model.bars[0].section_id];
+          if (!first) return null;
+          return {
+            ok: true, shape: first.family || first.shape || "preset", label: first.label || model.bars[0].section_id,
+            b_mm: first.b_mm, A_mm2: first.A_mm2, I_min_mm4: first.I_min_mm4,
+            r_mm: Math.sqrt(first.I_min_mm4 / first.A_mm2),
+            formula: "查表（截面库 " + (model.bars[0].section_id) + "）", source_kind: first.source_kind || "preset_table"
+          };
+        })();
+        return {
+          ok: true, solver: "space_frame", source: params.source || "canvas_edit",
+          run: {
+            run_id: "LVL-" + stamp + "-" + model.bars.length,
+            computed_at: now.toISOString(),
+            load_cases: cases,
+            nodes: Object.keys(model.nodes).length,
+            bars: model.bars.length,
+            allow_disp_mm: round(allowDisp, 4),
+            H_mm: round(Hmm, 3),
+            criteria: "criterion C-1..C-6（冻结阈值口径）"
+          },
+          section: sectionOut,
+          material: {
+            E_GPa: Number(mat.E_GPa != null ? mat.E_GPa : 6),
+            tensile_MPa: Number(mat.tensile_MPa != null ? mat.tensile_MPa : 60),
+            compressive_MPa: Number(mat.compressive_MPa != null ? mat.compressive_MPa : 30),
+            density_g_cm3: Number(mat.density_g_cm3 != null ? mat.density_g_cm3 : 0.8)
+          },
+          levels
+        };
+      }
       function simulateCanvas(params) {
+        const secEnv = applySectionSpec(params);
+        if (secEnv && !secEnv.ok) return { ok: false, error: "截面几何无效：" + secEnv.error };
         const errs = schema.validateInput(params);
         if (errs.length) return { ok: false, error: "\u8F93\u5165\u6821\u9A8C\u5931\u8D25", details: errs };
         const st = params.structure;
         const mat = { ...schema.MATERIAL_REFERENCE, ...params.material || {} };
-        const norm = (s) => {
-          if (s.preset === "transmission_tower") return s;
-          const nodes2 = s.nodes.map((n) => ({ ...n, id: String(n.id) }));
-          const bars2 = s.bars.map((b) => ({ ...b, n1: String(b.n1), n2: String(b.n2) }));
-          return {
-            ...s,
-            nodes: nodes2,
-            bars: bars2,
-            fixed_nodes: (s.fixed_nodes || []).map(String),
-            load_nodes: (s.load_nodes || []).map((ln) => ({ ...ln, id: String(ln.id) }))
-          };
-        };
-        const stN = norm(st);
+        const stN = normalizeStructure(st);
         const model = stN.preset === "transmission_tower" ? geo.buildTowerModel(stN.design_variables, mat) : geo.buildGenericModel(stN);
         const resp = stiff.solveFrame(model, { ...params, structure: stN }, mat);
         const ids = Object.keys(model.nodes);
@@ -1176,7 +1399,7 @@ var Engine = (() => {
         }
         return result;
       }
-      module.exports = { solve, solveAll, simulateCanvas };
+      module.exports = { solve, solveAll, simulateCanvas, simulateLevels, barResponse, applySectionSpec };
     }
   });
 
@@ -4061,6 +4284,7 @@ var Engine = (() => {
         baseline: baselineParams,
         templateTower,
         simulateCanvas: solve.simulateCanvas,
+        simulateLevels: solve.simulateLevels,
         solve: solve.solve,
         solveAll: solve.solveAll,
         intakeExtract,

@@ -38,6 +38,82 @@ const SECTIONS = {
 
 const G_MS2 = 9.80665;
 
+/* 截面几何实算：形状 + 外形尺寸 + 壁厚 → A / I_min / 回转半径 r（不查表）
+ * box  : A=b·h−(b−2t)(h−2t) ; Ix=(b·h³−(b−2t)(h−2t)³)/12 ; Iy=(h·b³−(h−2t)(b−2t)³)/12
+ * tube : A=π(d²−(d−2t)²)/4 ; I=π(d⁴−(d−2t)⁴)/64
+ * rect : A=b·h ; Ix=b·h³/12 ; Iy=h·b³/12
+ * bark_single : A=w·t ; I_min=w·t³/12
+ * bark_double : 两层叠合按完全共同工作（无层间滑移）假定 A=w·2t ; I_min=w·(2t)³/12
+ * 与 kernel/engine.js 内的实现逐行一致（engine 为打包产物）。 */
+function sectionFromSpec(spec) {
+  const s = spec || {};
+  const shape = String(s.shape || 'box').toLowerCase();
+  const num = (v) => (v === '' || v == null ? NaN : Number(v));
+  let b = num(s.b_mm);
+  if (!Number.isFinite(b) && Number.isFinite(num(s.side_mm))) b = num(s.side_mm);
+  let h = num(s.h_mm);
+  if (!Number.isFinite(h) && Number.isFinite(b)) h = b;
+  let t = num(s.t_mm);
+  let d = num(s.d_mm);
+  if (!Number.isFinite(d) && Number.isFinite(num(s.diameter_mm))) d = num(s.diameter_mm);
+  let w = num(s.w_mm);
+  if (!Number.isFinite(w) && Number.isFinite(num(s.band_mm))) w = num(s.band_mm);
+  if (!Number.isFinite(w) && Number.isFinite(b)) w = b;
+  const err = [];
+  let A = NaN, Ix = NaN, Iy = NaN, depth = NaN, label = '';
+  if (shape === 'box') {
+    if (!(b > 0 && h > 0 && t > 0 && 2 * t < Math.min(b, h))) err.push('箱形需 b>0、h>0、t>0 且 2t<min(b,h)');
+    else {
+      const bi = b - 2 * t, hi = h - 2 * t;
+      A = b * h - bi * hi;
+      Ix = (b * h ** 3 - bi * hi ** 3) / 12;
+      Iy = (h * b ** 3 - hi * bi ** 3) / 12;
+      depth = Ix <= Iy ? h : b;
+      label = `箱形 ${b}×${h} t${t}`;
+    }
+  } else if (shape === 'tube') {
+    if (!(d > 0 && t > 0 && 2 * t < d)) err.push('圆管需 d>0、t>0 且 2t<d');
+    else {
+      const di = d - 2 * t;
+      A = Math.PI * (d * d - di * di) / 4;
+      Ix = Math.PI * (d ** 4 - di ** 4) / 64;
+      Iy = Ix;
+      depth = d;
+      label = `圆管 φ${d} t${t}`;
+    }
+  } else if (shape === 'rect' || shape === 'solid') {
+    if (!(b > 0 && h > 0)) err.push('实心矩形需 b>0、h>0');
+    else {
+      A = b * h; Ix = b * h ** 3 / 12; Iy = h * b ** 3 / 12;
+      depth = Ix <= Iy ? h : b;
+      label = `实心 ${b}×${h}`;
+    }
+  } else if (shape === 'bark_single' || shape === 'bark_double') {
+    if (!(w > 0 && t > 0)) err.push('竹皮需带宽 w>0、单层厚 t>0');
+    else {
+      const tt = shape === 'bark_double' ? 2 * t : t;
+      A = w * tt; Ix = w * tt ** 3 / 12; Iy = tt * w ** 3 / 12;
+      depth = Ix <= Iy ? tt : w;
+      label = `${shape === 'bark_double' ? '竹皮双层' : '竹皮单层'} 宽${w} 厚${tt}`;
+    }
+  } else {
+    err.push('截面形状必须为 box / tube / rect / bark_single / bark_double');
+  }
+  if (err.length) return { ok: false, error: err.join('；') };
+  const Imin = Math.min(Ix, Iy), Imax = Math.max(Ix, Iy);
+  return {
+    ok: true, shape, label,
+    b_mm: depth, h_mm: h, t_mm: t, d_mm: d, w_mm: w,
+    A_mm2: A, I_min_mm4: Imin, I_max_mm4: Imax,
+    r_mm: Math.sqrt(Imin / A),
+    formula: shape === 'box' ? 'Ix=(b·h³−(b−2t)(h−2t)³)/12 ; Iy=(h·b³−(h−2t)(b−2t)³)/12 ; A=b·h−(b−2t)(h−2t)'
+      : shape === 'tube' ? 'I=π(d⁴−(d−2t)⁴)/64 ; A=π(d²−(d−2t)²)/4'
+      : (shape === 'rect' || shape === 'solid') ? 'Ix=b·h³/12 ; Iy=h·b³/12 ; A=b·h'
+      : 'I_min=w·t_total³/12 ; A=w·t_total（双层 t_total=2t，完全共同工作假定）',
+    source_kind: 'user_input',
+  };
+}
+
 const LOAD_CASES = {
   level1_4kg_sym:  { kg_left: 2.0, kg_right: 2.0, hold_s: 10, label: '一级 4kg 对称' },
   level2_6kg_asym: { kg_left: 4.0, kg_right: 2.0, hold_s: 10, label: '二级 6kg 不对称' },
@@ -137,5 +213,5 @@ function validateOutput(r) {
 module.exports = {
   SCHEMA_VERSION, DATASET_VERSION, FIXED_ENVELOPE, MATERIAL_REFERENCE,
   SECTIONS, G_MS2, LOAD_CASES, CRITERIA_DEFS, ASSUMPTIONS, SOLVERS,
-  resolveLoadCase, validateInput, validateOutput,
+  resolveLoadCase, validateInput, validateOutput, sectionFromSpec,
 };
