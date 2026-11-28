@@ -30,6 +30,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
+const supaBridge = require('./supabase-bridge.js');   /* Supabase 接管：与前端集中模块同一份源码 */
 
 const ROOT = path.resolve(__dirname, '..');
 /* 静态目录：优先 PUBLIC_DIR；否则 public/ 存在时用 public/（云托管打包布局），
@@ -240,6 +241,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '');
 
   try {
+    /* ---- Supabase 双端接管：Node 范式下的服务端代理 ----
+     * 与 single-source/supabase-adapter.js 同一份源码（toV2 / 路由 / 规范化 / 探测一致）；
+     * 服务端敏感密钥只在本进程内存，绝不下发浏览器。 */
+    if (p.indexOf('/api/supabase/') === 0) {
+      const sbBody = (req.method === 'POST') ? await readBody(req) : {};
+      const sbOut = await supaBridge.handle(req.method, p, sbBody);
+      if (sbOut) return sendJson(res, sbOut.code, sbOut.body, headOnly);
+      return sendJson(res, 404, { error: '未知 Supabase 代理端点', path: p }, headOnly);
+    }
+
     if (p === '/api/health' && (req.method === 'GET' || headOnly))
       return sendJson(res, 200, health(), headOnly);
 
@@ -843,9 +854,12 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
-    console.log(`[tower] Node 计算服务启动 http://${HOST}:${PORT}`);
+    const shownHost = (HOST === '0.0.0.0' || HOST === '::') ? '127.0.0.1' : HOST;
+    console.log(`[tower] Node 计算服务启动 http://${shownHost}:${PORT}`);
+    console.log('[tower] 工作顺序：① 要求解读 / → ② 三维设计台 /design.html → ③ 生成器解剖 /generator.html → ④ 原件逐页 /reader.html');
     console.log(`[tower] 静态目录 ${PUBLIC}`);
     console.log('[tower] API: /api/health /api/schema /api/solve /api/design/simulate /api/parse/* /api/requirement/*');
+    console.log('[tower] Supabase 接管: /api/supabase/{config,health,probe,invoke,solve,route} · 模块 ' + supaBridge.VERSION + ' · 服务端敏感密钥 ' + (supaBridge.secretLoaded ? '已从 .env 载入（不下发浏览器）' : '未配置（走公开直调）'));
   });
 }
 

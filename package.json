@@ -5,9 +5,10 @@
   "description": "输电塔 AI 辅助设计与仿真：Node 服务端计算内核 + 静态前端，零 npm 依赖",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
+    "start": "node start.js",
     "dev": "node server/index.js",
-    "verify": "node server/verify/run-all.js"
+    "verify": "node server/verify/run-all.js",
+    "sync:supabase": "node tools/sync-supabase-module.js"
   },
   "engines": {
     "node": ">=18.0.0"

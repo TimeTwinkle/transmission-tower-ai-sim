@@ -1,5 +1,15 @@
 # 单一真源 · 启动说明
 
+> **2026-11-28 视觉与流程重构（当前版本）**：以原「黑黄范式」页面的**功能主体为基准一行不删**（四页共 6108 行），
+> 只做三件增量事，通过 `flow.css` / `flow.js` / `flow-bridge.js` 注入，不改动原页面 DOM 与业务逻辑：
+> 1. **颜色那一层统一**：去掉黑底荧光绿（含第二段「深色答辩台」覆盖与内联黄/绿/橙卡片），改为浅色专业蓝白 + 暖金强调；设计台画布白底、蓝色格子纸清晰可见（不再是黑底）。
+> 2. **排版提级（人性化首屏）**：关键信息不再沉在滚动底部——解读页首屏是两级二选一工作台；设计台右栏 12 个面板分组（总览·结论/建模与调参/证据与复现），结论面板提到右栏最上方首屏可见；侧栏三态折叠/展开/收起。
+> 3. **顺序流程**：顶部四页平级切换换成步骤条，按顺序推进、允许回退、禁止跳过解读；两级二选一（评委/新手内置示例演示 ⇄ 真实用户→从零设计/复合计算），三条路径输入/过程/输出隔离，全部按钮真实调用本地 Node 内核 `/api/*`。
+>
+> 原版备份：`back-up/流程重构前_20261128_2145/`（黑黄原件）、`back-up/蓝白骨架版_20261128_2215/`（中途骨架版）。
+>
+> ---
+>
 > 本目录是本仓库**唯一的站点真源**。UI 以 Node 黑黄版（site-v2）为基底，整合了蓝白版的工作模式/侧栏折叠与 tower-site-v3 的 Supabase 适配。
 > 顶部导航栏的 **「⬢ Node 内核 / ☁ Supabase」** 开关可在两套计算后端间切换，选择记入 `localStorage.tower3d_backend`，刷新保持。
 >
@@ -21,7 +31,29 @@
 | `original.pdf` / `original.docx` | 赛题原件 |
 | `vv-report/` | V&V 验证报告页 |
 
-## 两种启动方式
+## 一键启动（推荐 · 一个命令）
+
+在**项目根目录**执行：
+
+```powershell
+npm start
+# 或
+node start.js
+```
+
+一个进程同时提供静态页面与全部 `/api/*`——**前后端不需要分开启动**。默认 `PORT=8899`、`PUBLIC_DIR=single-source`，服务就绪后自动打开浏览器到流程第一步「要求解读」。四页按顺序步骤条串联（禁止跳过，允许回退）：
+
+**① 要求解读 `/` → ② 三维设计台 `/design.html` → ③ 生成器解剖 `/generator.html` → ④ 原件逐页 `/reader.html`**
+
+首屏先在「① 要求解读」做两级二选一：评委/新手看「内置示例演示」（四页全解锁、不参与三选一），真实用户再选「从零设计」或「复合计算」。选完路径后逐环节运行，点顶部「下一步」推进。
+
+PowerShell / Bash 通用，无需手工设置环境变量。只启动服务、不弹浏览器：
+
+```powershell
+$env:NO_BROWSER='1'; node start.js
+```
+
+## 两种手动启动方式
 
 ### 方式 A：Node 内核模式（完整本地计算，推荐开发时用）
 
@@ -33,6 +65,8 @@ PUBLIC_DIR=single-source PORT=8123 node server/index.js
 # Windows PowerShell:
 #   $env:PUBLIC_DIR='single-source'; $env:PORT=8123; node server/index.js
 ```
+
+若沿用本机统一地址 `http://127.0.0.1:8899`，把上面两处 `8123` 改成 `8899` 即可（一键启动脚本已默认 8899，无需改）。
 
 打开 `http://127.0.0.1:8123/design.html`，顶部开关选 **⬢ Node 内核**。此模式下 23 个 `/api/*` 接口全部由本地内核真实计算。
 
@@ -68,3 +102,37 @@ PUBLIC_DIR=single-source PORT=8123 node server/index.js
 - 四页内核均就位（`__BACKEND_READY__` / `__ENV__` / 切换开关全 True）
 
 原始备份：`back-up/整合前_20261128_132135/`；环境改造前备份：`back-up/环境探测改造前_20261128_143048/`
+
+---
+
+## 2026-11-29 整合改造（当前基线 · 后续所有任务以此为准）
+
+### 移除的多余界面
+
+`design.html` 里与 ① 要求解读页重复的旧「来源三选一」全屏遮罩（`#sourceOverlay`）已**物理移除**（DOM / CSS / 旧事件绑定一并删除）。
+来源统一由解读页「两级二选一」决定，设计台直接进入三栏，不再弹全屏界面；「更换来源」回到解读页。
+保留全部既有设计成果：层级二分法、逐层保证范式、浅色蓝白 + 暖金配色、四步顺序引导、右栏 12 面板分组、左栏状态化折叠工具箱。
+资料站历史 HTML 只作内容来源，不覆盖当前 UI。
+
+### Supabase 集中模块与双端切换
+
+| 文件 | 职责 |
+|---|---|
+| `supabase-adapter.js` | **唯一真源**：集中全部 Supabase 前端函数（v2 契约 / toV2 / 判据兼容 / 结果规范化 / 文件分类 / 8s+重试探测 / 统一路由） |
+| 四页 HTML | 由 `node ../tools/sync-supabase-module.js` 内联同一份模块（零外链，资料站静态发布可直接用） |
+| `../server/supabase-bridge.js` | Node 侧直接 require 同一份源码 + 读 `.env` 敏感密钥 + 提供 `/api/supabase/*` 代理 |
+
+顶部开关仍为 **⬢ Node 内核 / ☁ Supabase**：
+- Node 范式：同源 `/api/*` 本地真实计算；
+- Supabase 范式：浏览器零密钥直调 Edge Functions（由集中模块接管 `/api/*` 路由）；
+- 另可在 Node 范式下走 `/api/supabase/{config,health,probe,invoke,solve,route}` 服务端代理（用服务端密钥）。
+
+### 密钥分层
+
+- 前端公开（唯一可入库、可写前端）：`SUPABASE_PUBLISHABLE_KEY`（`sb_publishable_*`）
+- **严禁入库 / 严禁进前端**（仅存本地 `../.env`，已被 `.gitignore` 排除）：
+  `SUPABASE_ANON_KEY`（legacy `sbp_*`，GitHub secret scanning 判定为 PAT）、
+  `SUPABASE_SECRET_KEY`（`sb_secret_*`，服务端特权）。前端源码零字面量，由 Node 侧从 `.env` 注入。
+
+改了 `supabase-adapter.js` 后必须重跑同步脚本，保证四页与 Node 侧一致：
+`npm run sync:supabase`（在项目根目录执行）。

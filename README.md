@@ -145,3 +145,65 @@ node tools/make-runnable-zip.js
 ```
 
 脚本会生成 `dist/transmission-tower-runnable.zip`（含 `server/`、`site-v2/`、`package.json`、本 README、`original.docx`）。评委解压后执行 `node server/index.js` 即可运行。
+
+---
+
+## 2026-11-29 整合改造：单一主 UI + Node/Supabase 双端接管
+
+> 本轮结果作为后续所有任务的基础。改造备份：`back-up/整合改造前_20261129_0050/`。
+
+### 1. 前端收敛（移除多余界面）
+
+以工程量更大、迭代更久的 `single-source/` **深度迭代主 UI 为唯一基准**，完整保留：
+**层级二分法**（解读页两级二选一）、**逐层保证范式**、**浅色专业蓝白 + 暖金配色**、**四步顺序引导流程**。
+
+移除 `design.html` 中与解读页功能重复的旧「来源三选一」全屏遮罩（`#sourceOverlay` 及其 DOM/CSS/绑定）：
+来源统一在 ① 要求解读页决定，设计台不再弹任何全屏界面；「更换来源」回到第一步重新二选一。
+资料站 `archive/_pulled_from_site/static_v2/`、`site-v2/`、仓库根旧三页等历史 HTML **只作为内容来源归档**，
+绝不用它们覆盖当前 UI 的设计成果，也不再作为线上入口。
+
+### 2. Supabase 逻辑集中 + 三端同源
+
+`single-source/supabase-adapter.js` 是**唯一真源**，集中了迁移自资料站「输电塔」文件夹的全部 Supabase 前端逻辑：
+
+- v2 数据驱动契约 `toV2()`：`design_variables→design_basis`、臂长补全、判据外部注入、`material`/`custom_loads` 补全
+- v22 `withCriteriaCompat()`：顶层 `criteria[]` ↔ `criteria_config.criteria[]` 双向兼容
+- tower-read v8 结果规范化：主键铺顶层 + `constraints.dims.*` → `{items,count}`
+- tower-intake 文件分类整文件通道：DXF/文本浏览器直读（**绝不进 OCR**）、PDF/DOCX 走 `file_base64`、图片走逐页通道
+- `tower-parse-cad` 直连、`tower-extract` 规则+LLM 兜底、`map-to-model` 完整覆盖率契约
+- health 探测 **8s 超时 + 900ms 后重试一次**，消除跨境抖动导致的「云端未连通」误报
+- 统一 `supaRoute()`：保持 Node `/api/*` 字段契约不变
+
+四页 HTML 由 `node tools/sync-supabase-module.js` 内联同步（幂等、零外链，适配资料站静态发布）；
+`server/supabase-bridge.js` **直接 require 同一份源码** → 前端四页 / 独立模块 / Node 服务端物理同源，杜绝三端行为分叉。
+
+### 3. 双端切换
+
+| 范式 | 计算路径 | 密钥 |
+|---|---|---|
+| ⬢ Node 本地内核 | 同源 `/api/*`，本地真实计算 | 无需 |
+| ☁ Supabase 前端直调 | 浏览器 → Edge Functions | 零密钥（`--no-verify-jwt`）或前端公开 publishable/anon |
+| ☁ Supabase Node 服务端代理 | `/api/supabase/*` → Edge Functions | 服务端 `.env` 敏感密钥，不下发浏览器 |
+
+新增 Node 端点：`GET /api/supabase/config|health|probe`、`POST /api/supabase/invoke|solve|route`。
+
+### 4. 密钥分层（强制）
+
+- **前端公开密钥**（可入库、可写前端，受网关/RLS 约束）：仅 `SUPABASE_PUBLISHABLE_KEY`（`sb_publishable_*`）。
+- **严禁入库**（只放本地 `.env`，`.gitignore` 已排除）：
+  `SUPABASE_ANON_KEY`（legacy `sbp_*` —— 实测被 GitHub secret scanning 判定为
+  **Supabase Personal Access Token**，含它的提交会被 Push Protection 拒绝）与
+  `SUPABASE_SECRET_KEY`（`sb_secret_*`，服务端特权密钥）。
+  前端源码与四页 HTML 中零字面量；`server/supabase-bridge.js` 从 `.env` 注入进程内存。
+  `/api/supabase/config` 只回显 publishable 真值，后两者仅回显占位符。
+- 项目：`personal-workbench` / ref `rivhytrowwwdmdylghvn` / 区域 `ap-southeast-1`。
+- 配置模板见 `.env.example`（含前端公开密钥；敏感密钥仅留空占位）。
+
+### 5. 复现与回滚
+
+```bash
+node tools/sync-supabase-module.js        # 或 npm run sync:supabase
+node tools/apply_consolidation_20261129.js  # 遮罩移除补丁（已执行，脚本保留作留痕）
+```
+
+回滚：把 `back-up/整合改造前_20261129_0050/` 内对应文件复制回原路径即可。

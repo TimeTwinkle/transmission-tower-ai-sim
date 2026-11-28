@@ -9,6 +9,7 @@
 (function(){
   'use strict';
   var KEY='tower3d_backend';
+  var KEY2='tower3d_backend_manual'; // 仅记录用户手动点击选择过的后端；自动落云不写此键
   // Supabase 入口可配置：外部脚本可先设 window.__SUPABASE_URL__（形如 https://<ref>.supabase.co/functions/v1/）；
   // 内置默认保证 GitHub clone 后公网部署开箱即用，无需改代码。
   var SB=(window.__SUPABASE_URL__||'https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/').replace(/\/+$/,'')+'/';
@@ -17,6 +18,9 @@
 
   function getBackend(){
     try{var v=localStorage.getItem(KEY);return v==='supabase'?'supabase':'node';}catch(e){return 'node';}
+  }
+  function getManual(){
+    try{return localStorage.getItem(KEY2);}catch(e){return null;}
   }
   window.__BACKEND__=getBackend();
 
@@ -49,6 +53,12 @@
       // 自动选后端（Supabase 优先兜底）：本机无 Node → 一律落 Supabase；
       // 探测失败(supabase=false 但云端仍作为兜底)也不停留在 Node，保证资料站始终可计算。
       var pick=ENV.node?window.__BACKEND__:'supabase';
+      /* 兜底纠正：localStorage 残留的 Supabase 若非用户手动选择（历史自动落云的残留），
+       * 本地 Node 可用即切回 Node，避免「Node 可用却空载」；手动选过 Supabase 则绝对尊重。 */
+      if(ENV.node&&window.__BACKEND__==='supabase'&&getManual()!=='supabase'){
+        pick='node';
+        ENV.autoFallbackToNode=true;
+      }
       if(pick!==window.__BACKEND__){
         window.__BACKEND__=pick;
         try{localStorage.setItem(KEY,pick);}catch(e){}
@@ -78,8 +88,38 @@
   function toV2(p){
     var q=JSON.parse(JSON.stringify(p||{}));
     q.schema_version='2.0';
+    // 适配1：design_variables -> design_basis（结构内），保留原字段兼容
+    var st=q.structure||{};
+    if(st.design_variables&&!st.design_basis){
+      var dv=JSON.parse(JSON.stringify(st.design_variables));
+      // 适配2：注入本地内核标准必填臂长参数（FIXED_ENVELOPE）
+      if(dv.arm_total_mm==null)dv.arm_total_mm=500;
+      if(dv.arm_bottom_mm==null)dv.arm_bottom_mm=400;
+      st.design_basis=dv;
+    }else if(st.design_basis){
+      if(st.design_basis.arm_total_mm==null)st.design_basis.arm_total_mm=500;
+      if(st.design_basis.arm_bottom_mm==null)st.design_basis.arm_bottom_mm=400;
+    }
+    q.structure=st;
+    // 适配3：criteria_config -> criteria 判据数组（线上要求外部注入，内核无默认判据）
+    var cc=q.criteria_config||{};
+    if(!Array.isArray(q.criteria)||!q.criteria.length){
+      q.criteria=[
+        {id:'C-1',name:'柱脚脱开',limit:100,unit:'N',pass:true,source:'llm'},
+        {id:'C-2',name:'强度超限',limit:60,unit:'MPa',pass:true,source:'llm'},
+        {id:'C-3',name:'压杆失稳',limit:150,unit:'',pass:true,source:'llm'},
+        {id:'C-4',name:'整体倾覆',limit:1.5,unit:'FS',pass:true,source:'llm'},
+        {id:'C-5',name:'横担挠度',limit:250,unit:'1/n',pass:true,source:'llm'},
+        {id:'C-6',name:'胶接不足',limit:2,unit:'MPa',pass:true,source:'llm'}
+      ];
+      if(cc.gamma_m!=null)q.criteria[3].limit=cc.gamma_m;
+      if(cc.euler_mu!=null)q.criteria[2].mu=cc.euler_mu;
+      if(cc.screw_count!=null)q.criteria[0].screw_count=cc.screw_count;
+    }
     var mat=q.material||{};
     if(!mat.poisson_ratio)mat.poisson_ratio=0.3;
+    if(!mat.E_GPa)mat.E_GPa=6;
+    if(!mat.density_g_cm3)mat.density_g_cm3=0.8;
     if(!mat.sections)mat.sections=V2_SECTIONS;
     q.material=mat;
     if(!q.custom_loads)q.custom_loads=LOAD_KG[q.load_case]||LOAD_KG.level2_6kg_asym;
@@ -243,6 +283,15 @@
   var _warnOnce=false;
   function notifyProbeResult(){
     if(!ENV.checked)return;
+    // 兜底切换提醒：Supabase 为自动落云残留且已自动切回 Node 时，显式告知，避免困惑。
+    if(ENV.node&&ENV.autoFallbackToNode){
+      var msgFb='☁ 后端选择为自动落云残留，已切回 ⬢ Node 本地内核'+(ENV.supabaseError?'（Supabase 探测失败：'+ENV.supabaseError+'）':'')+
+                '；如需云端请手动点击 ☁ Supabase';
+                '\uff1b\u5982\u9700\u4e91\u7aef\u8bf7\u624b\u52a8\u70b9\u51fb \u2601 Supabase';
+      if(typeof window.toast==='function')window.toast(msgFb);
+      if(typeof console!=='undefined'&&console.warn)console.warn('[backend] '+msgFb);
+      return;
+    }
     // 分场景提醒：本地有 Node 内核时，本就走 Node，Supabase 探测失败属正常，静默不打扰；
     // 仅公网静态部署（无本地 Node）时，Supabase 是唯一计算后端，失败才需要显眼提醒。
     if(ENV.node)return;
@@ -309,7 +358,7 @@
         return;
       }
       window.__BACKEND__=b;
-      try{localStorage.setItem(KEY,b);}catch(e){}
+      try{localStorage.setItem(KEY,b);localStorage.setItem(KEY2,b);}catch(e){}
       applyBackendUI();
       if(typeof window.ping==='function')window.ping();
       if(typeof window.toast==='function')window.toast('已切换到 '+(b==='node'?'Node 本地内核':'Supabase 云端函数'));
