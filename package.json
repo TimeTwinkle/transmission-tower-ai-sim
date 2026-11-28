@@ -8,7 +8,8 @@
     "start": "node start.js",
     "dev": "node server/index.js",
     "verify": "node server/verify/run-all.js",
-    "sync:supabase": "node tools/sync-supabase-module.js"
+    "sync:supabase": "node tools/sync-supabase-module.js",
+    "sync:agent": "node tools/sync-agent-module.js"
   },
   "engines": {
     "node": ">=18.0.0"

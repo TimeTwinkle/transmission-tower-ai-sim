@@ -23,6 +23,10 @@
  *  POST /api/data/ingest         {csv,meta} → 载荷-位移 CSV 入库 + 拟合分布（溯源 sha256）
  *  GET  /api/evidence/frozen     冻结证据链（param/result/evidence 三层 JSON）
  *  GET  /api/evidence/package.zip 离线证据包（三层 JSON + 内核 + rerun.js + README）
+ *  GET  /api/agent/capabilities    Agent / 模型 / 图片解析能力状态（只回显状态，不回显密钥）
+ *  GET  /api/agent/paradigm        以内置赛题为示例归纳的通用输电塔建模赛题范式
+ *  POST /api/agent/analyze        计算书分析 + 通用范式 + NODE 强约束证据
+ *  POST /api/agent/induce          以给定样本归纳范式
  *  其它                          public/ 静态资源
  */
 'use strict';
@@ -31,6 +35,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const supaBridge = require('./supabase-bridge.js');   /* Supabase 接管：与前端集中模块同一份源码 */
+const agentService = require('./agent/service.js');   /* Agent AI / NODE 强约束层：Node 侧唯一真身 */
 
 const ROOT = path.resolve(__dirname, '..');
 /* 静态目录：优先 PUBLIC_DIR；否则 public/ 存在时用 public/（云托管打包布局），
@@ -63,6 +68,7 @@ function loadKernel() {
   return k;
 }
 const kernel = loadKernel();
+agentService.setKernel(kernel);   /* Agent 层共用同一份真实内核，避免重复加载 / 缓存导致拿不到 Engine */
 const terms = require('./kernel/terms.js');
 const { parseDxf } = require('./parse/cad.js');
 const { parseDesignBook } = require('./parse/designBook.js');
@@ -222,6 +228,8 @@ function health() {
       requirement_read: true, intake_pdf: true, intake_doc: true, intake_docx: true, intake_dxf: true,
       parse_cad: true, parse_design_book: true,
       review: true, auto_design: true, threshold_sweep: true,
+      agent_capabilities: true, agent_analyze: true, agent_paradigm: true,
+      strong_constraint_layer: true,
     },
     stats: {
       ...stats,
@@ -249,6 +257,16 @@ const server = http.createServer(async (req, res) => {
       const sbOut = await supaBridge.handle(req.method, p, sbBody);
       if (sbOut) return sendJson(res, sbOut.code, sbOut.body, headOnly);
       return sendJson(res, 404, { error: '未知 Supabase 代理端点', path: p }, headOnly);
+    }
+
+    /* ---- Agent AI / NODE 强约束层 ----
+     * 模型与图片解析只留接口、不绑定实现；分析、归纳、求解、判据全部在本进程
+     * 由真实 Node 函数执行，前端只 fetch + 呈现。强约束层保证模型结论必须复算。 */
+    if (p.indexOf('/api/agent/') === 0) {
+      const agBody = (req.method === 'POST') ? await readBody(req) : {};
+      const agOut = await agentService.handle(req.method, p, agBody);
+      if (agOut) return sendJson(res, agOut.code, agOut.body, headOnly);
+      return sendJson(res, 404, { error: '未知 Agent 端点', path: p }, headOnly);
     }
 
     if (p === '/api/health' && (req.method === 'GET' || headOnly))
@@ -860,6 +878,7 @@ if (require.main === module) {
     console.log(`[tower] 静态目录 ${PUBLIC}`);
     console.log('[tower] API: /api/health /api/schema /api/solve /api/design/simulate /api/parse/* /api/requirement/*');
     console.log('[tower] Supabase 接管: /api/supabase/{config,health,probe,invoke,solve,route} · 模块 ' + supaBridge.VERSION + ' · 服务端敏感密钥 ' + (supaBridge.secretLoaded ? '已从 .env 载入（不下发浏览器）' : '未配置（走公开直调）'));
+    console.log('[tower] Agent / NODE 强约束层: /api/agent/{capabilities,paradigm,analyze,induce} · 模块 ' + agentService.VERSION + ' · 模型接口 ' + (agentService.modelProvider.configured() ? '已接入' : '预留未绑定') + ' · 图片解析接口 ' + (agentService.visionProvider.configured() ? '已接入' : '预留未绑定'));
   });
 }
 

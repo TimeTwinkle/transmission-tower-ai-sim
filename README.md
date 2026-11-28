@@ -207,3 +207,54 @@ node tools/apply_consolidation_20261129.js  # 遮罩移除补丁（已执行，�
 ```
 
 回滚：把 `back-up/整合改造前_20261129_0050/` 内对应文件复制回原路径即可。
+
+---
+
+## 2026-11-29 · 应用重心下沉到 NODE 核心逻辑（Agent AI / 强约束层）
+
+本轮在**保持现有 UI 形态完全不变**的前提下，把应用重心推进到本地 NODE：应用整体是壳子，
+NODE 计算作为强约束层，约束大模型分析上传的计算书，绝不退化成简单文本 / Python 分析。
+四页只在 ① 要求解读页增量注入一张输出卡片（配色层、四步流程、右栏 12 面板、左栏 6 折叠卡均原样保留）。
+
+### 架构（全部真实 Node 函数，零第三方依赖）
+
+| 层 | 文件 | 职责 |
+|---|---|---|
+| 模型能力接口（预留） | `server/agent/model-provider.js` | 只认 OpenAI-compatible `/chat/completions`，不绑定任何厂商 / 模型；支持 `registerProvider(name, impl)` 注入计算方自研模型。未配置显式返回 `MODEL_NOT_CONFIGURED`，**绝不伪造输出** |
+| 图片解析接口（预留） | `server/agent/vision-provider.js` | 非仅 OCR：目标输出版面块 / 表格 / 几何图元 / 数值槽位 + 稠密向量；OCR 仅作最低档兜底并明确标注。当前模型非多模态，能力预留待计算方接入 |
+| 通用范式归纳 | `server/agent/paradigm.js` | 以内置赛题为示例输入，AI 自行归纳通用输电塔建模赛题的考虑范式：**6 组 / 46 个名称项**，名头可变但名称集合稳定；每项对应尺寸 / 数量 / 重量 / 时间 / 比值等数值要求，取值随赛题变化。形状与取值与变化成对保存，界面不显式标注字母缩写，不要求逐项列出 |
+| **强约束层** | `server/agent/constraint.js` | 输入契约门（越界抽取值回退冻结值）→ 三级工况 `kernel.solve()` 真实直接刚度法 → 六判据逐杆验算 → `planTower()` 生成 / 排料 / 几何一致性 → 模型声明逐条核对（confirmed / corrected / unverified）→ 无实算证据的结论不进入输出 |
+| 通用编排 | `server/agent/deepagent.js` | 参考 DeepAgents 简单应用：system prompt + 计划 + 可插拔真实 Node 工具链 + 计划/行动/观察/校验循环 + 留痕 trace；模型未配置时按 Node 既定顺序完整执行 |
+| 编排入口 | `server/agent/service.js` | `capabilities / paradigm / analyze / induce` 四个端点；与 `server/index.js` **共用同一份已加载内核**（`setKernel`），避免重复加载 |
+| 前端集中模块 | `single-source/agent-adapter.js` | 薄调用层，只发 `/api/agent/*`，不做任何计算 / 归纳 / 兜底；Supabase 范式下显式提示切回 Node，不静默失败 |
+| 增量 UI | `single-source/agent-bridge.js` | 只在解读页注入输出卡片：① 计算书分析结果 ② 通用范式 + 强约束证据；默认即以内置赛题自动出结果 |
+| 同步 / 验收 | `tools/sync-agent-module.js`、`tools/verify-agent.js` | 幂等内联四页（含端点契约校验 + 全量脚本编译）；34 项 HTTP / 静态验收 |
+
+### 关键约束
+
+- **让 NODE 真正执行函数**：三级工况求解、判据、排料、要求解读全在 `server/kernel/engine.js` 与
+  `server/design/towerGen.js` 内实算；`python_online:false`，Python 内核仅离线数值对照。
+- **模型只归纳措辞与候选**：任何尺寸 / 数量 / 重量 / 判据结论必须经强约束层复算；模型声明与实算不一致
+  以实算为准并记 `correction`，无对应实算结果标 `unverified` 不进结论。
+- **覆盖内置 + 用户上传**：`use_builtin` / 粘贴文本 / `.pdf .doc .docx .txt .md .dxf` 文件（Node 侧解析）/
+  图片页（能力预留）；同一稳定名称集合自动比对，缺失项只标缺失、不填 0、不猜值。
+- **能力配置**：`.env.example` 新增 `LLM_*` / `VISION_*` 空占位；真实密钥只存本地 `.env`（已被
+  `.gitignore` 排除），不写源码、不回显、不下发浏览器。
+
+### 新增 API
+
+```
+GET  /api/agent/capabilities   能力状态（只回显是否配置，不回显密钥）
+GET  /api/agent/paradigm        以内置赛题为示例归纳的通用范式
+POST /api/agent/analyze        {text? | filename+base64? | use_builtin?, images?} → 分析结果 + 通用范式 + 强约束证据
+POST /api/agent/induce          {text?} → 以给定样本归纳范式
+```
+
+### 复现 / 验收 / 回滚
+
+```bash
+npm run sync:agent          # 改前端真源后重跑，幂等内联四页
+node tools/verify-agent.js  # 34 项验收（服务就绪 → 能力 → 范式 → 内置/上传赛题 → 四页 → UI 锚点）
+```
+
+改动前备份：`back-up/Agent强约束改造前_20261129_0235/`（9 文件）。
