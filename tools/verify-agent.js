@@ -153,5 +153,20 @@ const UPLOAD_TEXT = [
     return fs.readFileSync(path.join(SS, f), 'utf8').indexOf('adoptBackendSeg') !== -1;
   }), '四页内联工作台块均含双端切换收编逻辑');
 
+  /* ---- R1 验证驱动闭环 + 深色工程配色 ---- */
+  const rlSrc = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'repairloop.js'), 'utf8');
+  const svSrc = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'service.js'), 'utf8');
+  const abSrc = fs.readFileSync(path.join(SS, 'agent-bridge.js'), 'utf8');
+  ok(/module\.exports[\s\S]{0,40}run/.test(rlSrc) && /verification_driven_repair/.test(rlSrc),
+    'R1 闭环模块存在：验证驱动修复（外部验证器反馈回灌）');
+  ok(svSrc.indexOf("require('./repairloop.js')") !== -1 && svSrc.indexOf('repair_loop') !== -1,
+    'service.js 已接入闭环（含 repair_loop 开关与输出）');
+  ok(abSrc.indexOf('验证驱动闭环') !== -1, '前端呈现闭环轮次与收敛状态');
+  ok(/--wb-bg:#14181f/.test(wbCss) && /--wb-brand:#e8a33d/.test(wbCss),
+    '深色工程色板：底 #14181f / 强调琥珀 #e8a33d（无蓝白/白/米/紫）');
+  ok(/body\.wb-on\{[\s\S]{0,400}--bg:#14181f/.test(wbCss.replace(/\s+/g, ' ')) &&
+     /wb-stage canvas\{background:#fff/.test(wbCss),
+    '工作台作用域覆盖 flow.css 颜色层；画布保留浅色图纸视口');
+
   console.log('=== 验收结束 ===');
 })().catch(e => { console.error('[ERROR] ' + e.stack); process.exit(1); });

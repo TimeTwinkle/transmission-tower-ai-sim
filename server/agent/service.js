@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const supabaseLlm = require('./supabase-llm.js');
+const repairloop = require('./repairloop.js');
 const modelProvider = require('./model-provider.js');
 const visionProvider = require('./vision-provider.js');
 const paradigm = require('./paradigm.js');
@@ -214,6 +215,34 @@ async function analyze(payload) {
     claims = { ok: false, code: cloudExtract.code || 'CLOUD_LLM_UNAVAILABLE', error: cloudExtract.error, items: [] };
   }
 
+  /* R1 验证驱动闭环：模型主张被实算纠正 → 修复约束回灌云端重抽 → 再实算。
+   * 参考 arXiv 2608.07978：外部验证器反馈注入闭环，LLM 不自我纠正。
+   * payload.repair_loop === false 可关掉（对比实验用）。 */
+  let claimRepair = null;
+  if (claims && claims.ok && payload.repair_loop !== false) {
+    const baseline0 = computedBaseline();
+    const book0 = parseDesignBook(text, source.filename);
+    const sdoc0 = parseStructureDoc(text, source.filename);
+    const induced0 = paradigm.deterministicInduction(builtinText, baseline0);
+    const match0 = paradigm.matchText(text, book0.extracted, induced0.shape, (sdoc0 && sdoc0.params) || {});
+    claimRepair = await repairloop.run({
+      text, filename: source.filename, claims,
+      enforce: function (c) {
+        return constraint.enforce({
+          kernel: kernel(), planTower,
+          extracted: book0.extracted || {}, match: match0,
+          llmClaims: (c && c.ok && c.items) ? { items: c.items } : null,
+        });
+      },
+      reExtract: cloudExtract.ok
+        ? function (t, fn, i) { return supabaseLlm.extractDocument(t, fn + '.repair' + i); }
+        : null,
+      toItems: function (d) { return supabaseLlm.toClaimItems(d); },
+      maxRounds: 3,
+    });
+    if (claimRepair.claims !== claims) claims = claimRepair.claims;
+  }
+
   /* 4) 真实计算基线（范式取值来自实算） */
   const baselineValues = computedBaseline();
 
@@ -364,7 +393,15 @@ async function analyze(payload) {
         evidence_count: Array.isArray(cloudExtract.data && cloudExtract.data.evidence) ? cloudExtract.data.evidence.length : 0,
         boundary: (cloudExtract.data && cloudExtract.data.boundary) || '',
         claim_items: claims.items ? claims.items.length : 0,
+        repair_round: claims.repair_round || 0,
       } : { ok: false, code: cloudExtract.code, error: cloudExtract.error },
+      repair_loop: claimRepair ? {
+        mode: claimRepair.mode,
+        converged: claimRepair.converged,
+        final_round: claimRepair.final_round,
+        rounds: claimRepair.rounds,
+        authority: claimRepair.authority,
+      } : null,
     },
     note: '名称项与取值由 Node 自动比对，不要求逐项列出；缺失项只标注缺失，不填 0、不猜值。',
     disclaimer: book.disclaimer,

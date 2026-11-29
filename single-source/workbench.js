@@ -143,8 +143,13 @@
     get: function (k, d) { try { var v = G.localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
     set: function (k, v) { try { G.localStorage.setItem(k, v); } catch (e) {} }
   };
-  var ribbonOn = LS.get('wb_ribbon', '1') !== '0';
-  var sideOn = LS.get('wb_side', '1') !== '0';
+  /* 面板开关状态版本化：旧 key（wb_ribbon / wb_side）的残留会让新页面
+     带着关闭状态打开——工具栏与侧栏全不见，正是"跑不通业务"的观感来源。
+     旧 key 作废，新 key 默认全开；只有用户手动关过才记住。 */
+  var KEY_RIBBON = 'wb_panel_v2_ribbon', KEY_SIDE = 'wb_panel_v2_side';
+  var ribbonOn = LS.get(KEY_RIBBON, '1') !== '0';
+  var sideOn = LS.get(KEY_SIDE, '1') !== '0';
+  try { G.localStorage.removeItem('wb_ribbon'); G.localStorage.removeItem('wb_side'); } catch (e) {}
 
   var shell, side, main, stage, crumb1, crumb2, mhTitle, mhDesc, statusEls = {};
   var mainWrap = null;              /* 主内容容器引用，避免二次选择器误判 */
@@ -519,14 +524,14 @@
     }); });
   }
   function toggleRibbon() {
-    ribbonOn = !ribbonOn; LS.set('wb_ribbon', ribbonOn ? '1' : '0');
+    ribbonOn = !ribbonOn; LS.set(KEY_RIBBON, ribbonOn ? '1' : '0');
     shell.classList.toggle('wb-ribbon-off', !ribbonOn);
     DOC.body.classList.toggle('wb-shell-ribbon-on', ribbonOn);
     if (statusEls.btnRibbon) statusEls.btnRibbon.classList.toggle('on', ribbonOn);
     try { G.dispatchEvent(new Event('resize')); } catch (e) {}
   }
   function toggleSide() {
-    sideOn = !sideOn; LS.set('wb_side', sideOn ? '1' : '0');
+    sideOn = !sideOn; LS.set(KEY_SIDE, sideOn ? '1' : '0');
     shell.classList.toggle('wb-side-off', !sideOn);
     if (statusEls.btnSide) statusEls.btnSide.classList.toggle('on', sideOn);
     try { G.dispatchEvent(new Event('resize')); } catch (e) {}
