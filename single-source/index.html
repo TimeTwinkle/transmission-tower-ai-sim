@@ -2083,8 +2083,8 @@ init();
   /* ---------------- 各页导航树（一级 → 二级） ---------------- */
   var TREES = {
     index: [
-      { id: 'home', ic: '⌂', t: '工作台总览', d: '阶段摘要、入口与当前运行状态', leaves: [
-        { v: 'overview', t: '阶段摘要与入口', d: '先定层级，再进二级工具；不一次性铺开全部内容', tag: '首屏' },
+      { id: 'home', ic: '⌂', t: '工作台总览', d: '先选使用方式，再进二级工具', leaves: [
+        { v: 'mode', t: '入口 · 选择使用方式', d: '打开工作台第一件事：演示模式 / 正式模式', tag: '首屏' },
         { v: 'input', t: '解读结论', d: '结论 / 硬约束 / 判据讲解，与输入同屏', sub: 'result' }
       ] },
       { id: 'input', ic: '▤', t: '赛题与输入', d: '内置赛题、自定义要求、原件', leaves: [
@@ -2130,7 +2130,53 @@ init();
       ] }
     ]
   };
-  var TREE = TREES[path] || TREES.index;
+  /* 使用模式：demo = 内置示例演示（完全独立体系）/ real = 正式应用。
+   * 打开工作台第一件事就是选它（未选时主区只显示入口视图）。
+   * 演示模式不参与正式判据、不写入计算书、不与正式体系共用导航与产物。 */
+  var MODE_KEY = 'tower3d_mode_v1';
+  var MODE = (function () {
+    try { var v = G.localStorage.getItem(MODE_KEY); return (v === 'demo' || v === 'real') ? v : ''; } catch (e) { return ''; }
+  })();
+
+  /* 演示模式独立导航树：一级分组全部独立命名，只读浏览内置示例成果 */
+  var TREES_DEMO = {
+    index: [
+      { id: 'demo-home', ic: '▣', t: '演示总览', d: '内置示例 · 只读浏览 · 不参与正式判据', leaves: [
+        { v: 'mode', t: '示例演示说明', d: '演示模式说明与四页成果入口', tag: '首屏' },
+        { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result' }
+      ] },
+      { id: 'demo-doc', ic: '▤', t: '示例成果', d: '赛题原件 / 判据 / 参数工况（只读）', leaves: [
+        { v: 'source', t: '赛题原件', d: '内置赛题原文 · 12 页逐页', tag: 'PDF' },
+        { v: 'criteria', t: '判据库演示', d: '6 类判据的来源与建模假定' },
+        { v: 'matrix', t: '参数与工况演示', d: '冻结几何包络 / 截面库 / 三档荷载' }
+      ] },
+      { id: 'demo-ai', ic: '◈', t: '范式与证据演示', d: '通用范式与强约束证据（只读）', leaves: [
+        { v: 'analysis', t: '通用范式演示', d: '6 组稳定名称项 · 取值随赛题变化', sub: 'paradigm' },
+        { v: 'analysis', t: '强约束证据演示', d: '复算链 / 判据门 / 纠正记录', sub: 'evidence' }
+      ] }
+    ],
+    design: [
+      { id: 'demo-model', ic: '◫', t: '设计台演示', d: '内置示例三栏工作台（只读浏览）', leaves: [
+        { v: 'canvas', t: '主画布演示', d: '内置示例的建模结果', tag: '默认' },
+        { v: 'canvas', t: '结构检查演示', d: '聚焦右栏检查面板', target: '#checkBox' }
+      ] },
+      { id: 'demo-sim', ic: '▦', t: '仿真演示', d: '内置示例的位移 / 内力结果（只读）', leaves: [
+        { v: 'sim', t: 'MIDAS 结果演示', d: '主区大画布浏览，不挤在右栏角落', tag: '主区' }
+      ] }
+    ],
+    generator: [
+      { id: 'demo-gen', ic: '⚙', t: '生成器演示', d: '几何生成逻辑与过程回放（只读）', leaves: [
+        { v: 'gen', t: '生成过程演示', d: '默认视图' }
+      ] }
+    ],
+    reader: [
+      { id: 'demo-doc', ic: '▤', t: '原件演示', d: '赛题原文逐页对照（只读）', leaves: [
+        { v: 'doc', t: '逐页阅读', d: '默认视图' }
+      ] }
+    ]
+  };
+
+  var TREE = (MODE === 'demo' && TREES_DEMO[path]) ? TREES_DEMO[path] : (TREES[path] || TREES.index);
   var PARTITION = (path === 'index');   // 长卷页启用视图分区；其余页保留原生三栏/文档布局
   var DEFAULT_GROUP = TREE[0].id;
   var DEFAULT_VIEW = TREE[0].leaves[0].v;
@@ -2196,7 +2242,7 @@ init();
   /* ---------------- 视图分区：只打标记，不搬节点 ---------------- */
   function classify(node) {
     if (!node || node.nodeType !== 1) return 'overview';
-    if (node.id === 'fwWorkbench' || node.querySelector('.fw-choice')) return 'overview';
+    if (node.id === 'fwWorkbench' || node.querySelector('.fw-choice')) return 'mode';
     if (node.id === 'agConsole' || node.querySelector('#agAnalysis')) return 'analysis';
     if (node.id === 'criteria' || node.querySelector('#critList')) return 'criteria';
     if (node.id === 'matrix' || node.querySelector('#envTable')) return 'matrix';
@@ -2299,6 +2345,16 @@ init();
     var acts = el('div', 'wb-top-actions');
     var lamp = el('div', 'wb-lamp ok', '<i></i><span id="wbBackendLamp">NODE 内核</span>');
     acts.appendChild(lamp);
+    /* 模式徽标：当前体系（演示 / 正式）；点击回到模式选择（打开工作台的第一件事） */
+    var mBadge = el('button', 'wb-tbtn wb-mode-badge' + (MODE === 'demo' ? ' on' : ''),
+      MODE === 'demo' ? '<span class="ic">▣</span>演示模式'
+        : (MODE === 'real' ? '<span class="ic">◈</span>正式模式' : '<span class="ic">⌂</span>选择模式'));
+    mBadge.type = 'button';
+    mBadge.title = MODE
+      ? '当前：' + (MODE === 'demo' ? '内置示例演示（独立体系，不参与正式判据）' : '正式应用模式') + ' · 点击返回模式选择'
+      : '尚未选择使用方式 · 点击选择';
+    mBadge.onclick = function () { try { G.localStorage.removeItem(MODE_KEY); } catch (e) {} location.reload(); };
+    acts.appendChild(mBadge);
     var bR = el('button', 'wb-tbtn' + (ribbonOn ? ' on' : ''), '<span class="ic">▭</span>工具栏');
     bR.type = 'button'; bR.title = '显示 / 隐藏 CAD 式工具栏 (Ctrl+B)';
     bR.onclick = function () { toggleRibbon(); };
@@ -2642,6 +2698,8 @@ init();
       page: path
     };
     DOC.documentElement.setAttribute('data-wb-stage', 'shell');
+    /* 体系标记：CSS 按它收拢入口（正式模式隐藏身份二选一，已在模式门选过） */
+    DOC.body.classList.add(MODE ? ('wb-' + MODE) : 'wb-mode-none');
 
     /* 增量层独立容错：观察后续注入、激活视图、绑定交互 */
     try {

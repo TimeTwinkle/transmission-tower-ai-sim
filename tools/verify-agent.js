@@ -168,5 +168,18 @@ const UPLOAD_TEXT = [
      /wb-stage canvas\{background:#fff/.test(wbCss),
     '工作台作用域覆盖 flow.css 颜色层；画布保留浅色图纸视口');
 
+  /* ---- 模式门：打开工作台先选体系；演示模式独立 ---- */
+  ok(/MODE_KEY\s*=\s*'tower3d_mode_v1'/.test(wbJs) && /TREES_DEMO/.test(wbJs) &&
+     /MODE === 'demo' && TREES_DEMO\[path\]/.test(wbJs),
+    '模式门：打开工作台先选演示 / 正式；演示模式走独立导航树');
+  const fbSrc = fs.readFileSync(path.join(SS, 'flow-bridge.js'), 'utf8');
+  ok(/tower3d_mode_v1/.test(fbSrc) && /setMode\('demo'\)/.test(fbSrc) && /setMode\('real'\)/.test(fbSrc),
+    '入口选择写入体系标记（demo 独立体系 / real 正式体系）');
+  ok(/body\.wb-real #fwL1\{display:none/.test(wbCss.replace(/\s+/g, ' ')),
+    '正式体系隐藏身份二选一（已在模式门选过，不重复）');
+  ok(['index.html', 'design.html', 'generator.html', 'reader.html'].every(function (f) {
+    return fs.readFileSync(path.join(SS, f), 'utf8').indexOf('TREES_DEMO') !== -1;
+  }), '四页内联工作台块均含演示独立导航树');
+
   console.log('=== 验收结束 ===');
 })().catch(e => { console.error('[ERROR] ' + e.stack); process.exit(1); });

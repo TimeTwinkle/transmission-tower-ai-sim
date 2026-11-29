@@ -220,18 +220,20 @@
       var d=r.data||{};window.__FW_TEXT__=d.text||'';
     }).catch(function(){});
 
+    /* 模式门：选择即写入体系标记，工作台据此切换到演示 / 正式两套独立导航 */
+    function setMode(m){try{localStorage.setItem('tower3d_mode_v1',m);}catch(e){}}
     wb.querySelectorAll('[data-l1]').forEach(function(b){
       b.onclick=function(){
         wb.querySelectorAll('[data-l1]').forEach(function(x){x.classList.remove('on');});
         b.classList.add('on');
         var v=b.getAttribute('data-l1'),l2=$('fwL2');
         if(v==='demo'){
-          F.setPath('demo');F.unlock(4);l2.classList.remove('show');renderCols('demo');
+          setMode('demo');F.setPath('demo');F.unlock(4);l2.classList.remove('show');renderCols('demo');
           $('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
-          F.toast('已进入内置示例演示 · 四页全部解锁','ok');
+          F.toast('已进入内置示例演示 · 独立演示体系','ok');
           setTimeout(function(){location.reload();},800);
         }else{
-          l2.classList.add('show');
+          setMode('real');l2.classList.add('show');
           $('fwNote').textContent='请选择「从零设计」或「复合计算」，然后逐项运行过程环节。';
           renderCols(null);
         }
@@ -241,7 +243,7 @@
       b.onclick=function(){
         wb.querySelectorAll('[data-path]').forEach(function(x){x.classList.remove('on');});
         b.classList.add('on');
-        var p=b.getAttribute('data-path');F.setPath(p);renderCols(p);
+        var p=b.getAttribute('data-path');setMode('real');F.setPath(p);renderCols(p);
         $('fwNote').textContent='当前路径：'+F.PATHS[p].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
         F.toast('已选择：'+F.PATHS[p].label,'ok');
         setTimeout(function(){location.reload();},800);
@@ -250,11 +252,14 @@
     var cur=F.state().path;
     if(cur==='demo'){
       var d=wb.querySelector('[data-l1="demo"]');if(d)d.classList.add('on');renderCols('demo');
+      if($('fwNote'))$('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
     }else if(cur){
+      var l1=$('fwL1');if(l1)l1.classList.add('fw-l1-done');
       var r=wb.querySelector('[data-l1="real"]');if(r)r.classList.add('on');
       $('fwL2').classList.add('show');
       var c=wb.querySelector('[data-path="'+cur+'"]');if(c)c.classList.add('on');
       renderCols(cur);
+      if($('fwNote'))$('fwNote').textContent='当前路径：'+F.PATHS[cur].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
     }
   }
 

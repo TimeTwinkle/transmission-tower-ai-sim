@@ -99,6 +99,15 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 .wb-top-actions .backend-seg button.on{background:var(--wb-brand);color:#14181f}
 .wb-top-actions .backend-seg button:disabled{opacity:.4}
 
+/* 模式徽标：演示体系 / 正式体系，点击回模式选择（打开工作台的第一件事） */
+.wb-mode-badge.on{background:var(--wb-soft);border-color:var(--wb-brandline);color:var(--wb-brand)}
+.wb-mode-badge.on:hover{background:var(--wb-brand);color:#14181f}
+/* 入口视图（模式门）占满主工作区：打开工作台先选体系，不是工作台里的一层 */
+.wb-stage>[data-wb-view="mode"],.wb-stage .wrap>[data-wb-view="mode"]{min-height:100%}
+.wb-stage [data-wb-view="mode"] .fw-workbench{min-height:100%}
+body.wb-real #fwL1{display:none!important} /* 身份已在模式门选过，正式体系不再重复 */
+body.wb-real .fw-workbench .fw-level{margin-top:2px}
+
 /* ================= CAD 式工具栏（可开可关） ================= */
 .wb-ribbon{grid-area:ribbon;display:flex;align-items:stretch;gap:0;min-width:0;
   background:var(--wb-surface2);
