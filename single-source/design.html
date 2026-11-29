@@ -4200,7 +4200,7 @@ ping();setInterval(ping,15000);
  *   · 不删除、不改写任何业务 DOM；长卷内容只按视图显隐，事件绑定原样保留。
  *   · 不碰计算、不碰 /api/*、不碰密钥、不碰模型；纯视图层。
  *   · 沿用 flow.css 蓝白颜色层，不引入第二套配色。
- *   · 视图切换 = 一级分组 → 二级条目 → 具体内容，逐级下钻。
+ *   · 视图切换 = 导航树逐级展开。
  * 真源文件：single-source/workbench.js，四页由 tools/sync-workbench-module.js 幂等内联。
  * =================================================================== */
 (function (G) {
@@ -4287,18 +4287,26 @@ ping();setInterval(ping,15000);
       ] }
     ]
   };
-  /* 使用模式：demo = 内置示例演示（完全独立体系）/ real = 正式应用。
-   * 打开工作台第一件事就是选它（未选时主区只显示入口视图）。
-   * 演示模式不参与正式判据、不写入计算书、不与正式体系共用导航与产物。 */
+  /* 使用模式：demo = 内置示例（预填数据快速体验）/ real = 真实使用（用户自己导入）。
+   * 两种模式都直接进，无强制门。demo 预填示例参数，real 让用户从零开始。 */
   var MODE_KEY = 'tower3d_mode_v1';
   var MODE = (function () {
     try { var v = G.localStorage.getItem(MODE_KEY); return (v === 'demo' || v === 'real') ? v : ''; } catch (e) { return ''; }
   })();
+  var GATE_SHOWN_KEY = 'tower3d_gate_shown_v1';
+  var THEME_KEY = 'tower3d_theme_v1';
+  var THEMES = [
+    { id: '',       ic: '◻', label: '琥珀金',  cls: ''            },
+    { id: 'slate',  ic: '⬛', label: '青石墨',  cls: 'wb-theme-slate'  },
+    { id: 'purple', ic: '◆', label: '紫暮',    cls: 'wb-theme-purple' },
+    { id: 'moss',   ic: '☘', label: '苔林',    cls: 'wb-theme-moss'   },
+    { id: 'ember',  ic: '🔥', label: '余烬微光', cls: 'wb-theme-ember'  }
+  ];
 
-  /* 演示模式独立导航树：一级分组全部独立命名，只读浏览内置示例成果 */
+  /* 演示模式导航树：预填数据快速体验 */
   var TREES_DEMO = {
     index: [
-      { id: 'demo-home', ic: '▣', t: '演示总览', d: '内置示例 · 只读浏览 · 不参与正式判据', leaves: [
+      { id: 'demo-home', ic: '▣', t: '演示总览', d: '内置示例 · 快速浏览', leaves: [
         { v: 'mode', t: '示例演示说明', d: '演示模式说明与四页成果入口', tag: '首屏' },
         { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result' }
       ] },
@@ -4478,7 +4486,7 @@ ping();setInterval(ping,15000);
     var top = el('div', 'wb-top');
     top.appendChild(el('div', 'wb-brand',
       '<span class="wb-mark">塔</span><span class="wb-txt"><b>输电塔 · 结构设计与仿真</b>' +
-      '<small>ENGINEERING WORKBENCH</small></span>'));
+      '<small>Structural Design Workbench</small></span>'));
 
     var mainTop = el('div', 'wb-top-main');
     var crumb = el('div', 'wb-crumb');
@@ -4508,10 +4516,16 @@ ping();setInterval(ping,15000);
         : (MODE === 'real' ? '<span class="ic">◈</span>正式模式' : '<span class="ic">⌂</span>选择模式'));
     mBadge.type = 'button';
     mBadge.title = MODE
-      ? '当前：' + (MODE === 'demo' ? '内置示例演示（独立体系，不参与正式判据）' : '正式应用模式') + ' · 点击返回模式选择'
-      : '尚未选择使用方式 · 点击选择';
+      ? '当前：' + (MODE === 'demo' ? '演示示例（内置数据快速体验）' : '真实使用（自行导入或填写）') + ' · 点击切换'
+      : '选择使用方式 · 演示示例 / 真实使用';
     mBadge.onclick = function () { try { G.localStorage.removeItem(MODE_KEY); } catch (e) {} location.reload(); };
     acts.appendChild(mBadge);
+    /* 主题色按钮 */
+    var bT = el('button', 'wb-tbtn', '<span class="ic">◻</span>主题');
+    bT.type = 'button';
+    bT.title = '切换主题色（5套）';
+    bT.onclick = function () { cycleTheme(); };
+    acts.appendChild(bT);
     var bR = el('button', 'wb-tbtn' + (ribbonOn ? ' on' : ''), '<span class="ic">▭</span>工具栏');
     bR.type = 'button'; bR.title = '显示 / 隐藏 CAD 式工具栏 (Ctrl+B)';
     bR.onclick = function () { toggleRibbon(); };
@@ -4543,7 +4557,7 @@ ping();setInterval(ping,15000);
     return r;
   }
 
-  /* ---------------- 构建侧边栏（逐级下钻） ---------------- */
+  /* ---------------- 构建侧边栏（导航树） ---------------- */
   function buildSide() {
     var s = el('div', 'wb-side');
     s.appendChild(el('div', 'wb-side-hd', '<b>工作区导航</b><span>' + String(PAGE_NO).padStart(2, '0') + ' / 04</span>'));
@@ -4573,8 +4587,7 @@ ping();setInterval(ping,15000);
     });
     s.appendChild(tree);
     s.appendChild(el('div', 'wb-side-ft',
-      '<div class="wb-mini"><b>逐级下钻：</b>先选一级分组，再选二级条目，主工作区只呈现当前一层。<br>' +
-      '业务内核与数据不随界面切换而改变。</div>'));
+      '<div class="wb-mini"><b>导航树：</b>一级分组 → 二级条目，点击切换主工作区视图。</div>'));
     side = s;
     return s;
   }
@@ -4809,6 +4822,63 @@ ping();setInterval(ping,15000);
     if (kb) kb.textContent = k ? (k.textContent || '—').trim() : '—';
   }
 
+  /* ---------------- 主题色循环切换 ---------------- */
+  function cycleTheme() {
+    var cur = LS.get(THEME_KEY, '');
+    var idx = -1;
+    THEMES.forEach(function (t, i) { if (t.id === cur) idx = i; });
+    var next = THEMES[(idx + 1) % THEMES.length];
+    applyTheme(next.id);
+  }
+  function applyTheme(id) {
+    /* 清除所有主题类 */
+    var body = DOC.body;
+    THEMES.forEach(function (t) { if (t.cls) body.classList.remove(t.cls); });
+    var target = THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0];
+    if (target.cls) body.classList.add(target.cls);
+    /* 始终保留 wb-dark 作为基底（5套主题都是深色） */
+    body.classList.add('wb-dark');
+    LS.set(THEME_KEY, id);
+    toast('主题：' + target.label);
+  }
+  /* 读取已保存主题并应用 */
+  function initTheme() {
+    applyTheme(LS.get(THEME_KEY, ''));
+  }
+
+  /* ---------------- 入口模式门（全屏覆盖） ---------------- */
+  function showModeGate() {
+    var shown = false;
+    try { shown = LS.get(GATE_SHOWN_KEY, '') === '1'; } catch (e) {}
+    if (shown) return;
+    var gate = el('div', 'wb-mode-gate',
+      '<div class="wb-gate-box">' +
+        '<h2>选择使用方式</h2>' +
+        '<div class="wb-gate-sub">两种入口都直接进入，无强制门禁 · 选择后保存偏好</div>' +
+        '<div class="wb-gate-opts">' +
+          '<div class="wb-gate-opt" data-gate="demo">' +
+            '<div class="wb-gopt-ic">▣</div>' +
+            '<div class="wb-gopt-t">演示模式</div>' +
+            '<div class="wb-gopt-d">内置河海竞赛案例 · 预填数据快速体验 · 适合先看效果</div>' +
+          '</div>' +
+          '<div class="wb-gate-opt" data-gate="real">' +
+            '<div class="wb-gopt-ic">◈</div>' +
+            '<div class="wb-gopt-t">真实使用</div>' +
+            '<div class="wb-gopt-d">上传赛题 / 粘贴要求 / 从零设计 · 完整工作流</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wb-gate-note">之后可随时在顶栏「模式徽标」切换，不影响当前工作</div>' +
+      '</div>');
+    DOC.body.appendChild(gate);
+    gate.querySelectorAll('.wb-gate-opt').forEach(function (opt) {
+      opt.onclick = function () {
+        var mode = opt.getAttribute('data-gate');
+        try { LS.set(MODE_KEY, mode); LS.set(GATE_SHOWN_KEY, '1'); } catch (e) {}
+        location.reload();
+      };
+    });
+  }
+
   /* ---------------- 快捷键 ---------------- */
   function bindKeys() {
     DOC.addEventListener('keydown', function (e) {
@@ -4822,9 +4892,13 @@ ping();setInterval(ping,15000);
     });
   }
 
-  /* ---------------- 启动 ---------------- */
+  /* ---------------- 启动 ----------------
+   * 工作台外壳默认启用，业务 DOM 与脚本全部保留，只做视图显隐。
+   * 用户可在工作台顶栏「侧边栏」按钮或工具栏手动收起。 */
   function init() {
     if ($('#wbShell')) return;
+    initTheme();
+    /* 先建工作台外壳，再显示模式门（模式门在 DOM 最上层） */
     var link = $('link[href*="workbench.css"]');
     if (!link) {
       link = el('link'); link.rel = 'stylesheet'; link.href = './workbench.css';
@@ -4878,6 +4952,8 @@ ping();setInterval(ping,15000);
       refreshStatus();
       setInterval(refreshStatus, 2500);
       DOC.documentElement.setAttribute('data-wb-stage', 'ready');
+      /* 模式门：仅在首次访问（未保存过偏好）时显示 */
+      showModeGate();
     } catch (e3) {
       try { DOC.documentElement.setAttribute('data-wb-error', String(e3 && e3.message || e3)); } catch (ignored) {}
     }

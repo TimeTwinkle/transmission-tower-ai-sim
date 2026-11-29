@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const supabaseLlm = require('./supabase-llm.js');
+const llmAdapter = require('./llm-adapter.js');
 const repairloop = require('./repairloop.js');
 const modelProvider = require('./model-provider.js');
 const visionProvider = require('./vision-provider.js');
@@ -126,6 +127,7 @@ function capabilities() {
     model_location: 'supabase-edge-functions',
     cloud_model: supabaseLlm.capabilities(),
     model: modelProvider.capabilities(),
+    llm_adapter: llmAdapter.capabilities(),
     vision: visionProvider.capabilities(),
     kernel: {
       module: 'server/kernel/engine.js',
@@ -184,24 +186,24 @@ async function analyze(payload) {
     }
   }
 
-  /* 3) 模型在 Supabase 后端：并行调两个云端 Agent（图片文字已并入 text，
-   *    当前未配置专用多模态模型，故只送文本、不送图）。
+  /* 3) LLM 通道：统一经 llm-adapter（cloud-first 默认，local 兜底）
    *    tower-read    以内置赛题为示例输入 → AI 自行归纳名称项集合
    *    tower-extract 抽取当前计算书 → 候选主张，随后由 NODE 逐条复算 */
   const [cloudRead, cloudExtract] = await Promise.all([
-    supabaseLlm.readRequirement(builtinText),
-    supabaseLlm.extractDocument(text, source.filename),
+    llmAdapter.readRequirement(builtinText),
+    llmAdapter.extractDocument(text, source.filename),
   ]);
-  const cloudInduced = cloudRead.ok ? supabaseLlm.toInduced(cloudRead.data, cloudRead.model) : null;
+  const cloudInduced = cloudRead.ok ? llmAdapter.toInduced(cloudRead.data, cloudRead.model) : null;
 
   let claims;
   if (cloudExtract.ok) {
     claims = {
       ok: true,
-      items: supabaseLlm.toClaimItems(cloudExtract.data),
+      items: llmAdapter.toClaimItems(cloudExtract.data),
       summary: (cloudExtract.data && cloudExtract.data.summary) || '',
-      provider: 'supabase/' + supabaseLlm.FN_EXTRACT,
+      provider: cloudExtract.provider || ('supabase/' + supabaseLlm.FN_EXTRACT),
       model: cloudExtract.model,
+      source: cloudExtract.source || 'cloud',
       cloud: {
         doc_type: cloudExtract.data && cloudExtract.data.doc_type,
         evidence_count: Array.isArray(cloudExtract.data && cloudExtract.data.evidence) ? cloudExtract.data.evidence.length : 0,
@@ -235,7 +237,7 @@ async function analyze(payload) {
         });
       },
       reExtract: cloudExtract.ok
-        ? function (t, fn, i) { return supabaseLlm.extractDocument(t, fn + '.repair' + i); }
+        ? function (t, fn, i) { return llmAdapter.extractDocument(t, fn + '.repair' + i); }
         : null,
       toItems: function (d) { return supabaseLlm.toClaimItems(d); },
       maxRounds: 3,

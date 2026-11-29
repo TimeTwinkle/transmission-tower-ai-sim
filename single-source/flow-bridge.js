@@ -137,14 +137,14 @@
     if(!mainWrap||$('fwWorkbench'))return;
     var wb=el('div','fw-workbench');wb.id='fwWorkbench';
     wb.innerHTML='<div class="fw-wb-head"><h2>开始之前 · 请选择使用方式</h2>'+
-      '<p>先确认身份，再选择设计路径。流程按顺序推进，可随时回退；未完成的环节不会被跳过。</p></div>'+
+      '<p>先选择使用方式，再决定设计路径。流程按顺序推进，可随时回退；未完成的环节不会被跳过。</p></div>'+
       '<div class="fw-wb-body">'+
-        '<div class="fw-level">第一级 · 身份</div>'+
+        '<div class="fw-level">第一级 · 使用方式</div>'+
         '<div class="fw-choices" id="fwL1">'+
           '<button class="fw-choice" data-l1="demo"><span class="badge">推荐先看</span><span class="ic">▣</span>'+
-            '<strong>评委 / 新手 · 内置示例演示</strong><span>现成力学案例，直接浏览四页成果，不参与正式判据，不写入计算书。</span></button>'+
-          '<button class="fw-choice" data-l1="real"><span class="badge blue">正式流程</span><span class="ic">◈</span>'+
-            '<strong>我是真实用户</strong><span>进入正式设计流程，需选择下面两条路径之一，并按顺序完成各环节。</span></button>'+
+            '<strong>演示模式</strong><span>内置河海竞赛案例 · 预填数据快速体验 · 不参与正式判据，不写入计算书。</span></button>'+
+          '<button class="fw-choice" data-l1="real"><span class="badge blue">真实使用</span><span class="ic">◈</span>'+
+            '<strong>真实使用模式</strong><span>进入正式设计流程，需选择下面两条路径之一，并按顺序完成各环节。</span></button>'+
         '</div>'+
         '<div class="fw-level2" id="fwL2">'+
           '<div class="fw-level">第二级 · 真实用户路径（二选一）</div>'+
