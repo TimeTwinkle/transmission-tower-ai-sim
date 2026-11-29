@@ -16,7 +16,7 @@
     {n:4,name:'原件逐页',  url:'./reader.html',    desc:'依据与成果汇总'}
   ];
   var PATHS={
-    demo:{label:'内置示例演示',hint:'评委 / 新手参考演示 · 不参与正式判据',demo:true,
+    demo:{label:'演示模式',hint:'内置示例 · 预填数据快速体验 · 不参与正式判据',demo:true,
       inputs:[],outputs:['演示说明','示例结论浏览']},
     zero:{label:'从零设计',hint:'明确输入 → 专业中间环节 → 图件与计算书',
       inputs:['材料参数','几何参数','荷载工况','判据加载'],

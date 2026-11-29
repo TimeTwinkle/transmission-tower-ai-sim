@@ -1,77 +1,269 @@
 # 输电塔 AI 辅助设计与仿真建模
 
-面向「AI+力学」应用案例竞赛的可运行网页作品：把输电塔结构的设计、力学求解、材料用量核对与证据回放，整合进一个单页工作台。
+> 参赛作品 ·「AI + 力学」应用案例竞赛
+> 作品形态：可运行网页工作台（本地全量计算 + 云端兜底内核）
+> 在线展示：<https://37mgp9yd9cc09z8tfz7.traesite.cn> ｜ 本地复现：<http://127.0.0.1:8000/design.html>
 
-## 两种部署形态（先看这里）
+---
 
-本仓库的 `single-source/` 是**唯一前端真源**（四页 HTML 已把计算内核内联，无需构建）。同一套页面支持两种部署形态，职责互不混淆：
+## 一、这个作品是什么
 
-| 形态 | 计算后端 | 怎么跑 | 适用 |
-|---|---|---|---|
-| **① 本地 Node**（`127.0.0.1`） | 本地 Node 服务 `server/` | clone 后 `node server/index.js`，浏览器开 `http://127.0.0.1:8000/design.html` | 本机开发、离线全量计算、V&V/证据链/生成器等完整功能 |
-| **② 公网 Supabase**（静态或动态托管） | Supabase Edge Functions（云端） | 把 `single-source/*.html` 及 `vv-report/` 原样传到任意静态托管即可，**不需要 Node** | 无 CPU / 无 Node 的静态托管，或带 Node 的动态托管；零密钥直调云端求解 |
+把一个真实的力学赛题——**河海大学第十九届「奇思妙想」结构竞赛 · 输电塔结构设计**——
+从「人读赛题、人手算、人写下限方案」，变成一条**可复算、可举证、可迭代**的机器链路：
 
-要点：
+```
+赛题 / 计算书 / CAD / MIDAS / PDF / DXF
+        ↓
+  三维模型（节点 + 杆件 + 截面 + 约束 + 荷载）
+        ↓
+  直接刚度法求解（6 DOF/节点，空间刚架/桁架）
+        ↓
+  6 条判据逐杆验算 → 利用率分带
+        ↓
+  结论 + 证据等级 + 修正记录
+```
 
-- **本地形态**必须起 `server/` 的 Node 服务才有 `/api/*` 计算能力；单看 `file://` 打开的 HTML 不会计算（正常现象）。别的电脑 `git clone` 本仓库后按"快速开始"即可用。
-- **公网形态**只依赖 HTML + 内联 JS（计算请求打到内置 Supabase 项目）；本地 `127.0.0.1` 探测不到 Supabase 是**正常预期**，页面会静默走本地 Node，不会误报。
-- 切后端只改前端顶部 `Node 内核 / ☁ Supabase` 开关（存 `localStorage.tower3d_backend`），业务字段契约不变。云端入口可用 `window.__SUPABASE_URL__` 覆盖，默认指向本项目已部署的 Supabase Functions。
-- 本地有 Node 时 Supabase 探测失败**不提醒**（本地本就走 Node）；公网无 Node 时 Supabase 探测失败会显示角标 + 一次性提示，但按钮仍可按（兜底）。
+它不是一个「让大模型讲一遍结构设计」的问答演示。核心主张是：
 
-## 快速开始（形态①：本地 Node）
+> **大模型负责提出，力学内核负责裁定。**
+> 没有实算证据的结论，不进最终输出。
 
-**前置条件**
+---
 
-- Node.js ≥ 18（`node -v` 确认；无需联网、无需 `npm install`）
-- 默认端口 `8000`；可用环境变量 `PORT` 覆盖
-- 静态目录默认指向 `single-source/`（单一真源）；可用 `PUBLIC_DIR` 覆盖
+## 二、设计哲学（五条不可让步的信条）
 
-**一条命令启动**
+### 1. 力学是裁判，AI 是投标人
+
+大模型的产出在本系统中一律降级为**候选主张（claim）**，不产生结论。
+每条主张必须经 `server/agent/constraint.js` 用真实直接刚度法复算，得到三种裁定之一：
+
+| 裁定 | 含义 |
+|---|---|
+| `confirmed` | 主张与实算一致，采纳并标注证据 |
+| `corrected` | 主张与实算不一致，**以实算为准**，并记录纠正轨迹 |
+| `unverified` | 无对应实算证据，**不进入结论**，如实留空（不填 0、不猜值） |
+
+指令闭环不是「让模型自我反思」，而是**外部验证器驱动**：
+`repairloop` 把驳回理由回灌云端重抽，最多 3 轮，实测主张数 `3 → 2 → 1`、纠正数 `2 → 1` 收敛。
+（参考 arXiv 2608.07978 的验证器反馈闭环思路：LLM 不做自我纠正。）
+
+### 2. 双范式并列，不割裂
+
+同一套力学链路有两种落地方式，用户视角完全一致：
+
+| 范式 | 定位 | 承担 |
+|---|---|---|
+| **Supabase 云端** | 兜底内核 + 专业数据积累 | `tower-read` 读题、`tower-extract` 抽取、`tower-solve` 云端求解；CAD/MIDAS/PDF/DXF → 三维节点（90% 还原） |
+| **LLM + Node** | 开源等效方案 | OpenAI 兼容模型（可本地/自研）+ Node 实算（`solveFrame` / `combo.js` / `criteria.js` / `review.js`） |
+
+- 云端不是「更高级的版本」，本地也不是「降级版」，两者算同一个模型、同一套判据。
+- 统一入口是新加的 `server/agent/llm-adapter.js`：默认 `cloud-first`，云端不可用时降级到本地 OpenAI 兼容通道；
+  `TOWER_LLM_PRIORITY` 可切 `local-first / cloud-only / local-only`，调用时也可单次覆盖。
+- 前端 `single-source/backend.js` 用 `probeEnv()` 探测 `/api/health` 与云端 `tower-solve/health`，
+  自动决定请求打到 Node 还是 Edge Functions，业务字段契约不变。
+
+### 3. 一切结论必须带证据等级
+
+参数与判据阈值不是「看起来合理」，而是逐条标注来源等级：
+
+`STANDARD`（规范）｜`DECLARED`（赛题明文）｜`UNCALIBRATED`（未经标定）｜`APPROX`（简化假定）｜
+`CLOSED_FORM`（闭式解）｜`SECOND_SOLVER`（第二求解器交叉验证）｜`THIRD_PARTY_SOLVER`（第三方对标）
+
+判据阈值同样分三态：`SPEC_MANDATORY`（赛题硬约束）/ `MATERIAL_REFERENCE`（同类赛题参考值）/ `MODELLING_ASSUMPTION`（建模假定，待标定）。
+这样做的目的很直接：**作品可以被质疑，而且质疑点写在明面上。**
+
+### 4. 单一真源，物理同源
+
+- 前端唯一真源是 `single-source/`，四页 HTML 由 `tools/sync-*.js` **幂等内联**同一份模块，不引入外链。
+- `server/supabase-bridge.js` 与前端 `supabase-adapter.js` 是**同一份源码**，杜绝「前端一套、后端一套」的行为分叉。
+- 视图层（`workbench.js/css`）只做骨架叠加，**不删、不改写任何业务 DOM**，只按 `data-wb-view` 显隐。
+
+### 5. 离线可复现，不靠「我这能跑」
+
+- 冻结快照 + 离线证据包 + `rerun.js`，**断网、不起服务**也能复算 186 项。
+- 所有计算在本进程内完成（`python_online:false`），Python 只做离线数值对照，不参与线上结论。
+
+### 关于界面：不做身份门禁
+
+早期版本按「评委 / 新手 / 专家」分流，这是**歧视性设计**，已彻底删除。
+现在是两个平等入口：
+
+- **演示模式**：内置河海竞赛案例，预填数据快速看到完整结果
+- **真实使用**：上传赛题 / 粘贴要求 / 从零设计，走完整工作流
+
+两者都直接进入，无强制门禁；选择只保存偏好，不改变可用功能。
+
+---
+
+## 三、起点案例：河海大学「奇思妙想」结构竞赛 · 输电塔
+
+这是产品的**第 0 个案例**，也是整条链路反复学习、复刻、深挖的对象。赛题要素（原文见 `reader.html` 逐页）：
+竹材输电塔，塔高 600 mm，底宽 200×200、顶宽 50×50，横担总宽 500 mm，
+挂点中心距 500±10 mm，螺钉 ≤ 8 颗、直径 4 mm，三档加载 4 kg / 6 kg / 12 kg。
+
+为什么选它做起点：它足够小（一个人能手工算完，便于对拍），又足够完整
+（几何收分、材料非线性、连接构造、稳定与挠度同时约束），是检验「AI 是否真的懂力学」的高密度样本。
+
+---
+
+## 四、设计思路：从人工复刻到强约束闭环
+
+| 阶段 | 做的事 | 得到的判断 |
+|---|---|---|
+| **0 · 读懂** | 人工读赛题、手算、写下限方案 | 赛题的硬约束是可枚举的，不是「文风题」 |
+| **1 · 复刻** | 把手工过程结构化：几何生成 `planTower`（R1–R13）→ 截面 `sectionFromSpec` → 刚度法 `solveFrame` → 6 判据 `evaluateCriteria` | 力学链路可以纯函数化，且必须可对拍 |
+| **2 · 对标** | 接入 CAD / ANSYS / MIDAS 计算书与 PDF/DXF，抽节点杆件表直接喂求解器 | 结构化还原能到 90%，剩下 10% 是图元歧义与标注缺失 |
+| **3 · 加固** | 云端 Edge Functions 做兜底内核；云端 LLM 负责读题与抽取 | 模型不可靠但有用——前提是它只出主张 |
+| **4 · 约束** | 加 `repairloop` + `verifier`，驳回理由回灌重抽 | 主张 3→2→1 收敛，纠正 2→1；闭环有效 |
+| **5 · 成形** | 工作台单屏化（文档高 5333px → 610px）、主题化、入口平等化 | 工程软件形态成立，不再像长卷展示页 |
+
+一句话总结设计思路：**先把力学做对，再让 AI 接入；先让结果可被否证，再让它好用。**
+
+---
+
+## 五、作品详情
+
+### 5.1 计算内核（唯一计算真身：`server/kernel/engine.js`）
+
+| 环节 | 实现 |
+|---|---|
+| 几何生成 | `planTower` 分 `L × bay` 层 → 收分 `b_i` → 四角主材 → X 斜撑 → 横隔环 → 横担；v1/v2/v3 三档拓扑 |
+| 截面属性 | `sectionFromSpec`：box / tube / rect / bark_single / bark_double，实算 `A`、`I_min`、`r`（不查表） |
+| 求解 | 直接刚度法 `solveFrame` / `solveTruss`，12×12 单元刚阵 + 坐标变换，`ndof = 6 × 节点数`，对角正则化防奇异 |
+| 判据 | C-1 柱脚抗拔 / C-2 杆件强度 / C-3 Euler 稳定 / C-4 整体抗倾覆 / C-5 横担挠度 L/250 / C-6 胶接节点 |
+| 荷载组合 | ULS `1.35G + 1.5Q`、SLS `1.0G + 1.0Q`；三档工况（2+2 / 4+2 / 6+6 kg） |
+| 分带 | `u < 0.30` 偏松 · `0.30–0.85` 合理 · `0.85–1.00` 临界 · `≥1.00` 超限 |
+
+### 5.2 四个页面（单屏工作台）
+
+| 页面 | 作用 | 本地入口 |
+|---|---|---|
+| `index.html` | 要求解读：赛题 → 量化约束 / 判据 / 结论门；计算书分析结果与强约束证据 | <http://127.0.0.1:8000/index.html> |
+| `design.html` | 主设计台：三维轴测画布、位移矢量（50× 放大）、变形动画、V&V、离线包 | <http://127.0.0.1:8000/design.html> |
+| `generator.html` | 选型迭代：v1/v2/v3 × 8 截面 × 3 工况矩阵、赛题包络内最小方案 | <http://127.0.0.1:8000/generator.html> |
+| `reader.html` | 赛题原件逐页对照 | <http://127.0.0.1:8000/reader.html> |
+
+工作台骨架：顶栏 46px + CAD 式工具栏 76px（可开关）+ 侧栏 200px（4 组 9 叶逐级导航）+ 单屏主区 + 状态栏 26px。
+5 套主题：琥珀金（基准）/ 青石墨 / 紫暮 / 苔林 / 余烬微光，顶栏「主题」按钮循环切换。
+
+### 5.3 Agent 编排（`server/agent/service.js`）
+
+```
+输入（内置赛题 / 上传文本 / 文件 / 图片）
+  → 文档抽取（designBook / structureDoc / requirement / 文件解析）
+  → 并行云端调用：tower-read（读题）/ tower-extract（抽取）   ← 经 llm-adapter 统一调度
+  → toClaimItems → repairloop（≤3 轮）→ constraint.enforce 实算驳回 → 回灌重抽
+  → computedBaseline（不依赖 LLM 的真实基线）
+  → verifier 逐条核对 → 矛盾清单
+```
+
+---
+
+## 六、AI 工具信息及使用方法
+
+| 组件 | 位置 | 用法 |
+|---|---|---|
+| `tower-read` | Supabase Edge Function | 赛题要求解读（LLM 驱动，非关键词正则）→ `gate / brief / constraints.dims 六维 / verdicts / boundary` |
+| `tower-extract` | Supabase Edge Function | 计算书结构化识别 → `doc_type / design_basis / material / model / reported_results / evidence` |
+| `tower-solve` | Supabase Edge Function | 云端 FEM 兜底求解（与 Node 内核同一套判据） |
+| `supabase-llm.js` | `server/agent/` | 把云端模型请进 Node 编排层，含 90s 超时、缓存、双形态兼容 |
+| `llm-adapter.js` | `server/agent/` | **统一通道**：`cloud-first` 默认，`TOWER_LLM_PRIORITY` 或 `opts.prefer` 切换，失败自动降级 |
+| `model-provider.js` | `server/agent/` | 计算方自研 OpenAI 兼容模型注入口：`registerProvider(name, impl)` 或 `LLM_BASE_URL / LLM_MODEL` |
+
+**密钥分层（强制）**
+
+- 云端模型密钥由 Supabase `system_config` 持有（`llm_api_base / llm_api_key / llm_model`），**前端不可见、不入库、不回显**。
+- 前端唯一可入库密钥：`SUPABASE_PUBLISHABLE_KEY`（`sb_publishable_*`）。
+- `SUPABASE_ANON_KEY`（legacy `sbp_*`，会被 GitHub secret scanning 判为 Personal Access Token 而拒绝推送）
+  与 `SUPABASE_SECRET_KEY` **只放本地 `.env`**，`.gitignore` 已排除；`.env.example` 仅留空占位。
+
+---
+
+## 七、实施迭代过程与结果验证
+
+### 7.1 关键迭代（节选）
+
+1. **前端收敛**：以 `single-source/` 为唯一基准，移除重复的「来源三选一」全屏遮罩。
+2. **Supabase 三端同源**：`supabase-adapter.js` 唯一真源，四页幂等内联，Node 侧直接 `require` 同一份源码。
+3. **重心下沉到 NODE**：应用整体是壳子，NODE 计算是强约束层；`model-provider` 未配置时显式返回 `MODEL_NOT_CONFIGURED`，**绝不伪造输出**。
+4. **接线纠正**：模型本体在 Supabase 后端（此前误写为「本地预留」），实测 `source=llm`、`model=agnes-3.0-flash`。
+5. **验证驱动闭环**：`repairloop` 引入外部验证器反馈，实测主张 3→2→1、纠正 2→1。
+6. **工程师工作台**：文档高 5333px（9.4 屏）→ 610px（1 屏），长内容只在主区局部滚动。
+7. **命名去歧视**：删除「评委 / 新手 / 专家」话术，改为「演示模式 / 真实使用」平等入口。
+8. **统一 LLM 通道**：新增 `llm-adapter.js`，把云端与本地两条通道收敛成一个入口。
+
+### 7.2 实测验证数据
+
+| 项目 | 结果 |
+|---|---|
+| 离线复算断言 | **186 项全部通过**（断网、`node rerun.js`） |
+| 功能验收 | `tools/verify-agent.js` **60 项 PASS**（工作台骨架、云端链路、四页内联块、业务 DOM 保留） |
+| 强约束生效样本 | 云端主张 `deflection_mm=0` → 实算 `0.43984`（`corrected`）；`screw_count=8` → 实算 `6`（`corrected`） |
+| 冻结组 | `criteria_frozen_genmesh_v3_mat.json` — 44/173 网格，混合截面 `3x3 / 6x1 / 2x2` |
+| 工作台单屏化 | `documentElement.scrollHeight = 610px`，控制台零错误 |
+
+---
+
+## 八、创新点与局限性
+
+### 创新点
+
+1. **把「AI 不可靠」变成可执行的工程约束**——不是靠提示词约束，而是靠外部实算驳回 + 三态裁定 + 证据等级。
+2. **双范式同源**：云端兜底内核与本地开源等效方案共用同一套判据与字段契约，切换只换路由不换语义。
+3. **可被否证的作品**：每一条阈值都标了来源等级，每一条模型主张都留了裁定记录，谁都能来驳。
+4. **离线可复现**：不依赖任何在线服务即可复算 186 项，评审不必相信「我这能跑」。
+
+### 局限性（如实列出）
+
+- **材料参数未实测标定**：抗拉 60 MPa / 抗压 30 MPa 来自同类赛题参考值（word_19），已按 `γ_m = 1.5` 折减，但不是本项目实测值。
+- **判据阈值多为建模假定**：单颗螺钉抗拔 100 N、胶剪 2 MPa 均为假定，待抽样标定。
+- **稳定计算取 `μ = 1.0`**：端部夹持/平铰按面束刚度假定，未做节点刚度实测。
+- **当前模型非多模态**：云端未配置 `llm_vision_model`，图片走 NODE 侧结构化解析后并入文本，不送图。
+- **云端口径不全**：荷载组合、判据分带、变形动画目前只在 Node 侧完整实现。
+- **LLM 覆盖面有限**：只覆盖「读题」与「抽取」，未覆盖「几何优化」与「截面升级建议」。
+- **结构还原非 100%**：CAD/MIDAS/PDF/DXF → 三维节点约 90%，剩余为图元歧义与标注缺失。
+
+---
+
+## 九、感悟与反思
+
+- **先有裁判，再有选手。** 一开始我们让模型直接给结论，结果它给出的挠度是 0——看起来很笃定，实际是错的。加上实算驳回之后，模型的价值才真正显现：它擅长的是把杂乱的赛题文本变成结构化约束，而不是替你做力学。
+- **「能跑」不等于「可复现」。** 只有当别人断网也能复算出同样 186 项时，作品才站得住。
+- **界面上的每一句歧视性话术，都是设计的失败。** 「请先完成第 1 步」「评委模式」这类文案，暴露的是我们把内部流程当成了用户流程。
+- **双范式不是炫技。** 云端保证「没有本地环境也能看到结果」，本地保证「没有网络也能算出结果」，两条腿才走得稳。
+- **下一步最该做的不是加功能，而是补标定。** 阈值来自假定，结论就只能到「参考」级别；把 100 N/颗、2 MPa 这些数做实测，比再加十个面板更有价值。
+
+---
+
+## 十、快速开始（本地 127.0.0.1 复现）
+
+**前置条件**：Node.js ≥ 18；端口默认 `8000`（`PORT` 可覆盖）；**不需要** `npm install`（核心零依赖）；**不需要**数据库。
 
 ```bash
+git clone https://github.com/TimeTwinkle/transmission-tower-ai-sim.git
+cd transmission-tower-ai-sim
 node server/index.js
 # 或显式指定静态根：
-PUBLIC_DIR=single-source node server/index.js
+PUBLIC_DIR=single-source PORT=8000 node server/index.js
 ```
 
-启动后在浏览器打开：
+PowerShell：
 
-- 主设计台：http://127.0.0.1:8000/design.html
-- 生成器 / 选型迭代 / 材料用量核对：http://127.0.0.1:8000/generator.html
-- 要求解读工作台：http://127.0.0.1:8000/index.html
-- 赛题原文阅读：http://127.0.0.1:8000/reader.html
-- V&V 报告：http://127.0.0.1:8000/vv-report/vv-report.html
+```powershell
+$env:PUBLIC_DIR='single-source'; $env:PORT=8000; node server/index.js
+```
 
-## 页面地图（2026-11-28 起）
+打开 <http://127.0.0.1:8000/design.html> 即可。四页入口见「5.2 四个页面」。
 
-> **单一真源：`single-source/`** —— 本仓库所有前端入口（design/generator/reader/index）已收归到该目录；`site-v2/` 保留为历史托管目录，不再作为线上入口（服务端 `PUBLIC_DIR` 默认指向 `single-source`）。
-
-| 页面 | 线上入口（`single-source/`） | 归档位置 | 备注 |
-|---|---|---|---|
-| 三维设计台 | `single-source/design.html` | `site-v2/design.html`（已被取代） | 合并基线：来源三选一 overlay + 左配置/中画布/右数据门控 + 三级仿真 |
-| 要求解读 | `single-source/index.html` | `site-v2/index.html`（已被取代） | 影子实现已并入 |
-| 生成器解剖 | `single-source/generator.html` | `site-v2/generator.html`（已被取代） | 迭代矩阵/材料卡/`/api/generator/*` 用法已并入 design.html 的「批量探索」 |
-| 原件逐页 | `single-source/reader.html` | `site-v2/reader.html`（已被取代） | 12 页 1:1 顶部说明保留 |
-| V&V 报告 | `single-source/vv-report/vv-report.html` | `site-v2/vv-report/vv-report.html`（已被取代） | 独立报告页 |
-
-> 旧版散点（`tower-site-v3/`、`tower_handoff_20261127/`、仓库根 `design.html/index.html/reader.html`、`site-v2/`）均归档在 `back-up/` 下，不删除。`single-source/` 是**唯一**线上前端；切换数据源（Node/Supabase）只改 `backend.js` 路由前缀，不改任何业务字段契约。
-
-## 复现断言（离线全量核对）
-
-服务启动后可直接下载离线证据包并复算 186 项：
+**复现断言（离线全量核对）**
 
 ```bash
-# 1. 下载离线证据包
 curl -O http://127.0.0.1:8000/api/evidence/package.zip
 unzip tower-evidence-offline-v3-mat.zip
-
-# 2. 在解压目录执行离线重跑核对（断网、不需要本机起服务）
-node rerun.js
+node rerun.js        # 看到 [OK] 共 186 项核对全部通过 即复现成功
 ```
 
-看到 `[OK] 共 186 项核对全部通过` 即复现成功。
-
-也可以不下载，直接用服务内冻结数据核对：
+也可直接读服务内冻结数据：
 
 ```bash
 curl -s http://127.0.0.1:8000/api/evidence/frozen | node -e "
@@ -80,223 +272,75 @@ console.log('冻结组:', d.frozen_group, '| 核对项:', d.checks, '| 结果:',
 "
 ```
 
-## 页面作用
+**验收脚本**
 
-| 页面 | 作用 | 本地入口 |
-|---|---|---|
-| [index.html](single-source/index.html) | 要求解读：把赛题/自定义文本解析为量化约束、判据、结论门，并跳转到设计台 | http://127.0.0.1:8000/index.html |
-| [design.html](single-source/design.html) | 主设计台：三维网格、计算书、V&V 验证、冻结快照/离线包下载、材料用量核对 | http://127.0.0.1:8000/design.html |
-| [generator.html](single-source/generator.html) | 生成器：v1/v2/v3 拓扑 × 8 截面 × 3 工况的选型迭代矩阵、赛题包络内最小方案、材料卡 | http://127.0.0.1:8000/generator.html |
-| [reader.html](single-source/reader.html) | 赛题原件逐页内嵌（docx 转 HTML 渲染） | http://127.0.0.1:8000/reader.html |
+```bash
+node tools/verify-agent.js        # 60 项功能验收
+node server/verify/run-all.js     # 内核数值验证
+node tools/sync-workbench-module.js   # 改前端真源后幂等内联四页
+```
 
-## 目录说明
+**可选：配置云端范式**（不配也能跑，走本地 Node）
+
+```bash
+cp .env.example .env      # 只填需要的项；敏感密钥仅存本地
+```
+
+**打包给评审**
+
+```bash
+node tools/make-runnable-zip.js   # 生成 dist/transmission-tower-runnable.zip
+```
+
+---
+
+## 十一、常见疑问
+
+- **直接 `file://` 打开 HTML 为什么不算？** 因为计算在 `server/` 内，需要 `/api/*`；这是预期行为，不是缺陷。
+- **本地探测不到 Supabase 会报错吗？** 不会。本地本就走 Node，探测失败静默；公网无 Node 时才提示并可兜底。
+- **怎么切后端？** 顶部「Node 内核 / ☁ Supabase」开关（存 `localStorage.tower3d_backend`），业务字段契约不变。
+- **端口被占用？** 设 `PORT` 后重启（如 `PORT=8899`）。
+
+---
+
+## 十二、目录说明
 
 ```
 .
-├── server/                  # Node 计算服务（唯一计算真身）
-│   ├── index.js             # HTTP 入口：静态托管 + API
-│   ├── kernel/              # 计算内核（engine.js、trace.js 等）
-│   ├── design/              # 生成器（towerGen.js、combo.js、review.js）
-│   ├── report/              # 计算书渲染（calcBook.js）
-│   ├── export/              # 离线证据包（offline.js、zip.js）
-│   ├── tools/               # 数据生成工具（gen-material.js、gen-iteration.js 等）
-│   └── data/                # 冻结参数、求解结果、证据 JSON
-├── single-source/           # 唯一前端真源（两形态共用，四页已内联计算内核）
-│   ├── index.html           # 要求解读工作台
-│   ├── design.html          # 主设计台
-│   ├── generator.html       # 生成器 / 选型迭代 / 材料用量
-│   ├── reader.html          # 赛题原文阅读器
-│   ├── backend.js           # 双后端路由内核独立副本（发布版已内联到各 HTML）
-│   ├── vv-report/           # 独立 V&V 报告页
-│   └── pages/               # 赛题原件逐页图
-├── original.docx            # 赛题原件
-├── original.pdf             # 赛题原件 PDF 版
-├── package.json             # 启动脚本与包信息
-└── README.md                # 本文件
+├── server/                     # Node 计算服务（唯一计算真身）
+│   ├── index.js                # HTTP 入口：静态托管 + /api/*
+│   ├── kernel/engine.js        # 直接刚度法 + 截面实算 + 六判据（内联 schema/criteria）
+│   ├── design/                 # towerGen.js（几何生成）/ combo.js（荷载组合）/ review.js（校核建议）
+│   ├── agent/                  # service.js 编排 / llm-adapter.js 统一通道 / constraint.js 强约束
+│   │                           # repairloop.js 闭环 / paradigm.js 范式 / supabase-llm.js 云端模型
+│   ├── report/                 # 计算书渲染
+│   ├── export/                 # 离线证据包（offline.js / zip.js）
+│   ├── verify/                 # 内核数值验证
+│   └── data/                   # 冻结参数、求解结果、证据 JSON
+├── single-source/              # 唯一前端真源（四页已内联计算内核与工作台模块）
+│   ├── index.html / design.html / generator.html / reader.html
+│   ├── workbench.js / workbench.css        # 工作台骨架（顶栏/工具栏/侧栏/状态栏/主题）
+│   ├── backend.js                          # 双后端探测与路由
+│   ├── supabase-adapter.js                 # Supabase 契约唯一真源（Node 侧 require 同一份）
+│   ├── flow.js / flow-bridge.js            # 四步流程与入口
+│   ├── vv-report/                          # 独立 V&V 报告页
+│   └── pages/                              # 赛题原件逐页图
+├── tools/                      # 幂等同步 / 验收 / 打包脚本
+├── original.docx / original.pdf # 赛题原件
+├── .env.example                # 配置模板（敏感项留空）
+└── README.md
 ```
 
-## 可选依赖 / 限制
+## 十三、变更编年（保留可追溯）
 
-- **不需要** `npm install`：项目零外部依赖，所有依赖通过 `require` 本地模块提供。
-- **不需要** 数据库：计算结果以 JSON 形式固化在 `server/data/`，服务重启后仍可读取。
-- **不需要** 前端构建：页面为纯 HTML/CSS/JS，由服务直接静态托管。
-- **需要** 本地可访问端口：默认 `8000`，若被占用请设置 `PORT` 后重启。
+| 日期 | 变更 |
+|---|---|
+| 2026-11-28 | 前端收敛至 `single-source/`；四页内联，`site-v2/` 归档 |
+| 2026-11-29 00:50 | 单一主 UI + Node/Supabase 双端接管；密钥分层强制 |
+| 2026-11-29 02:35 | 重心下沉 NODE：强约束层 / 范式归纳 / DeepAgents 编排 |
+| 2026-11-29 07:00 | 接线纠正：模型本体在 Supabase 后端（`tower-read` / `tower-extract`） |
+| 2026-11-29 08:55 | 工程师工作台：9.4 屏 → 1 屏；双端切换入口收编进顶栏 |
+| 2026-11-29 | 命名去歧视（演示模式 / 真实使用）；5 套主题；入口平等化 |
+| 2026-11-29 | 新增 `llm-adapter.js` 统一 LLM 通道（cloud-first + 本地兜底） |
 
-## 与静态分享包的区别（两形态对照）
-
-把 `single-source/*.html` 单独用 `file://` 打开时，本地 Node 形态会因拿不到 `/api/*` 而报"服务未连接"——这是正常的，计算发生在 `server/` 内。按形态区分：
-
-- **形态①本地**：必须 `node server/index.js` 起服务后访问 `http://127.0.0.1:8000/...`；离线证据包（`server/data/evidence/evidence_snapshot.json` + 离线 zip）提供断网复算能力，但不替代本地服务。
-- **形态②公网**：把 HTML + 内联 JS 原样传到静态托管，页面自动探测到"无本地 Node"→ 切到 Supabase 云端计算，无需任何本地服务。V&V/证据链/生成器等 Node-only 功能在该形态下自动置灰（提示切回本地 Node 用）。
-
-## 关键数字与证据入口
-
-- 冻结组（当前）：`criteria_frozen_genmesh_v3_mat.json` — 44/173 网格，混合截面 `3x3 / 6x1 / 2x2`
-- 离线证据包：`server/export/offline.js` 生成，含 `rerun.js` 可离线复算 186 项
-- 材料用量核对：`server/data/result/gen_material.json`（赛题表 1 包络内最小方案）
-- AI 出错档案：`server/data/evidence/ai_error_timeline.json`
-
-## 一键可运行包（评委分发用）
-
-如需把整个项目打包给评委，使用仓库根目录脚本：
-
-```bash
-node tools/make-runnable-zip.js
-```
-
-脚本会生成 `dist/transmission-tower-runnable.zip`（含 `server/`、`site-v2/`、`package.json`、本 README、`original.docx`）。评委解压后执行 `node server/index.js` 即可运行。
-
----
-
-## 2026-11-29 整合改造：单一主 UI + Node/Supabase 双端接管
-
-> 本轮结果作为后续所有任务的基础。改造备份：`back-up/整合改造前_20261129_0050/`。
-
-### 1. 前端收敛（移除多余界面）
-
-以工程量更大、迭代更久的 `single-source/` **深度迭代主 UI 为唯一基准**，完整保留：
-**层级二分法**（解读页两级二选一）、**逐层保证范式**、**浅色专业蓝白 + 暖金配色**、**四步顺序引导流程**。
-
-移除 `design.html` 中与解读页功能重复的旧「来源三选一」全屏遮罩（`#sourceOverlay` 及其 DOM/CSS/绑定）：
-来源统一在 ① 要求解读页决定，设计台不再弹任何全屏界面；「更换来源」回到第一步重新二选一。
-资料站 `archive/_pulled_from_site/static_v2/`、`site-v2/`、仓库根旧三页等历史 HTML **只作为内容来源归档**，
-绝不用它们覆盖当前 UI 的设计成果，也不再作为线上入口。
-
-### 2. Supabase 逻辑集中 + 三端同源
-
-`single-source/supabase-adapter.js` 是**唯一真源**，集中了迁移自资料站「输电塔」文件夹的全部 Supabase 前端逻辑：
-
-- v2 数据驱动契约 `toV2()`：`design_variables→design_basis`、臂长补全、判据外部注入、`material`/`custom_loads` 补全
-- v22 `withCriteriaCompat()`：顶层 `criteria[]` ↔ `criteria_config.criteria[]` 双向兼容
-- tower-read v8 结果规范化：主键铺顶层 + `constraints.dims.*` → `{items,count}`
-- tower-intake 文件分类整文件通道：DXF/文本浏览器直读（**绝不进 OCR**）、PDF/DOCX 走 `file_base64`、图片走逐页通道
-- `tower-parse-cad` 直连、`tower-extract` 规则+LLM 兜底、`map-to-model` 完整覆盖率契约
-- health 探测 **8s 超时 + 900ms 后重试一次**，消除跨境抖动导致的「云端未连通」误报
-- 统一 `supaRoute()`：保持 Node `/api/*` 字段契约不变
-
-四页 HTML 由 `node tools/sync-supabase-module.js` 内联同步（幂等、零外链，适配资料站静态发布）；
-`server/supabase-bridge.js` **直接 require 同一份源码** → 前端四页 / 独立模块 / Node 服务端物理同源，杜绝三端行为分叉。
-
-### 3. 双端切换
-
-| 范式 | 计算路径 | 密钥 |
-|---|---|---|
-| ⬢ Node 本地内核 | 同源 `/api/*`，本地真实计算 | 无需 |
-| ☁ Supabase 前端直调 | 浏览器 → Edge Functions | 零密钥（`--no-verify-jwt`）或前端公开 publishable/anon |
-| ☁ Supabase Node 服务端代理 | `/api/supabase/*` → Edge Functions | 服务端 `.env` 敏感密钥，不下发浏览器 |
-
-新增 Node 端点：`GET /api/supabase/config|health|probe`、`POST /api/supabase/invoke|solve|route`。
-
-### 4. 密钥分层（强制）
-
-- **前端公开密钥**（可入库、可写前端，受网关/RLS 约束）：仅 `SUPABASE_PUBLISHABLE_KEY`（`sb_publishable_*`）。
-- **严禁入库**（只放本地 `.env`，`.gitignore` 已排除）：
-  `SUPABASE_ANON_KEY`（legacy `sbp_*` —— 实测被 GitHub secret scanning 判定为
-  **Supabase Personal Access Token**，含它的提交会被 Push Protection 拒绝）与
-  `SUPABASE_SECRET_KEY`（`sb_secret_*`，服务端特权密钥）。
-  前端源码与四页 HTML 中零字面量；`server/supabase-bridge.js` 从 `.env` 注入进程内存。
-  `/api/supabase/config` 只回显 publishable 真值，后两者仅回显占位符。
-- 项目：`personal-workbench` / ref `rivhytrowwwdmdylghvn` / 区域 `ap-southeast-1`。
-- 配置模板见 `.env.example`（含前端公开密钥；敏感密钥仅留空占位）。
-
-### 5. 复现与回滚
-
-```bash
-node tools/sync-supabase-module.js        # 或 npm run sync:supabase
-node tools/apply_consolidation_20261129.js  # 遮罩移除补丁（已执行，脚本保留作留痕）
-```
-
-回滚：把 `back-up/整合改造前_20261129_0050/` 内对应文件复制回原路径即可。
-
----
-
-## 2026-11-29 · 应用重心下沉到 NODE 核心逻辑（Agent AI / 强约束层）
-
-本轮在**保持现有 UI 形态完全不变**的前提下，把应用重心推进到本地 NODE：应用整体是壳子，
-NODE 计算作为强约束层，约束大模型分析上传的计算书，绝不退化成简单文本 / Python 分析。
-四页只在 ① 要求解读页增量注入一张输出卡片（配色层、四步流程、右栏 12 面板、左栏 6 折叠卡均原样保留）。
-
-### 架构（全部真实 Node 函数，零第三方依赖）
-
-| 层 | 文件 | 职责 |
-|---|---|---|
-| 模型能力接口（预留） | `server/agent/model-provider.js` | 只认 OpenAI-compatible `/chat/completions`，不绑定任何厂商 / 模型；支持 `registerProvider(name, impl)` 注入计算方自研模型。未配置显式返回 `MODEL_NOT_CONFIGURED`，**绝不伪造输出** |
-| 图片解析接口（预留） | `server/agent/vision-provider.js` | 非仅 OCR：目标输出版面块 / 表格 / 几何图元 / 数值槽位 + 稠密向量；OCR 仅作最低档兜底并明确标注。当前模型非多模态，能力预留待计算方接入 |
-| 通用范式归纳 | `server/agent/paradigm.js` | 以内置赛题为示例输入，AI 自行归纳通用输电塔建模赛题的考虑范式：**6 组 / 46 个名称项**，名头可变但名称集合稳定；每项对应尺寸 / 数量 / 重量 / 时间 / 比值等数值要求，取值随赛题变化。形状与取值与变化成对保存，界面不显式标注字母缩写，不要求逐项列出 |
-| **强约束层** | `server/agent/constraint.js` | 输入契约门（越界抽取值回退冻结值）→ 三级工况 `kernel.solve()` 真实直接刚度法 → 六判据逐杆验算 → `planTower()` 生成 / 排料 / 几何一致性 → 模型声明逐条核对（confirmed / corrected / unverified）→ 无实算证据的结论不进入输出 |
-| 通用编排 | `server/agent/deepagent.js` | 参考 DeepAgents 简单应用：system prompt + 计划 + 可插拔真实 Node 工具链 + 计划/行动/观察/校验循环 + 留痕 trace；模型未配置时按 Node 既定顺序完整执行 |
-| 编排入口 | `server/agent/service.js` | `capabilities / paradigm / analyze / induce` 四个端点；与 `server/index.js` **共用同一份已加载内核**（`setKernel`），避免重复加载 |
-| 前端集中模块 | `single-source/agent-adapter.js` | 薄调用层，只发 `/api/agent/*`，不做任何计算 / 归纳 / 兜底；Supabase 范式下显式提示切回 Node，不静默失败 |
-| 增量 UI | `single-source/agent-bridge.js` | 只在解读页注入输出卡片：① 计算书分析结果 ② 通用范式 + 强约束证据；默认即以内置赛题自动出结果 |
-| 同步 / 验收 | `tools/sync-agent-module.js`、`tools/verify-agent.js` | 幂等内联四页（含端点契约校验 + 全量脚本编译）；34 项 HTTP / 静态验收 |
-
-### 关键约束
-
-- **让 NODE 真正执行函数**：三级工况求解、判据、排料、要求解读全在 `server/kernel/engine.js` 与
-  `server/design/towerGen.js` 内实算；`python_online:false`，Python 内核仅离线数值对照。
-- **模型只归纳措辞与候选**：任何尺寸 / 数量 / 重量 / 判据结论必须经强约束层复算；模型声明与实算不一致
-  以实算为准并记 `correction`，无对应实算结果标 `unverified` 不进结论。
-- **覆盖内置 + 用户上传**：`use_builtin` / 粘贴文本 / `.pdf .doc .docx .txt .md .dxf` 文件（Node 侧解析）/
-  图片页（能力预留）；同一稳定名称集合自动比对，缺失项只标缺失、不填 0、不猜值。
-- **能力配置**：`.env.example` 新增 `LLM_*` / `VISION_*` 空占位；真实密钥只存本地 `.env`（已被
-  `.gitignore` 排除），不写源码、不回显、不下发浏览器。
-
-### 新增 API
-
-```
-GET  /api/agent/capabilities   能力状态（只回显是否配置，不回显密钥）
-GET  /api/agent/paradigm        以内置赛题为示例归纳的通用范式
-POST /api/agent/analyze        {text? | filename+base64? | use_builtin?, images?} → 分析结果 + 通用范式 + 强约束证据
-POST /api/agent/induce          {text?} → 以给定样本归纳范式
-```
-
-### 复现 / 验收 / 回滚
-
-```bash
-npm run sync:agent          # 改前端真源后重跑，幂等内联四页
-node tools/verify-agent.js  # 34 项验收（服务就绪 → 能力 → 范式 → 内置/上传赛题 → 四页 → UI 锚点）
-```
-
-改动前备份：`back-up/Agent强约束改造前_20261129_0235/`（9 文件）。
-
----
-
-## 2026-11-29 补记：模型本体在 Supabase 后端（接线纠错）
-
-上一版把模型能力描述为「本地预留、待计算方导入」，**这是漏接**。`personal-workbench`
-（ref `rivhytrowwwdmdylghvn`）里模型早已就位：
-
-| 云端 Edge Function | 角色 | 实测 |
-|---|---|---|
-| `tower-read` | 大模型驱动的赛题要求解读 Agent（非关键词正则） | `source=llm`、`gate.verdict=accepted`、12 条约束 / 5 条判据 |
-| `tower-extract` | 计算书 / CAD 结构化识别 Agent | `source=llm`、`model=agnes-3.0-flash`、`design_basis` / `material` / `reported_results` / `evidence` |
-
-模型凭据由云端 `system_config` 持有（`llm_api_base` / `llm_api_key` / `llm_model`），
-**前端不可见、不入库、不回显**；`llm_vision_model` 未配置 → 当前模型并非多模态。
-
-### 接线后的真实链路
-
-```
-上传计算书 / 内置赛题
-  → NODE 侧文件解析 + 图片结构化 / 向量化（版面块 → 表格 → 几何图元 → 数值槽位，文字并入文本）
-  → 并行调用 Supabase 后端：
-       tower-read    解读内置赛题 → AI 自行归纳的名称项集合
-       tower-extract 抽取当前计算书 → 候选数值主张
-  → paradigm.reconcile()：云端归纳项与 Node 冻结骨架对齐（映射 / 候选 / 骨架补回）
-  → constraint.verifyClaims()：每条模型主张与内核实算逐条核对（confirmed / corrected / unverified）
-  → 输出：计算书分析结果 + 通用范式 + 强约束证据
-```
-
-- 新增 `server/agent/supabase-llm.js`：复用 `server/supabase-bridge.js` 的同一份 adapter 与进程内
-  密钥注入，含 90s 超时、内置赛题解读缓存、`data` / 顶层双形态兼容；不含任何模型密钥。
-- `server/agent/paradigm.js` 的 `induce()` 新增 `cloudInduced` 注入通道，仍走原有 `reconcile()`，
-  不绕过强约束。`server/agent/service.js` 把两个云端调用作为 DeepAgents 工具步骤纳入 trace。
-- `model-provider.js` / `vision-provider.js` 保留为「计算方自研 OpenAI 兼容实现」的可选覆盖 /
-  兜底通道，未配置时不伪造输出。
-- 实测强约束生效：云端主张 `deflection_mm=0` → NODE 实算 `0.43984`（`corrected`），
-  `screw_count=8` → 实算 `6`（`corrected`）；范式归纳 `induction_mode=llm_induced_verified`。
-- 新增回显字段：`capabilities.model_location` / `cloud_model`、`analysis.cloud_analysis`、
-  `capabilities.model_claims.provider=supabase/tower-extract`。
-- 前端只改文案与一行云端分析摘要，UI 形态（层级二分法 / 逐层保证 / 配色 / 四步流程 /
-  右栏 12 面板 / 左栏 6 折叠卡）不变。
-- 改动前备份：`back-up/Supabase模型接线前_20261129_0700/`（12 文件）。
+每轮改动前的备份保存在 `back-up/<变更名>_<时间戳>/`，可整体回滚。

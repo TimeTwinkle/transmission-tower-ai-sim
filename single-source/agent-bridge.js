@@ -222,6 +222,13 @@
       ' · ' + esc((r.capabilities && r.capabilities.cloud_model && r.capabilities.cloud_model.binding) || '—') +
       ' · 图片解析 ' + esc((r.capabilities && r.capabilities.vision && r.capabilities.vision.binding) || '—') +
       ' · 模型声明被复算纠正 ' + esc((c.claim_verification && c.claim_verification.corrected && c.claim_verification.corrected.length) || 0) + ' 项' +
+      (function () {
+        var rl = r.analysis && r.analysis.cloud_analysis && r.analysis.cloud_analysis.repair_loop;
+        if (!rl) return ' · 单轮核对（闭环未启用）';
+        return ' · 验证驱动闭环 ' + esc(rl.final_round) + ' 轮'
+          + (rl.converged ? '（已收敛）' : '（未收敛，差异如实保留，以实算为准）')
+          + ' · 逐轮纠正 ' + esc((rl.rounds || []).map(function (q) { return q.corrected; }).join('/')) + ' 项';
+      })() +
       ' · ' + esc((r.agent && r.agent.trace || []).map(function (t) { return t.tool; }).join(' → '));
     var m = document.getElementById('agMode');
     if (m && r.capabilities && r.capabilities.cloud_model) {

@@ -137,14 +137,14 @@
     if(!mainWrap||$('fwWorkbench'))return;
     var wb=el('div','fw-workbench');wb.id='fwWorkbench';
     wb.innerHTML='<div class="fw-wb-head"><h2>开始之前 · 请选择使用方式</h2>'+
-      '<p>先确认身份，再选择设计路径。流程按顺序推进，可随时回退；未完成的环节不会被跳过。</p></div>'+
+      '<p>先选择使用方式，再决定设计路径。流程按顺序推进，可随时回退；未完成的环节不会被跳过。</p></div>'+
       '<div class="fw-wb-body">'+
-        '<div class="fw-level">第一级 · 身份</div>'+
+        '<div class="fw-level">第一级 · 使用方式</div>'+
         '<div class="fw-choices" id="fwL1">'+
           '<button class="fw-choice" data-l1="demo"><span class="badge">推荐先看</span><span class="ic">▣</span>'+
-            '<strong>评委 / 新手 · 内置示例演示</strong><span>现成力学案例，直接浏览四页成果，不参与正式判据，不写入计算书。</span></button>'+
-          '<button class="fw-choice" data-l1="real"><span class="badge blue">正式流程</span><span class="ic">◈</span>'+
-            '<strong>我是真实用户</strong><span>进入正式设计流程，需选择下面两条路径之一，并按顺序完成各环节。</span></button>'+
+            '<strong>演示模式</strong><span>内置河海竞赛案例 · 预填数据快速体验 · 不参与正式判据，不写入计算书。</span></button>'+
+          '<button class="fw-choice" data-l1="real"><span class="badge blue">真实使用</span><span class="ic">◈</span>'+
+            '<strong>真实使用模式</strong><span>进入正式设计流程，需选择下面两条路径之一，并按顺序完成各环节。</span></button>'+
         '</div>'+
         '<div class="fw-level2" id="fwL2">'+
           '<div class="fw-level">第二级 · 真实用户路径（二选一）</div>'+
@@ -220,18 +220,20 @@
       var d=r.data||{};window.__FW_TEXT__=d.text||'';
     }).catch(function(){});
 
+    /* 模式门：选择即写入体系标记，工作台据此切换到演示 / 正式两套独立导航 */
+    function setMode(m){try{localStorage.setItem('tower3d_mode_v1',m);}catch(e){}}
     wb.querySelectorAll('[data-l1]').forEach(function(b){
       b.onclick=function(){
         wb.querySelectorAll('[data-l1]').forEach(function(x){x.classList.remove('on');});
         b.classList.add('on');
         var v=b.getAttribute('data-l1'),l2=$('fwL2');
         if(v==='demo'){
-          F.setPath('demo');F.unlock(4);l2.classList.remove('show');renderCols('demo');
+          setMode('demo');F.setPath('demo');F.unlock(4);l2.classList.remove('show');renderCols('demo');
           $('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
-          F.toast('已进入内置示例演示 · 四页全部解锁','ok');
+          F.toast('已进入内置示例演示 · 独立演示体系','ok');
           setTimeout(function(){location.reload();},800);
         }else{
-          l2.classList.add('show');
+          setMode('real');l2.classList.add('show');
           $('fwNote').textContent='请选择「从零设计」或「复合计算」，然后逐项运行过程环节。';
           renderCols(null);
         }
@@ -241,7 +243,7 @@
       b.onclick=function(){
         wb.querySelectorAll('[data-path]').forEach(function(x){x.classList.remove('on');});
         b.classList.add('on');
-        var p=b.getAttribute('data-path');F.setPath(p);renderCols(p);
+        var p=b.getAttribute('data-path');setMode('real');F.setPath(p);renderCols(p);
         $('fwNote').textContent='当前路径：'+F.PATHS[p].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
         F.toast('已选择：'+F.PATHS[p].label,'ok');
         setTimeout(function(){location.reload();},800);
@@ -250,11 +252,14 @@
     var cur=F.state().path;
     if(cur==='demo'){
       var d=wb.querySelector('[data-l1="demo"]');if(d)d.classList.add('on');renderCols('demo');
+      if($('fwNote'))$('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
     }else if(cur){
+      var l1=$('fwL1');if(l1)l1.classList.add('fw-l1-done');
       var r=wb.querySelector('[data-l1="real"]');if(r)r.classList.add('on');
       $('fwL2').classList.add('show');
       var c=wb.querySelector('[data-path="'+cur+'"]');if(c)c.classList.add('on');
       renderCols(cur);
+      if($('fwNote'))$('fwNote').textContent='当前路径：'+F.PATHS[cur].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
     }
   }
 

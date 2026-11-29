@@ -119,5 +119,67 @@ const UPLOAD_TEXT = [
   ok(idx.indexOf('flow.css') !== -1 && idx.indexOf('flow-bridge.js') !== -1, 'UI 形态锚点保留（配色层 / 流程桥）');
   ok(idx.indexOf('agConsole') !== -1, '解读页增量输出卡片已内联');
 
+  /* ---- 工程师工作台外壳（四页统一，业务 DOM 零删除） ---- */
+  const wbJs = fs.readFileSync(path.join(SS, 'workbench.js'), 'utf8');
+  const wbCss = fs.readFileSync(path.join(SS, 'workbench.css'), 'utf8');
+  const wbSync = fs.readFileSync(path.join(ROOT, 'tools', 'sync-workbench-module.js'), 'utf8');
+  ok(/wb-top/.test(wbJs) && /wb-ribbon/.test(wbJs) && /wb-side/.test(wbJs) &&
+     /wb-main/.test(wbJs) && /wb-status/.test(wbJs),
+    '工作台五件骨架齐备：顶栏 / 工具栏 / 侧栏 / 主区 / 状态栏');
+  ok(/openGroup/.test(wbJs) && /wb-leaf/.test(wbJs) && /wb-g-b/.test(wbJs),
+    '侧边栏为一级分组 → 二级条目逐级下钻');
+  ok(/toggleRibbon/.test(wbJs) && /toggleSide/.test(wbJs) && /Ctrl\+B/.test(wbJs),
+    'CAD 式工具栏与侧栏可开可关（含快捷键）');
+  ok(/html\.wb-on,body\.wb-on\{height:100%!important;overflow:hidden!important\}/.test(wbCss.replace(/\s*\n\s*/g, '')),
+    '整页视口锁死，滚动只发生在主工作区内部');
+  ok(/wb-simstage/.test(wbCss) && /mountSim/.test(wbJs), 'MIDAS 后处理可提升为主工作区大画布');
+  ok(/function \(\) \{ return block/.test(wbSync), '同步脚本用函数式替换，$$ 不会被 String.replace 吞掉');
+  ['index.html', 'design.html', 'generator.html', 'reader.html'].forEach(function (f) {
+    const s = fs.readFileSync(path.join(SS, f), 'utf8');
+    const blocks = (s.match(/TOWER-WORKBENCH:START/g) || []).length;
+    const links = (s.match(/href="\.\/workbench\.css"/g) || []).length;
+    const dollars = (s.match(/\$\$\(/g) || []).length;
+    ok(blocks === 1 && links === 1 && dollars > 0,
+      f + ' · 工作台块 ' + blocks + ' · 样式 ' + links + ' · 内联 $$ 调用 ' + dollars);
+  });
+  const staticIds = ['runBtn', 'agConsole', 'criteria', 'matrix', 'srcFrame'];
+  const flowBridge = fs.readFileSync(path.join(SS, 'flow-bridge.js'), 'utf8');
+  ok(staticIds.every(function (id) { return idx.indexOf(id) !== -1; }) &&
+     flowBridge.indexOf('fwWorkbench') !== -1,
+  '解读页业务 DOM 全部保留（工作台只做视图显隐）');
+  ok(/adoptBackendSeg/.test(wbJs) && /wb-top-actions \.backend-seg/.test(wbCss),
+    'Node / Supabase 双端切换入口已收编进工作台顶栏（旧顶栏隐藏后仍可达）');
+  ok(['index.html', 'design.html', 'generator.html', 'reader.html'].every(function (f) {
+    return fs.readFileSync(path.join(SS, f), 'utf8').indexOf('adoptBackendSeg') !== -1;
+  }), '四页内联工作台块均含双端切换收编逻辑');
+
+  /* ---- R1 验证驱动闭环 + 深色工程配色 ---- */
+  const rlSrc = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'repairloop.js'), 'utf8');
+  const svSrc = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'service.js'), 'utf8');
+  const abSrc = fs.readFileSync(path.join(SS, 'agent-bridge.js'), 'utf8');
+  ok(/module\.exports[\s\S]{0,40}run/.test(rlSrc) && /verification_driven_repair/.test(rlSrc),
+    'R1 闭环模块存在：验证驱动修复（外部验证器反馈回灌）');
+  ok(svSrc.indexOf("require('./repairloop.js')") !== -1 && svSrc.indexOf('repair_loop') !== -1,
+    'service.js 已接入闭环（含 repair_loop 开关与输出）');
+  ok(abSrc.indexOf('验证驱动闭环') !== -1, '前端呈现闭环轮次与收敛状态');
+  ok(/--wb-bg:#14181f/.test(wbCss) && /--wb-brand:#e8a33d/.test(wbCss),
+    '深色工程色板：底 #14181f / 强调琥珀 #e8a33d（无蓝白/白/米/紫）');
+  ok(/body\.wb-on\{[\s\S]{0,400}--bg:#14181f/.test(wbCss.replace(/\s+/g, ' ')) &&
+     /wb-stage canvas\{background:#fff/.test(wbCss),
+    '工作台作用域覆盖 flow.css 颜色层；画布保留浅色图纸视口');
+
+  /* ---- 模式门：打开工作台先选体系；演示模式独立 ---- */
+  ok(/MODE_KEY\s*=\s*'tower3d_mode_v1'/.test(wbJs) && /TREES_DEMO/.test(wbJs) &&
+     /MODE === 'demo' && TREES_DEMO\[path\]/.test(wbJs),
+    '模式门：打开工作台先选演示 / 正式；演示模式走独立导航树');
+  const fbSrc = fs.readFileSync(path.join(SS, 'flow-bridge.js'), 'utf8');
+  ok(/tower3d_mode_v1/.test(fbSrc) && /setMode\('demo'\)/.test(fbSrc) && /setMode\('real'\)/.test(fbSrc),
+    '入口选择写入体系标记（demo 独立体系 / real 正式体系）');
+  ok(/body\.wb-real #fwL1\{display:none/.test(wbCss.replace(/\s+/g, ' ')),
+    '正式体系隐藏身份二选一（已在模式门选过，不重复）');
+  ok(['index.html', 'design.html', 'generator.html', 'reader.html'].every(function (f) {
+    return fs.readFileSync(path.join(SS, f), 'utf8').indexOf('TREES_DEMO') !== -1;
+  }), '四页内联工作台块均含演示独立导航树');
+
   console.log('=== 验收结束 ===');
 })().catch(e => { console.error('[ERROR] ' + e.stack); process.exit(1); });
