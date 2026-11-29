@@ -79,6 +79,14 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 .wb-lamp.warn i{background:var(--wb-warn)}
 .wb-lamp.off i{background:var(--wb-bad)}
 
+/* 后端双切开关：由 backend.js 动态创建，收编进顶栏后统一蓝白配色 */
+.wb-top-actions .backend-seg{height:27px;padding:2px;border-radius:6px;margin-right:3px;
+  background:var(--wb-surface2);border:1px solid var(--wb-line)}
+.wb-top-actions .backend-seg button{font-family:var(--wb-font);font-size:10.5px;font-weight:700;
+  color:var(--wb-ink2);padding:3px 9px}
+.wb-top-actions .backend-seg button.on{background:var(--wb-brand);color:#fff}
+.wb-top-actions .backend-seg button:disabled{opacity:.4}
+
 /* ================= CAD 式工具栏（可开可关） ================= */
 .wb-ribbon{grid-area:ribbon;display:flex;align-items:stretch;gap:0;min-width:0;
   background:linear-gradient(180deg,#fff,var(--wb-surface2));

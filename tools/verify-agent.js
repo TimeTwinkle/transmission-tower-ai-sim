@@ -147,6 +147,11 @@ const UPLOAD_TEXT = [
   ok(staticIds.every(function (id) { return idx.indexOf(id) !== -1; }) &&
      flowBridge.indexOf('fwWorkbench') !== -1,
   '解读页业务 DOM 全部保留（工作台只做视图显隐）');
+  ok(/adoptBackendSeg/.test(wbJs) && /wb-top-actions \.backend-seg/.test(wbCss),
+    'Node / Supabase 双端切换入口已收编进工作台顶栏（旧顶栏隐藏后仍可达）');
+  ok(['index.html', 'design.html', 'generator.html', 'reader.html'].every(function (f) {
+    return fs.readFileSync(path.join(SS, f), 'utf8').indexOf('adoptBackendSeg') !== -1;
+  }), '四页内联工作台块均含双端切换收编逻辑');
 
   console.log('=== 验收结束 ===');
 })().catch(e => { console.error('[ERROR] ' + e.stack); process.exit(1); });

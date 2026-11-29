@@ -343,3 +343,10 @@ node tools/verify-agent.js  # 34 项验收（服务就绪 → 能力 → 范式 
 > 8899 服务由用户自行启动：`PUBLIC_DIR=single-source PORT=8899 node server/index.js`
 > （PowerShell：`$env:PUBLIC_DIR='single-source'; $env:PORT=8899; node server/index.js`）。
 > 本轮用户取消了后台服务进程，未代为重启。
+
+- **双端切换入口收编**：`backend.js` 动态创建的 `#backendSeg`（Node / Supabase 切换）原本挂在旧
+  `.topbar`，工作台为压成单屏隐藏旧顶栏后该入口会消失。`workbench.js` 的 `adoptBackendSeg()`
+  把它搬进 `.wb-top-actions`（事件委托绑在 `document` 上，移动不影响点击；`ensureSeg()` 按 id
+  复用不会重建），`workbench.css` 统一蓝白配色。`tools/verify-agent.js` 增 2 条静态断言（共 60 项）。
+- 该回归是在回查「资料站 Supabase 逻辑对接」时发现的：对接本身完好（四页内联块 +
+  Node 同源 require 都在），坏的只是工作台改造后切换入口的可见性。

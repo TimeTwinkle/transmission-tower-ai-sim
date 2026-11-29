@@ -2451,6 +2451,19 @@ function showErr(e) {
   }
 
   /* ---------------- 构建顶栏 ---------------- */
+  /* backend.js 动态创建 #backendSeg（Node / Supabase 双端切换），默认挂在旧顶栏里；
+     工作台隐藏了旧顶栏，必须把它搬进工作台顶栏，否则双端切换入口不可见。
+     事件委托绑在 document 上，移动节点不影响点击；ensureSeg() 按 id 复用，不会重复创建。 */
+  var segAdopted = false;
+  function adoptBackendSeg() {
+    if (segAdopted) return true;
+    var seg = $('#backendSeg'), host = $('.wb-top-actions');
+    if (!seg || !host) return false;
+    host.insertBefore(seg, host.firstChild);
+    segAdopted = true;
+    return true;
+  }
+
   function buildTop() {
     var top = el('div', 'wb-top');
     top.appendChild(el('div', 'wb-brand',
@@ -2830,6 +2843,12 @@ function showErr(e) {
           try { partition(mainWrap); applyView(curView); } catch (ignored) {}
         });
         mo.observe(mainWrap, { childList: true });
+      }
+      if (!adoptBackendSeg() && G.MutationObserver) {
+        var segMo = new MutationObserver(function () {
+          if (adoptBackendSeg()) segMo.disconnect();
+        });
+        segMo.observe(DOC.body, { childList: true, subtree: true });
       }
       applyView(DEFAULT_VIEW);
       updateCrumb(TREE[0].leaves[0]);
