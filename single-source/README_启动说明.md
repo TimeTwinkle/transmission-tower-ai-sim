@@ -200,3 +200,20 @@ NODE 侧新增 `../server/agent/supabase-llm.js` 作为唯一调用通道：并�
 `model-provider.js` / `vision-provider.js` 保留为「计算方自研 OpenAI 兼容实现」的可选覆盖 /
 兜底通道。前端只改文案与一行云端分析摘要，UI 形态不变。
 改动前备份：`../back-up/Supabase模型接线前_20261129_0700/`。
+
+### 2026-11-29 补记：改成工程师工作台，不再下滑翻滚
+
+`index.html` 原为 5333px / 9.4 屏的展示型长卷，业务应用不该这样部署。现改为
+**顶栏（46px）+ 可开关 CAD 式工具栏（76px）+ 侧栏逐级导航（246px）+ 单屏主工作区 +
+状态栏（26px）**，实测整页高度 **610px ≈ 1 屏**，长内容改为按视图按需呈现、只在主区局部滚动。
+
+- 新增 `workbench.css` / `workbench.js`，四页由 `../tools/sync-workbench-module.js`
+  幂等内联（`TOWER-WORKBENCH:START/END`）；改动源码后跑一次同步即可，不要手改内联块。
+- `flow.css` 的蓝白颜色层保持不变；原有业务 DOM 与脚本全部保留，只做视图显隐。
+- 侧栏是「一级分组 → 二级条目」逐级下钻，顶栏按钮可开关工具栏与侧栏，面包屑随层级更新。
+- `design.html` 的 MIDAS 仿真后处理从右栏角落小卡提升为主工作区大画布，一级导航直达。
+- 验收：`../tools/verify-agent.js` **58 项全 PASS**，含工作台骨架与四页内联块断言。
+- 备份：`../back-up/工程师工作台改造前_20261129_0855/`。
+
+启动命令不变：`PUBLIC_DIR=single-source PORT=8899 node server/index.js`。
+本轮 8899 后台进程由用户取消，未代为重启；需要查看时按上面命令自行拉起。

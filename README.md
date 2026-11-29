@@ -300,3 +300,46 @@ node tools/verify-agent.js  # 34 项验收（服务就绪 → 能力 → 范式 
 - 前端只改文案与一行云端分析摘要，UI 形态（层级二分法 / 逐层保证 / 配色 / 四步流程 /
   右栏 12 面板 / 左栏 6 折叠卡）不变。
 - 改动前备份：`back-up/Supabase模型接线前_20261129_0700/`（12 文件）。
+
+## 2026-11-29 工程师工作台：终结 index.html 长滚动战线
+
+**病根**：8899 部署的是 `single-source/index.html`，改造前在 1194×570 视口下文档高
+**5333px ≈ 9.4 屏**，关键资料卡藏在 3100px 之后，Agent 输出区独占 2493px ≈ 4.4 屏。
+这是展示型长卷，不是业务应用。
+
+**交付形态**（`single-source/workbench.css` + `single-source/workbench.js`）：
+
+| 部件 | 高度 / 宽度 | 作用 |
+| --- | --- | --- |
+| `.wb-top` 顶栏 | 46px | 项目标识、四页顺序流程、面包屑、后端状态 |
+| `.wb-ribbon` CAD 式工具栏 | 76px | 一级工具组，**顶栏按钮可开可关**（`wb-shell-ribbon-off`） |
+| `.wb-side` 侧边栏 | 246px | 逐级导航：4 个一级分组 → 9 个二级条目，默认只展开当前层 |
+| `.wb-stage` 主工作区 | 950px 宽 | 单屏呈现当前视图，**长内容只在主区局部滚动** |
+| `.wb-status` 状态栏 | 26px | 后端 / 模型 / 连接 / 时间 |
+
+- 实测改造后 `document.documentElement.scrollHeight = 610px`，即**正好 1 屏**，整页不再下滑。
+- 蓝白颜色层不动：`flow.css` 的 `--bg:#f4f6f9` / `--brand:#0b4f8a` 仍是唯一真源；
+  `workbench.css` 只加骨架，不改业务配色。
+- **业务 DOM 与脚本一个不删**：只把原主容器搬进 `.wb-stage`，按 `data-wb-view` 做视图显隐；
+  `flow-bridge` / `agent-bridge` 后续动态注入的节点由 `MutationObserver` 持续归入视图。
+- MIDAS 仿真后处理：从 `design.html:875` 右栏 336px 里的 626×461 角落小卡，
+  提升为一级导航直达的主区大画布（`body.wb-sim` → `#wbSimStage`）。
+- 通用幂等模块 `tools/sync-workbench-module.js`：四页共用同一套 CSS/JS 内联块
+  `TOWER-WORKBENCH:START/END`，按 `data-page` 配置导航树；复跑字节数严格一致。
+
+**同步脚本两处硬坑（务必保留）**：
+1. 用 `String.replace('</body>', block)` 插内联块时，JS 源码里的 `$$` 会被当成替换模式
+   特殊符号吞掉，导致 `$` 辅助函数被覆盖、`init()` 首行守卫误判退出 →
+   **必须用函数式替换** `s.replace('</body>', function () { return block + '\n\n</body>'; })`。
+2. 各页主容器不同：`index.html` 是 `.wrap`、`design.html` 是 `.workspace`、
+   `generator.html` / `reader.html` 是 `main.layout`；只认 `.wrap` 会漏搬且误抓顶栏内同名容器。
+   统一给搬入节点打 `.wb-main-node` 标记后再做显隐。
+
+**验收**：`tools/verify-agent.js` 扩到 **58 项全 PASS**（新增工作台骨架、MIDAS 大画布、
+四页内联块、业务 DOM 保留等 11 项）；CDP 实测 610px / 4 组 9 叶 / 工具栏与侧栏开关生效 /
+面包屑逐级更新 / 控制台零错误。
+改动前备份：`back-up/工程师工作台改造前_20261129_0855/`（四页 + `flow.css`）。
+
+> 8899 服务由用户自行启动：`PUBLIC_DIR=single-source PORT=8899 node server/index.js`
+> （PowerShell：`$env:PUBLIC_DIR='single-source'; $env:PORT=8899; node server/index.js`）。
+> 本轮用户取消了后台服务进程，未代为重启。

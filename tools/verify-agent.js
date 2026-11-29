@@ -119,5 +119,34 @@ const UPLOAD_TEXT = [
   ok(idx.indexOf('flow.css') !== -1 && idx.indexOf('flow-bridge.js') !== -1, 'UI 形态锚点保留（配色层 / 流程桥）');
   ok(idx.indexOf('agConsole') !== -1, '解读页增量输出卡片已内联');
 
+  /* ---- 工程师工作台外壳（四页统一，业务 DOM 零删除） ---- */
+  const wbJs = fs.readFileSync(path.join(SS, 'workbench.js'), 'utf8');
+  const wbCss = fs.readFileSync(path.join(SS, 'workbench.css'), 'utf8');
+  const wbSync = fs.readFileSync(path.join(ROOT, 'tools', 'sync-workbench-module.js'), 'utf8');
+  ok(/wb-top/.test(wbJs) && /wb-ribbon/.test(wbJs) && /wb-side/.test(wbJs) &&
+     /wb-main/.test(wbJs) && /wb-status/.test(wbJs),
+    '工作台五件骨架齐备：顶栏 / 工具栏 / 侧栏 / 主区 / 状态栏');
+  ok(/openGroup/.test(wbJs) && /wb-leaf/.test(wbJs) && /wb-g-b/.test(wbJs),
+    '侧边栏为一级分组 → 二级条目逐级下钻');
+  ok(/toggleRibbon/.test(wbJs) && /toggleSide/.test(wbJs) && /Ctrl\+B/.test(wbJs),
+    'CAD 式工具栏与侧栏可开可关（含快捷键）');
+  ok(/html\.wb-on,body\.wb-on\{height:100%!important;overflow:hidden!important\}/.test(wbCss.replace(/\s*\n\s*/g, '')),
+    '整页视口锁死，滚动只发生在主工作区内部');
+  ok(/wb-simstage/.test(wbCss) && /mountSim/.test(wbJs), 'MIDAS 后处理可提升为主工作区大画布');
+  ok(/function \(\) \{ return block/.test(wbSync), '同步脚本用函数式替换，$$ 不会被 String.replace 吞掉');
+  ['index.html', 'design.html', 'generator.html', 'reader.html'].forEach(function (f) {
+    const s = fs.readFileSync(path.join(SS, f), 'utf8');
+    const blocks = (s.match(/TOWER-WORKBENCH:START/g) || []).length;
+    const links = (s.match(/href="\.\/workbench\.css"/g) || []).length;
+    const dollars = (s.match(/\$\$\(/g) || []).length;
+    ok(blocks === 1 && links === 1 && dollars > 0,
+      f + ' · 工作台块 ' + blocks + ' · 样式 ' + links + ' · 内联 $$ 调用 ' + dollars);
+  });
+  const staticIds = ['runBtn', 'agConsole', 'criteria', 'matrix', 'srcFrame'];
+  const flowBridge = fs.readFileSync(path.join(SS, 'flow-bridge.js'), 'utf8');
+  ok(staticIds.every(function (id) { return idx.indexOf(id) !== -1; }) &&
+     flowBridge.indexOf('fwWorkbench') !== -1,
+  '解读页业务 DOM 全部保留（工作台只做视图显隐）');
+
   console.log('=== 验收结束 ===');
 })().catch(e => { console.error('[ERROR] ' + e.stack); process.exit(1); });
