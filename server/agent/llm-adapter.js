@@ -34,12 +34,26 @@ const modelProvider = require(path.join(ROOT, 'server', 'agent', 'model-provider
 const env = require(path.join(ROOT, 'server', 'agent', 'env.js'));
 
 const PRIORITY_KEY = 'TOWER_LLM_PRIORITY';
-const PRIORITY_DEFAULT = 'cloud-first';
+const PRIORITY_DEFAULT = 'auto';
+
+/* 自动判档（本地复现不先等云端 90s 超时）：
+ * ① 显式托管部署（TOWER_HOSTED=1）→ cloud-first
+ * ② 没配本地模型 → cloud-first（云端是唯一可用通道）
+ * ③ 配了本地模型（LLM_BASE_URL/LLM_MODEL 或 registerProvider）→ local-first
+ * 不能用"有没有 SUPABASE_SECRET_KEY"判断，本地开发者也会填它做服务端代理。
+ */
+function autoPriority() {
+  let hosted = false;
+  try { hosted = String(env.str('TOWER_HOSTED', '') || '') === '1'; } catch (_) { hosted = false; }
+  if (hosted) return 'cloud-first';
+  try { if (!modelProvider.configured()) return 'cloud-first'; } catch (_) { return 'cloud-first'; }
+  return 'local-first';
+}
 
 function getPriority() {
-  const v = String(env.str(PRIORITY_KEY, PRIORITY_DEFAULT)).toLowerCase();
-  if (['cloud-first', 'local-first', 'cloud-only', 'local-only'].includes(v)) return v;
-  return PRIORITY_DEFAULT;
+  const raw = String(env.str(PRIORITY_KEY, '') || '').toLowerCase();
+  if (['cloud-first', 'local-first', 'cloud-only', 'local-only'].includes(raw)) return raw;
+  return autoPriority();
 }
 
 /**

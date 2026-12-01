@@ -1,0 +1,66 @@
+{
+  "schema": "reference_units",
+  "version": "ref-2.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "source_of_truth": [
+    "tools/build-reference.js"
+  ],
+  "base_units": {
+    "length": "mm",
+    "mass": "kg",
+    "force": "N",
+    "stress": "MPa",
+    "time": "s"
+  },
+  "conversions": {
+    "length": {
+      "mm": 1,
+      "cm": 10,
+      "m": 1000,
+      "km": 1000000
+    },
+    "mass": {
+      "g": 0.001,
+      "kg": 1,
+      "t": 1000
+    },
+    "force": {
+      "n": 1,
+      "kn": 1000
+    },
+    "stress": {
+      "pa": 0.000001,
+      "kpa": 0.001,
+      "mpa": 1,
+      "gpa": 1000
+    },
+    "time": {
+      "s": 1,
+      "min": 60,
+      "h": 3600
+    }
+  },
+  "aliases": {
+    "毫米": "mm",
+    "㎜": "mm",
+    "厘米": "cm",
+    "米": "m",
+    "公里": "km",
+    "克": "g",
+    "千克": "kg",
+    "公斤": "kg",
+    "吨": "t",
+    "牛": "n",
+    "千牛": "kn",
+    "帕": "pa",
+    "千帕": "kpa",
+    "兆帕": "mpa",
+    "吉帕": "gpa",
+    "秒": "s",
+    "分钟": "min",
+    "小时": "h",
+    "度": "°",
+    "摄氏度": "℃"
+  },
+  "note": "换算因子均为\"1 该单位 = 多少基准单位\"；aliases 为中文/全角写法到符号的归一。"
+}

@@ -145,17 +145,41 @@ const HARDCODED = [
   { item: '无节点去重与碰撞检查', where: 'genTower 全段', impact: '悬挑过大或分格过密时，横担可能穿过塔身，生成器不会拦截。' },
 ];
 
+/* 默认值不写死：一律取标准引用文件 reference/geometry_rules.json（由原文约束反推生成）。
+ * 文件缺失时用同一套公式从 schema 包络现算，仍然不出现手填常数。 */
+const REF_DEFAULTS = (function () {
+  try {
+    const g = require('../data/reference/geometry_rules.json');
+    const e = g.envelope || {};
+    return {
+      layers: g.derived.layers, bay: g.derived.bay, arm: g.derived.arm_overhang_mm,
+      height: e.tower_height_mm, base: (e.base_mm || [])[0], top: (e.top_mm || [])[0],
+      section: '2x2', screw: e.screw_max,
+      source: 'reference/geometry_rules.json',
+    };
+  } catch (err) {
+    const { FIXED_ENVELOPE: E } = require('../core/schema.js');
+    const n = Math.round(E.tower_height_mm / (E.tower_height_mm - E.arm_bottom_mm));
+    return {
+      layers: n, bay: n <= 18 ? 1 : 2, arm: (E.arm_total_mm - E.top_mm[0]) / 2,
+      height: E.tower_height_mm, base: E.base_mm[0], top: E.top_mm[0],
+      section: '2x2', screw: E.screw_max,
+      source: 'schema 公式现算（reference 缺失）',
+    };
+  }
+})();
+
 function clampParams(q) {
   const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
   const p = {
-    layers: Math.round(num(q.layers, 9)),
-    bay: Math.round(num(q.bay, 1)),
-    arm: num(q.arm, 100),
-    height: num(q.height, 600),
-    base: num(q.base, 200),
-    top: num(q.top, 50),
-    section: String(q.section || '3x3'),
-    screw: Math.round(num(q.screw, 6)),
+    layers: Math.round(num(q.layers, REF_DEFAULTS.layers)),
+    bay: Math.round(num(q.bay, REF_DEFAULTS.bay)),
+    arm: num(q.arm, REF_DEFAULTS.arm),
+    height: num(q.height, REF_DEFAULTS.height),
+    base: num(q.base, REF_DEFAULTS.base),
+    top: num(q.top, REF_DEFAULTS.top),
+    section: String(q.section || REF_DEFAULTS.section),
+    screw: Math.round(num(q.screw, REF_DEFAULTS.screw)),
     topology: String(q.topology || 'v3').toLowerCase(),
   };
   const notes = [];

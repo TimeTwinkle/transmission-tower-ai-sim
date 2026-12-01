@@ -241,6 +241,28 @@
     return out;
   }
 
+  /* LLM 嵌套输出（tower-extract）→ 前端扁平契约：
+   *   material.* / design_init.* 提升到顶层（前端读 exd.E_GPa / exd.tower_height_mm）；
+   *   model / reported_results / evidence / unresolved / boundary / doc_type / summary 原样保留；
+   *   evidence 数组转 {field:{raw,line}} 对象（design.html 按字段名读证据行）。 */
+  function flattenLlmExtract(d) {
+    if (!d || typeof d !== 'object') return {};
+    var out = {};
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+    ['design_init', 'material'].forEach(function (g) {
+      var o = d[g];
+      if (o && typeof o === 'object') Object.keys(o).forEach(function (f) {
+        if (out[f] == null && o[f] != null) out[f] = o[f];
+      });
+    });
+    if (Array.isArray(out.evidence)) {
+      var emap = {};
+      out.evidence.forEach(function (e) { if (e && e.field != null) emap[e.field] = { raw: e.raw, line: e.line }; });
+      out.evidence = emap;
+    }
+    return out;
+  }
+
   /* ---------- 4. 文件分类与整文件通道（契约修复报告） ---------- */
   var TEXT_EXT = ['dxf', 'txt', 'md', 'csv', 'log', 'json', 'xml', 'mct', 'dat'];
   var IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff'];
@@ -357,14 +379,23 @@
       if (/\/api\/parse\/cad$/.test(p)) {
         return sbPost('tower-parse-cad', { text: body.text, filename: body.filename, file_base64: body.file_base64 || body.base64 }, { auth: auth });
       }
-      /* 计算书：tower-extract 规则+LLM 合并，结果铺平 */
+      /* 计算书：tower-extract LLM 嵌套输出 → 展平到前端扁平契约 + 透传 model 供画布渲染 */
       if (/\/api\/parse\/design-book$/.test(p)) {
         return sbPost('tower-extract', { text: body.text, filename: body.filename, file_base64: body.file_base64 || body.base64 }, { auth: auth })
           .then(function (d) {
-            if (d && d.data) return {
-              ok: true, extracted: d.data.extracted || d.data, evidence: d.data.evidence || {},
-              structure_classification: d.data.structure_classification || {}, note: d.note || ''
-            };
+            if (d && d.data) {
+              var flat = flattenLlmExtract(d.data);
+              return {
+                ok: true,
+                extracted: flat,
+                evidence: flat.evidence || {},
+                structure_classification: flat.structure_classification ||
+                  (flat.doc_type ? { is_tower: flat.doc_type === 'tower_design_calc', confidence: flat.doc_type === 'tower_design_calc' ? 0.9 : 0 } : {}),
+                /* LLM 抽到逐杆几何（model.nodes/bars）→ 透传给前端灌画布；画布内容 = 计算书内容 */
+                model: (d.data.model && (d.data.model.nodes || d.data.model.bars)) ? d.data.model : null,
+                note: d.note || ''
+              };
+            }
             return d;
           });
       }
@@ -530,6 +561,7 @@
     V2_SECTIONS: V2_SECTIONS, LOAD_KG: LOAD_KG, DEFAULT_CRITERIA: DEFAULT_CRITERIA,
     toV2: toV2, withCriteriaCompat: withCriteriaCompat,
     normalizeReadResult: normalizeReadResult, normalizeIntake: normalizeIntake, normalizeSolveResult: normalizeSolveResult,
+    flattenLlmExtract: flattenLlmExtract,
     classifyFile: classifyFile, decodeBase64Utf8: decodeBase64Utf8,
     sbGet: sbGet, sbPost: sbPost, supaRoute: supaRoute, intakeExtract: intakeExtract,
     probeHealth: probeHealth,

@@ -23,8 +23,15 @@
   --wb-mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
   --wb-shadow:0 1px 2px rgba(20,35,55,.05),0 8px 24px rgba(20,35,55,.06);
 }
-/* ---- 主题：5套配色（.wb-dark 基础上叠加） ---- */
-/* 1. 琥珀金（默认，即 wb-dark 原样） */
+/* ---- 主题：色板（.wb-dark 基础上叠加）· 默认琥珀金 ---- */
+/* 1. 琥珀金（默认 · 深色） */
+body.wb-theme-amber{
+  --wb-bg:#15110a; --wb-surface:#1d1810; --wb-surface2:#241d12; --wb-surface3:#2c2519;
+  --wb-ink:#f0e6d2; --wb-ink2:#c0b090; --wb-ink3:#8a7d5e;
+  --wb-line:#3a3020; --wb-line2:#554730;
+  --wb-brand:#e8b84a; --wb-brand2:#c4901e; --wb-soft:#2a2312; --wb-brandline:#5a4a20;
+  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
+}
 /* 2. 青石墨 */
 body.wb-theme-slate{
   --wb-bg:#0f1520; --wb-surface:#151d28; --wb-surface2:#1a2432; --wb-surface3:#213044;
@@ -57,6 +64,39 @@ body.wb-theme-ember{
   --wb-brand:#e87830; --wb-brand2:#c45a10; --wb-soft:#2e2010; --wb-brandline:#4a3820;
   --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
 }
+/* 6. 玫晶 */
+body.wb-theme-rose{
+  --wb-bg:#1a0d14; --wb-surface:#241018; --wb-surface2:#2c1520; --wb-surface3:#382030;
+  --wb-ink:#f0d8e0; --wb-ink2:#c098a8; --wb-ink3:#8a6078;
+  --wb-line:#4a2a3a; --wb-line2:#6a3a50;
+  --wb-brand:#e85a8a; --wb-brand2:#c0306a; --wb-soft:#2e1820; --wb-brandline:#5a2a40;
+  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
+}
+/* 7. 冰蓝 */
+body.wb-theme-ice{
+  --wb-bg:#0a1420; --wb-surface:#101c2c; --wb-surface2:#162438; --wb-surface3:#1e3048;
+  --wb-ink:#d8e8f4; --wb-ink2:#90a8c0; --wb-ink3:#5e7890;
+  --wb-line:#243a52; --wb-line2:#3a5270;
+  --wb-brand:#5ac0f0; --wb-brand2:#2098d0; --wb-soft:#142434; --wb-brandline:#2e5a75;
+  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
+}
+/* 8. 石墨（纯中性深灰） */
+body.wb-theme-graphite{
+  --wb-bg:#111318; --wb-surface:#191c24; --wb-surface2:#20242e; --wb-surface3:#2a2f3a;
+  --wb-ink:#dce2ec; --wb-ink2:#909aab; --wb-ink3:#5e6878;
+  --wb-line:#2e3442; --wb-line2:#444c5e;
+  --wb-brand:#8a94a8; --wb-brand2:#6a7488; --wb-soft:#1e222c; --wb-brandline:#3a4050;
+  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
+}
+/* ---- 主题切换面板（色板网格，点即时切换） ---- */
+.wb-theme-panel{position:fixed;top:54px;right:14px;z-index:9990;display:none;grid-template-columns:1fr 1fr;gap:8px;
+  background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:12px;padding:12px;box-shadow:var(--wb-shadow)}
+.wb-theme-opt{display:flex;align-items:center;gap:8px;border:1px solid var(--wb-line);border-radius:8px;
+  padding:8px 10px;background:var(--wb-surface2);color:var(--wb-ink);cursor:pointer;font-size:12px}
+.wb-theme-opt:hover{border-color:var(--wb-brand)}
+.wb-theme-opt.on{border-color:var(--wb-brand);background:var(--wb-soft)}
+.wb-theme-opt .sw{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.25);display:inline-block}
+.wb-theme-opt .lb{font-weight:700}
 
 /* ================= 入口模式门（全屏覆盖，首屏第一层） ================= */
 .wb-mode-gate{position:fixed;inset:0;z-index:300;background:var(--wb-bg);
@@ -78,6 +118,15 @@ body.wb-theme-ember{
 .wb-gate-opt .wb-gopt-d{font-size:10.5px;color:var(--wb-ink3);line-height:1.4}
 .wb-gate-note{margin-top:18px;font-size:10.5px;color:var(--wb-ink3);text-align:center}
 @media(max-width:480px){.wb-gate-opts{grid-template-columns:1fr}}
+/* 五板块入口：两列卡片，列内是按钮 */
+.wb-gate-col{align-items:stretch;cursor:default;min-height:0;gap:4px}
+.wb-gate-col:hover{border-color:var(--wb-line);background:var(--wb-surface2)}
+.wb-gate-item{display:flex;flex-direction:column;gap:2px;text-align:left;margin-top:6px;padding:8px 10px;
+  border:1px solid var(--wb-line);border-radius:8px;background:var(--wb-surface);color:var(--wb-ink);
+  font:600 12px/1.35 var(--wb-font);cursor:pointer;transition:border-color .16s,background .16s}
+.wb-gate-item small{font-weight:400;font-size:10px;color:var(--wb-ink3)}
+.wb-gate-item:hover{border-color:var(--wb-brand);background:var(--wb-soft)}
+.wb-gate-item.off{opacity:.45;cursor:not-allowed}
 
 /* ---- 视口锁死 ---- */
 html.wb-on,body.wb-on{height:100%!important;overflow:hidden!important}
@@ -108,6 +157,52 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 #wbShell.wb-ribbon-off{grid-template-rows:var(--wb-top-h) 0 minmax(0,1fr) var(--wb-status-h)}
 #wbShell.wb-side-off{grid-template-columns:0 minmax(0,1fr)}
 #wbShell.wb-ribbon-off>.wb-ribbon,#wbShell.wb-side-off>.wb-side{display:none!important}
+/* 无侧栏页（解读 / 设计台）：栅格第一列归零，避免留 200px 空槽 */
+#wbShell.wb-noside{grid-template-columns:0 minmax(0,1fr)}
+#wbShell.wb-noside>.wb-side{display:none!important}
+/* 状态栏可隐藏 */
+#wbShell.wb-status-off{grid-template-rows:var(--wb-top-h) auto minmax(0,1fr) 0}
+#wbShell.wb-status-off>.wb-status{display:none!important}
+
+/* ================= 解读页顶部锚点目录 ================= */
+.wb-anchors{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:7px 12px;background:var(--wb-surface);border-bottom:1px solid var(--wb-line)}
+.wb-anchors .an-g{display:flex;align-items:center;gap:4px;padding-right:8px;margin-right:4px;
+  border-right:1px solid var(--wb-line)}
+.wb-anchors .an-glab{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--wb-ink3);text-transform:uppercase}
+.wb-anchors .an-l{border:1px solid transparent;background:transparent;color:var(--wb-ink2);
+  font-size:11.5px;padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.wb-anchors .an-l:hover{background:var(--wb-surface2);color:var(--wb-ink)}
+.wb-anchors .an-l.on{background:var(--wb-brand);color:#14181f;font-weight:700}
+
+/* ================= 更多工具（替代 CAD 工具栏） ================= */
+.wb-more{flex:none;border-top:1px solid var(--wb-line);background:var(--wb-surface)}
+.wb-more>summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:11px;font-weight:800;
+  letter-spacing:.08em;color:var(--wb-ink3);text-transform:uppercase}
+.wb-more>summary::-webkit-details-marker{display:none}
+.wb-more[open]>summary{color:var(--wb-ink)}
+.wb-more .wb-more-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 10px 10px}
+.wb-more .wb-more-lab{grid-column:1 / -1;font-size:10px;color:var(--wb-ink3);margin-top:4px}
+.wb-more .wb-tool{padding:6px 7px;font-size:11px;border:1px solid var(--wb-line);border-radius:6px;
+  background:var(--wb-bg);color:var(--wb-ink2);cursor:pointer;text-align:left}
+.wb-more .wb-tool:hover{border-color:var(--wb-brand);color:var(--wb-ink)}
+
+/* 工具栏浮层（顶栏「更多工具」） */
+.wb-more-panel{position:fixed;top:calc(var(--wb-top-h) + 6px);right:12px;z-index:9998;
+  display:none;grid-template-columns:repeat(3,minmax(120px,auto));gap:5px 8px;
+  max-height:70vh;overflow:auto;padding:12px;border:1px solid var(--wb-line);
+  border-radius:10px;background:var(--wb-surface);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.wb-more-panel .mp-lab{grid-column:1/-1;font-size:10px;font-weight:800;letter-spacing:.08em;
+  color:var(--wb-ink3);text-transform:uppercase;margin-top:4px}
+.wb-more-panel .mp-btn{display:flex;align-items:center;gap:6px;padding:7px 9px;font-size:12px;
+  border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-bg);color:var(--wb-ink2);cursor:pointer;text-align:left}
+.wb-more-panel .mp-btn:hover{border-color:var(--wb-brand);color:var(--wb-ink)}
+.wb-more-panel .mp-btn .ic{color:var(--wb-brand);font-size:12px;width:14px;text-align:center}
+
+/* 状态栏折叠按钮 */
+.wb-sfold{margin-left:8px;border:1px solid var(--wb-line);background:var(--wb-bg);
+  color:var(--wb-ink3);border-radius:4px;font-size:10px;line-height:1;padding:3px 6px;cursor:pointer}
+.wb-sfold:hover{color:var(--wb-ink);border-color:var(--wb-brand)}
 
 /* ================= 顶栏 ================= */
 .wb-top{grid-area:top;display:flex;align-items:center;min-width:0;
@@ -163,8 +258,14 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 /* 入口视图（模式门）占满主工作区：打开工作台先选体系，不是工作台里的一层 */
 .wb-stage>[data-wb-view="mode"],.wb-stage .wrap>[data-wb-view="mode"]{min-height:100%}
 .wb-stage [data-wb-view="mode"] .fw-workbench{min-height:100%}
-body.wb-real #fwL1{display:none!important} /* 身份已在模式门选过，正式体系不再重复 */
-body.wb-real .fw-workbench .fw-level{margin-top:2px}
+/* 身份已在入口模式门选过（顶栏徽标可重选），任何体系下解读页都不再出现"使用方式"二次分流 */
+body.wb-real #fwL1, body.wb-demo #fwL1, body.wb-mode-none #fwL1{display:none!important}
+body.wb-real .fw-workbench .fw-level, body.wb-demo .fw-workbench .fw-level{margin-top:2px}
+/* 已选身份时，工作流头部不再重复"选择使用方式"，直接进输入/过程/输出三列 */
+body.wb-real .fw-wb-head, body.wb-demo .fw-wb-head{display:none}
+body.wb-real #fwNote, body.wb-demo #fwNote{margin-top:4px}
+/* 身份已锁定时，"第二级·真实用户路径"的标题行不再显示（其下 L2 选择仍保留） */
+body.wb-demo .fw-level2 > .fw-level, body.wb-mode-none .fw-level2 > .fw-level{display:none}
 
 /* ================= CAD 式工具栏（可开可关） ================= */
 .wb-ribbon{grid-area:ribbon;display:flex;align-items:stretch;gap:0;min-width:0;

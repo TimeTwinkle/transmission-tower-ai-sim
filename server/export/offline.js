@@ -36,6 +36,11 @@ function readJsonFile(p) {
   return JSON.parse(fs.readFileSync(p, 'utf8'));
 }
 
+/* 数值格式化（2026-12-01）：null/缺值 → '—'，绝不 Number(null)=0 打成 0.0000 */
+const num = (v, n = 4) => (v == null || v === '' || !Number.isFinite(Number(v)) ? '—' : Number(v).toFixed(n));
+/* 三态标签：通过 / 不通过 / 不可判定（缺输入） */
+const passText = (x) => (x == null || x.ratio == null || x.pass == null) ? '不可判定' : (x.pass ? '通过' : '未通过');
+
 function sha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
@@ -46,11 +51,11 @@ function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, ent
 
   const levelRows = levels.map(({ n, j }) => {
     const c3 = (j.criteria || []).find((c) => c.id === 'C-3') || {};
-    return `| L${n} ${j.load_desc || ''} | ${Number(j.responses.deflection_mm).toFixed(4)} mm | ${Number(j.responses.member_stress_MPa).toFixed(4)} MPa | ${Number(c3.ratio).toFixed(4)} | ${c3.pass ? '通过' : '失稳'} |`;
+    return `| L${n} ${j.load_desc || ''} | ${num(j.responses.deflection_mm)} mm | ${num(j.responses.member_stress_MPa)} MPa | ${num(c3.ratio)} | ${passText(c3)} |`;
   }).join('\n');
 
   const ladderRows = (seq.section_ladder || []).map((r) =>
-    `| ${r.section} | ${Number(r.A).toFixed(2)} | ${Number(r.I_min).toFixed(4)} | ${Number(r.lambda).toFixed(1)} | ${Number(r.sigma_cr_MPa).toFixed(4)} | ${Number(r.ratio).toFixed(4)} | ${r.pass ? '通过' : '失稳'} |`
+    `| ${r.section} | ${num(r.A, 2)} | ${num(r.I_min)} | ${num(r.lambda, 1)} | ${num(r.sigma_cr_MPa)} | ${num(r.ratio)} | ${passText(r)} |`
   ).join('\n');
 
   const limitRows = (limitations.items || []).map((s, i) => `${i + 1}. ${s}`).join('\n');
@@ -65,17 +70,17 @@ function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, ent
     const c3 = (j.criteria || []).find((c) => c.id === 'C-3') || {};
     const c2 = (j.criteria || []).find((c) => c.id === 'C-2') || {};
     const c5 = (j.criteria || []).find((c) => c.id === 'C-5') || {};
-    return `| G${n} ${j.label} | ${Number(j.responses.deflection_mm).toFixed(2)} mm | ${Number(j.responses.member_stress_MPa).toFixed(2)} MPa | ${Number(c2.ratio).toFixed(2)} | ${Number(c3.ratio).toFixed(4)} | ${Number(c5.ratio).toFixed(2)} |`;
+    return `| G${n} ${j.label} | ${num(j.responses.deflection_mm, 2)} mm | ${num(j.responses.member_stress_MPa, 2)} MPa | ${num(c2.ratio, 2)} | ${num(c3.ratio)} | ${num(c5.ratio, 2)} |`;
   }).join('\n');
 
   const gen3Rows = gen3Levels.map(({ n, j }) => {
     const c = (id) => (j.criteria || []).find((x) => x.id === id) || {};
-    return `| G3-${n} ${j.label} | ${Number(j.responses.deflection_mm).toFixed(4)} mm | ${Number(j.responses.member_stress_MPa).toFixed(3)} MPa | ${Number(c('C-1').ratio).toFixed(3)} | ${Number(c('C-2').ratio).toFixed(3)} | ${Number(c('C-3').ratio).toFixed(3)} | ${Number(c('C-4').ratio).toFixed(3)} | ${Number(c('C-5').ratio).toFixed(3)} | ${Number(c('C-6').ratio).toFixed(3)} | ${j.all_pass ? '全通过' : '未通过'} |`;
+    return `| G3-${n} ${j.label} | ${num(j.responses.deflection_mm)} mm | ${num(j.responses.member_stress_MPa, 3)} MPa | ${num(c('C-1').ratio, 3)} | ${num(c('C-2').ratio, 3)} | ${num(c('C-3').ratio, 3)} | ${num(c('C-4').ratio, 3)} | ${num(c('C-5').ratio, 3)} | ${num(c('C-6').ratio, 3)} | ${j.all_pass ? '全通过' : '未通过'} |`;
   }).join('\n');
 
   const genMatRows = genMatLevels.map(({ n, j }) => {
     const c = (id) => (j.criteria || []).find((x) => x.id === id) || {};
-    return `| G4-${n} ${j.label} | ${Number(j.responses.deflection_mm).toFixed(4)} mm | ${Number(j.responses.member_stress_MPa).toFixed(3)} MPa | ${Number(c('C-1').ratio).toFixed(3)} | ${Number(c('C-2').ratio).toFixed(3)} | ${Number(c('C-3').ratio).toFixed(3)} | ${Number(c('C-4').ratio).toFixed(3)} | ${Number(c('C-5').ratio).toFixed(3)} | ${Number(c('C-6').ratio).toFixed(3)} | ${j.all_pass ? '全通过' : '未通过'} |`;
+    return `| G4-${n} ${j.label} | ${num(j.responses.deflection_mm)} mm | ${num(j.responses.member_stress_MPa, 3)} MPa | ${num(c('C-1').ratio, 3)} | ${num(c('C-2').ratio, 3)} | ${num(c('C-3').ratio, 3)} | ${num(c('C-4').ratio, 3)} | ${num(c('C-5').ratio, 3)} | ${num(c('C-6').ratio, 3)} | ${j.all_pass ? '全通过' : '未通过'} |`;
   }).join('\n');
 
   const matRows = ((genMat && genMat.material_usage && genMat.material_usage.rows) || []).map((r) => {
@@ -86,8 +91,8 @@ function buildReadme({ group, generatedAt, frozen, levels, seq, limitations, ent
   const iterRows = ((iteration && iteration.matrix) || []).map((r) => {
     const l2 = r.cases.level2_6kg_asym || {};
     const cr = l2.criteria || {};
-    const q = (id) => (cr[id] ? Number(cr[id].ratio).toFixed(3) : '—');
-    return `| ${r.topology} | ${r.section} | ${r.counts.nodes}/${r.counts.bars} | ${Number(l2.deflection_mm).toFixed(3)} | ${q('C-1')} | ${q('C-2')} | ${q('C-3')} | ${q('C-4')} | ${q('C-5')} | ${q('C-6')} | ${r.material ? r.material.status : '—'} | ${r.all_pass ? '全通过' : '失败'} |`;
+    const q = (id) => (cr[id] ? num(cr[id].ratio, 3) : '—');
+    return `| ${r.topology} | ${r.section} | ${r.counts.nodes}/${r.counts.bars} | ${num(l2.deflection_mm, 3)} | ${q('C-1')} | ${q('C-2')} | ${q('C-3')} | ${q('C-4')} | ${q('C-5')} | ${q('C-6')} | ${r.material ? r.material.status : '—'} | ${r.all_pass ? '全通过' : '失败'} |`;
   }).join('\n');
 
   return `# 输电塔 AI 辅助设计与仿真建模 · 离线证据包

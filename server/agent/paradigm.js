@@ -23,7 +23,7 @@ const { parseDesignBook } = require('../parse/designBook.js');
 const modelProvider = require('./model-provider.js');
 
 const VERSION = '2026-11-29.1';
-const FROZEN_FILE = path.join(__dirname, '..', 'data', 'param', 'criteria_frozen.json');
+const FROZEN_FILE = path.join(__dirname, '..', 'data', 'reference', 'criteria.json');
 
 function readFrozen() {
   try { return JSON.parse(fs.readFileSync(FROZEN_FILE, 'utf8')); } catch { return {}; }

@@ -11,13 +11,16 @@
   var KEY='tower3d_flow';
   var STAGES=[
     {n:1,name:'解读',      url:'./index.html',     desc:'来源与路径确认'},
-    {n:2,name:'设计台',    url:'./design.html',    desc:'参数化建模与验算'},
+    {n:2,name:'三维设计台',url:'./design.html',  desc:'参数化建模与验算'},
     {n:3,name:'生成器解剖',url:'./generator.html', desc:'过程回放与判据'},
     {n:4,name:'原件逐页',  url:'./reader.html',    desc:'依据与成果汇总'}
   ];
   var PATHS={
     demo:{label:'演示模式',hint:'内置示例 · 预填数据快速体验 · 不参与正式判据',demo:true,
       inputs:[],outputs:['演示说明','示例结论浏览']},
+    /* 演示 · 上传赛题：用户自带赛题文本跑通演示流程，产物仍标演示数据 */
+    upload:{label:'演示 · 上传赛题',hint:'用自己的赛题跑通演示流程 · 不参与正式判据',demo:true,
+      inputs:['上传赛题 PDF / DOCX / TXT，或粘贴文本'],outputs:['解读结论','示例成果浏览']},
     zero:{label:'从零设计',hint:'明确输入 → 专业中间环节 → 图件与计算书',
       inputs:['材料参数','几何参数','荷载工况','判据加载'],
       steps:[
@@ -26,7 +29,7 @@
         {id:'calc',   name:'强度计算',       desc:'服务端内核求解，输出逐判据结论',   api:'/api/solve'},
         {id:'sim',    name:'强度模拟',       desc:'多工况模拟，输出位移与内力',       api:'/api/design/simulate/all'},
         {id:'disp',   name:'强度位移分析',   desc:'位移场分级与最大挠度定位',         api:'/api/design/simulate'},
-        {id:'draw',   name:'导出图件',       desc:'正/侧视图 SVG + 计算书表格',       api:'/api/kernel/calc-book.csv'},
+        {id:'draw',   name:'导出图件',       desc:'正/侧视图 SVG（服务端按真实几何投影）', api:'/api/figure/svg?view=front'},
         {id:'book',   name:'汇总计算书',     desc:'汇编全部过程产物为计算书',         api:'/api/kernel/calc-book.html'}
       ],
       outputs:['正视图 SVG','侧视图 SVG','强度计算结果','模拟与位移分析','计算书']},
@@ -54,40 +57,48 @@
   function getArtifact(step){var s=state();return s.path&&s.artifacts[s.path]?s.artifacts[s.path][step]:null;}
   function reset(){try{localStorage.removeItem(KEY);}catch(e){}}
 
-  /* ---------- 门控：禁止跳过 ---------- */
+  /* ---------- 门控：禁止跳过（只出顶部行内提示，不再全屏遮罩） ---------- */
+  function isDemo(s){return s.path==='demo'||s.path==='upload';}
+  function inlineHint(msg){
+    var host=document.getElementById('flowHint');
+    if(!host){
+      host=document.createElement('div');host.id='flowHint';
+      host.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10000;'+
+        'max-width:80vw;background:#3a2a12;border:1px solid #8a6a2a;color:#f2d98c;border-radius:8px;'+
+        'padding:6px 14px;font-size:12px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35);'+
+        'transition:opacity .25s;pointer-events:none';
+      document.body.appendChild(host);
+    }
+    host.textContent=msg;host.style.opacity='1';
+    clearTimeout(host.__t);host.__t=setTimeout(function(){host.style.opacity='0';},2600);
+  }
   function gate(n){
     var s=state();
-    if(n<=s.unlocked)return true;
+    if(n<=s.unlocked||isDemo(s))return true;
     var prev=STAGES[Math.max(0,n-2)];
-    var mask=document.createElement('div');mask.className='gate-mask';
-    mask.innerHTML='<div class="gate-box"><h3>请先完成第 '+s.unlocked+' 步</h3>'+
-      '<p>流程按顺序推进，禁止跳过解读或中间环节。<br>当前进度：'+STAGES[s.unlocked-1].name+
-      '；目标环节：'+STAGES[n-1].name+'。</p>'+
-      '<button class="btn primary" id="gateBack">返回「'+prev.name+'」</button> '+
-      '<button class="btn" id="gateReset">重新开始</button></div>';
-    document.body.appendChild(mask);
-    var b=document.getElementById('gateBack');if(b)b.onclick=function(){location.href=prev.url;};
-    var r=document.getElementById('gateReset');if(r)r.onclick=function(){reset();location.href=STAGES[0].url;};
+    inlineHint('需先完成上一步「'+prev.name+'」才能进入「'+STAGES[n-1].name+'」');
     return false;
   }
 
   /* ---------- 顶栏 + 步骤条 ---------- */
   function renderTopbar(n){
-    var s=state(),p=PATHS[s.path];
+    var s=state(),p=PATHS[s.path],demo=isDemo(s);
     var bar=document.getElementById('topbar');if(!bar)return;
     var steps=STAGES.map(function(st,i){
-      var cls=st.n===n?'on':(st.n<s.unlocked?'done':(st.n<=s.unlocked?'done':'lock'));
-      var click=(st.n<=s.unlocked&&st.n!==n)?'data-go="'+st.url+'"':'';
+      var open=demo||st.n<=s.unlocked;
+      var cls=st.n===n?'on':(open?'done':'lock');
+      var click=(open&&st.n!==n)?'data-go="'+st.url+'"':(open?'':'data-lock="'+st.n+'"');
       var sep=i<STAGES.length-1?'<span class="stp-sep"></span>':'';
-      return '<button class="stp '+cls+'" '+click+' title="'+st.desc+(st.n>s.unlocked?'（未解锁）':'')+'">'+
+      return '<button class="stp '+cls+'" '+click+' title="'+st.desc+(open?'':'（需先完成上一步）')+'">'+
              '<span class="n">'+st.n+'</span><span>'+st.name+'</span></button>'+sep;
     }).join('');
-    var pathTag=p?'<span class="tb-path '+(s.path==='demo'?'demo':(s.path==='zero'?'zero':''))+'">'+p.label+(p.demo?' · 演示':'')+'</span>':'';
+    var pathTag=p?'<span class="tb-path '+(p.demo?'demo':(s.path==='zero'?'zero':''))+'">'+p.label+(p.demo?' · 演示':'')+'</span>':'';
     bar.innerHTML='<div class="tb-brand"><span class="tb-mark">T</span><span class="tb-name">输电塔 AI 辅助设计与仿真建模</span>'+
       '<span class="tb-sub">单一真源 · Node 内核</span></div>'+
       '<span class="tb-conn" id="connBadge"><span class="dot"></span><span id="connText">探测内核…</span></span>'+
       pathTag+'<div class="stepper">'+steps+'</div>';
     bar.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){location.href=b.getAttribute('data-go');};});
+    bar.querySelectorAll('[data-lock]').forEach(function(b){b.onclick=function(){gate(Number(b.getAttribute('data-lock')));};});
     probeConn();
   }
   function probeConn(){

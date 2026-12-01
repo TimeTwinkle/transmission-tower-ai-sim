@@ -20,11 +20,31 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const schema = require('../core/schema.js');
+const caseValues = require('../core/case-values.js');
+const loadcases = require('../core/loadcases.js');   /* 工况单一真源（数据驱动 · 不写死 3 段） */
+const stabilityLib = require('../core/stability.js'); /* 稳定系数曲线库（按材料体系选择） */
+
+/* 内置赛题用例的判据参数（2026-12-01）：数值零内置后，NODE 层的判据参数
+ * 必须显式传入；这里读 reference/criteria.json（内置赛题自己的参数），不写死在代码里。 */
+const CRIT_REF = path.join(__dirname, '..', 'data', 'reference', 'criteria.json');
+function builtinCriteriaConfig(material) {
+  try {
+    const d = JSON.parse(fs.readFileSync(CRIT_REF, 'utf8'));
+    const df = d.design_factors || {};
+    const as = d.assumptions || {};
+    const system = (material && material.system) || schema.MATERIAL_REFERENCE.system || null;
+    const stab = stabilityLib.resolve({ system });   /* 未就绪 → null → 内核回落 Euler 上界并标注 */
+    return Object.assign({
+      gamma_R: df.gamma_m, euler_mu: df.euler_mu,
+      screw_pullout_N: as.screw_pullout_N,
+      overturn_FS_min: df.fs_overturn_req,
+      deflection_ratio_den: df.deflection_ratio_den,
+      glue_shear_MPa: as.glue_shear_MPa, glue_area_mm2: as.glue_area_mm2,
+    }, stab ? { stability: stab } : {});
+  } catch (e) { return {}; }
+}
 
 const VERSION = '2026-11-29.1';
-const FROZEN_FILE = path.join(__dirname, '..', 'data', 'param', 'criteria_frozen.json');
-
-function frozen() { try { return JSON.parse(fs.readFileSync(FROZEN_FILE, 'utf8')); } catch { return {}; } }
 const t0 = () => process.hrtime.bigint();
 const msSince = (a) => Math.round(Number(process.hrtime.bigint() - a) / 1e4) / 100;
 
@@ -32,13 +52,13 @@ const msSince = (a) => Math.round(Number(process.hrtime.bigint() - a) / 1e4) / 1
  * 构造合法 v1 求解请求。上传赛题抽不到的字段，用冻结组兜底并显式标注，
  * 绝不把兜底值伪装成「从该计算书抽取的值」。
  */
-function buildSolveInput(extracted, loadCase, frozenDoc) {
-  const f = frozenDoc || frozen();
-  /* 冻结组为回退基准；任何抽取值若不满足内核契约，一律拒绝并回退，绝不硬塞给求解器 */
-  const dv = Object.assign({}, (f.structure && f.structure.design_variables) || {}, {
+function buildSolveInput(extracted, loadCase) {
+  /* 案例取值为回退基准；任何抽取值若不满足内核契约，一律拒绝并回退，绝不硬塞给求解器 */
+  const cv = caseValues.load();
+  const dv = Object.assign({}, cv.design_values || {}, {
     taper_ratio: 0.15, arm_overhang_mm: 250, arm_height_mm: 85, section_id: '2x2', screw_count: 6,
   });
-  const env = (f.structure && f.structure.envelope) || {};
+  const env = cv.envelope || {};
   const e = extracted || {};
   const rejected = [];
   const provenance = {};
@@ -86,6 +106,7 @@ function buildSolveInput(extracted, loadCase, frozenDoc) {
     solver: 'formula',
     load_case: loadCase,
     material,
+    criteria_config: builtinCriteriaConfig(material),   /* 判据参数显式传入（数值零内置 · 2026-12-01） */
     structure: {
       preset: 'transmission_tower',
       design_variables: dv,
@@ -208,14 +229,13 @@ function enforce(ctx) {
   ctx = ctx || {};
   const kernel = ctx.kernel, planTower = ctx.planTower;
   if (!kernel || typeof kernel.solve !== 'function') return { ok: false, error: '缺少真实计算内核', computed_on: 'server' };
-  const fdoc = frozen();
-  const cases = Object.keys(schema.LOAD_CASES);
+  const cases = loadcases.getCaseIds();   /* 数据驱动：读 reference/loadcases.json · 不写死 3 段 */
   const started = t0();
 
   const kernelResults = [];
   const inputRejections = [];
   for (const lc of cases) {
-    const input = buildSolveInput(ctx.extracted || {}, lc, fdoc);
+    const input = buildSolveInput(ctx.extracted || {}, lc);
     const r = runKernel(kernel, input);
     (input.rejected || []).forEach(x => inputRejections.push(Object.assign({ load_case: lc }, x)));
     kernelResults.push({ load_case: lc, input_provenance: input.provenance, input_rejections: input.rejected, frozen_defaults_used: input._frozen_defaults_used, validation: schema.validateInput(input), ...r });
@@ -293,5 +313,5 @@ function enforce(ctx) {
 }
 
 module.exports = {
-  VERSION, enforce, buildSolveInput, runKernel, runGeometry, verifyClaims, frozen,
+  VERSION, enforce, buildSolveInput, runKernel, runGeometry, verifyClaims, caseValues,
 };

@@ -1,0 +1,47 @@
+{
+  "name": "l3-defaults · 35 字段三层分组的 L3 标准名小库（通用默认 + 背书）",
+  "version": "l3-1.0",
+  "updated": "2026-12-01",
+  "note": "L3 档：同一份本地固定文件（无 LLM），供 35 字段三层分组展示兜底，不允许无标空白。每条带 standard_name（标准名）+ source（背书：规范条款/科研论文/赛题示例）。数值口径：kind=l3_example 的 value 为『示例/建模假定』，非判据（判规数值仍随 L1 上传约束声明走，见 §19.15.7⑥/#88/#91）；kind=standard_backing 的 value 可为 null，只给标准名+出处，标记需 L1 声明。本文件由 l3-defaults.js 读入并算 sha256 落痕（前端来源防守 #87④）。",
+  "defaults": {
+    "geom.tower_height": { "value": 600, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·塔身高度", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+    "geom.base_width": { "value": 200, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·底面宽度", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+    "geom.top_width": { "value": 50, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·顶面宽度", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+    "geom.layer_count": { "value": 2, "unit": "层", "kind": "l3_example", "standard_name": "通用塔型·节间层数", "source": "建模假定：层数由塔高/层高推得（derive-design 规则）" },
+    "geom.cross_arm_length": { "value": 500, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·横担水平总长", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+    "geom.cross_arm_count": { "value": 1, "unit": "个", "kind": "l3_example", "standard_name": "通用塔型·横担数量", "source": "建模假定：单横担" },
+    "geom.hanging_point_spacing": { "value": 500, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·挂载点间距", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+    "geom.base_plate_size": { "value": 300, "unit": "mm", "kind": "l3_example", "standard_name": "赛题外廓·底板尺寸", "source": "word_19 内置赛题参考值（赛题口径）·非判据" },
+
+    "load.weight_per_unit": { "value": 2, "unit": "kg", "kind": "l3_example", "standard_name": "LOAD_CASES·单侧一级挂重", "source": "内置工况 level1_4kg_sym（每侧 2kg）·演示口径" },
+    "load.total_weight": { "value": 4, "unit": "kg", "kind": "l3_example", "standard_name": "LOAD_CASES·一级荷载总重", "source": "内置工况 level1_4kg_sym·演示口径" },
+    "load.load_stage_count": { "value": 3, "unit": "级", "kind": "l3_example", "standard_name": "LOAD_CASES·荷载级数", "source": "内置三级工况（L1/L2/L3）·演示口径" },
+    "load.hold_time": { "value": 10, "unit": "s", "kind": "l3_example", "standard_name": "LOAD_CASES·持荷时间", "source": "内置工况 hold_s=10·演示口径" },
+    "load.symmetric_pattern": { "value": "对称", "unit": "", "kind": "standard_backing", "standard_name": "通用加载·对称挂载", "source": "对称加载为结构竞赛默认加载方式" },
+    "load.asymmetric_ratio": { "value": 0, "unit": "", "kind": "standard_backing", "standard_name": "通用加载·不对称比例", "source": "对称加载时不对称比例为 0" },
+
+    "mat.density": { "value": 0.8, "unit": "g/cm³", "kind": "l3_example", "standard_name": "materials.json·竹材密度", "source": "word_19 竹材参考值（reference）·非判据" },
+    "mat.tensile_strength": { "value": 60, "unit": "MPa", "kind": "l3_example", "standard_name": "materials.json·顺纹抗拉强度", "source": "word_19 竹材参考值（reference）·非判据" },
+    "mat.compressive_strength": { "value": 30, "unit": "MPa", "kind": "l3_example", "standard_name": "materials.json·顺纹抗压强度", "source": "word_19 竹材参考值（reference）·非判据" },
+    "mat.elastic_modulus": { "value": 6, "unit": "GPa", "kind": "l3_example", "standard_name": "materials.json·弹性模量 E", "source": "word_19 竹材参考值（reference）·非判据" },
+    "mat.material_type": { "value": "集成竹材", "unit": "", "kind": "standard_backing", "standard_name": "材料体系默认·bamboo_custom", "source": "稳定曲线库 bamboo_custom（stability_curves.json·λc 法）" },
+    "mat.safety_factor": { "value": 1.5, "unit": "", "kind": "l3_example", "standard_name": "ASSUMPTIONS·材料安全系数", "source": "无出处建模假定·非判据（待试验标定）" },
+
+    "conn.screw_diameter": { "value": 4, "unit": "mm", "kind": "l3_example", "standard_name": "word_19·自攻螺丝直径", "source": "word_19 赛题参考值·非判据（#88 去案例 4mm 包络）" },
+    "conn.screw_count": { "value": 8, "unit": "颗", "kind": "l3_example", "standard_name": "word_19·自攻螺丝数量（≤）", "source": "word_19 赛题参考值·非判据（#88 去案例 8 颗包络）" },
+    "conn.bamboo_strip_count": { "value": null, "unit": "根", "kind": "standard_backing", "standard_name": "随截面规格·竹条数量", "source": "由截面选型梯决定（2x2→2 根 / 3x3→3 根 / 6x1→6 根）·需 L1 截面声明" },
+
+    "crit.deflection_limit": { "value": null, "unit": "mm 或 L/n", "kind": "standard_backing", "standard_name": "C-5 挠度限值", "source": "L1 上传约束声明驱动（§19.15.7⑥/#88 不内置）；通用按构件类别 L/n" },
+    "crit.stress_limit": { "value": null, "unit": "MPa", "kind": "standard_backing", "standard_name": "C-2 应力限值", "source": "L1 材料表驱动（f_cd 设计值）；标准值须除 γ_R" },
+    "crit.stability_limit": { "value": null, "unit": "", "kind": "standard_backing", "standard_name": "C-3 稳定系数", "source": "稳定曲线库按材料体系（stability_curves.json）；Euler 上界回落" },
+    "crit.overturning_factor": { "value": 1.5, "unit": "", "kind": "l3_example", "standard_name": "C-4 抗倾覆系数（最小）", "source": "ASSUMPTIONS overturn_FS_min=1.5·无出处建模假定·非判据" },
+    "crit.safety_factor_req": { "value": null, "unit": "", "kind": "standard_backing", "standard_name": "要求安全系数", "source": "L1 上传约束声明驱动（赛事口径随题）·不内置" },
+    "crit.displacement_allow": { "value": null, "unit": "mm", "kind": "standard_backing", "standard_name": "允许位移", "source": "L1 上传约束声明驱动·不内置" },
+    "crit.penalty_rule": { "value": null, "unit": "分", "kind": "standard_backing", "standard_name": "罚分规则", "source": "L1 赛事评分规则声明驱动·不内置（仅赛题口径）" },
+    "crit.tolerance": { "value": null, "unit": "mm", "kind": "standard_backing", "standard_name": "尺寸容差", "source": "L1 上传约束声明驱动·不内置" },
+
+    "bnd.support_condition": { "value": "固定", "unit": "", "kind": "standard_backing", "standard_name": "支座条件默认", "source": "格构输电塔默认柱脚固定约束" },
+    "bnd.fixed_nodes": { "value": 4, "unit": "个", "kind": "l3_example", "standard_name": "通用塔型·固定节点（四角柱脚）", "source": "建模假定：四角柱脚各 1 固定点" },
+    "bnd.size_limit": { "value": null, "unit": "mm", "kind": "standard_backing", "standard_name": "外形尺寸限制", "source": "L1 上传约束声明驱动（赛题外廓上限）·不内置" }
+  }
+}

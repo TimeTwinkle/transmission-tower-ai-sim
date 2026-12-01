@@ -13,8 +13,14 @@ const FIXED_ENVELOPE = {
   screw_d_mm: 4, screw_max: 8,
 };
 
+/** 材料特性参考值（L3 示例区 · 2026-12-01 降级）：
+ * 仅供预览/演示基线（/api/baseline）。判规数值一律由传入 material 驱动，
+ * 本表不再作判据兜底（缺材料特性 → 该判规不可判定）。换赛题换材料不受本表约束。 */
 const MATERIAL_REFERENCE = {
   density_g_cm3: 0.8, tensile_MPa: 60.0, compressive_MPa: 30.0, E_GPa: 6.0,
+  system: 'bamboo_custom',   /* 材料体系（选择稳定曲线用）：bamboo_custom / steel_gb50017 / timber_gb50005 / custom */
+  value_kind: 'reference',
+  note: 'L3 示例值（word_19 竹材参考值）· 非判据 · 判据数值须由 material 传入',
 };
 
 const SECTIONS = {
@@ -132,19 +138,19 @@ function resolveLoadCase(lc, customLoads) {
 }
 
 const CRITERIA_DEFS = [
-  { id: 'C-1', name: '柱脚脱开', threshold_source: '螺钉 ≤8 颗、每颗计 1g、直径 4mm 依据 word_19；单颗抗拔力 100N 为建模假定（待抽样标定）' },
-  { id: 'C-2', name: '强度超限', threshold_source: '顺纹抗拉 60MPa / 抗压 30MPa 为 word_19 材料参考值；reference 不得直接当设计值（word_4）' },
-  { id: 'C-3', name: '压杆失稳', threshold_source: '长细比限值 150 为建模假定（参照木结构常用值，待标定）；判据必须存在依据 markdown_2 块D' },
-  { id: 'C-4', name: '整体倾覆', threshold_source: '抗倾覆安全系数阈值 1.5 为建模假定（待标定）；二级不对称倾覆机制依据 markdown_10' },
-  { id: 'C-5', name: '横担挠度', threshold_source: '位移比 1/250 口径依据 word_15（负面样本中出现的验算比），限值 = H/250' },
-  { id: 'C-6', name: '胶接不足', threshold_source: '胶接抗剪强度 2MPa、节点胶接面积 400mm² 为建模假定（待标定）；判据存在依据 markdown_2 块D' },
+  { id: 'C-1', name: '柱脚脱开', threshold_source: '单颗抗拔力/螺钉数 = 输入驱动（L1 材料表/约束声明）；内置 100N/≤8 颗为赛题 word_19 参考值，仅作 L3 示例，缺声明即不可判定（2026-12-01 数值零内置）' },
+  { id: 'C-2', name: '强度超限', threshold_source: '材料特性由 L1 material 驱动：value_kind="design" 直接使用设计值；标准值/参考值须除以抗力分项系数 γ_R（cfg.gamma_R）——γ_R 属规范级参数（按材料规范取值），缺则不可判定。内置 60/30MPa 仅为示例，不作判据（2026-12-01）' },
+  { id: 'C-3', name: '压杆失稳', threshold_source: '双控（2026-12-01）：① 曲线法 R=σ/(φ·f_cd)，φ 由稳定曲线库按材料体系选择（reference/stability_curves.json：钢结构 a/b/c/d 就绪，木结构/竹材待录入，未就绪不猜→回落 ②）；② 回落：R=σ/(φ_imp·σ_cr)，无 φ_imp 即纯 Euler 上界并标 upper_bound；③ 屈服封顶 σ/f_cd；④ 构造长细比仅在声明 slenderness_limit 时参与。长细比单值 150 已剔除' },
+  { id: 'C-4', name: '整体倾覆', threshold_source: '抗倾覆稳定系数由 L1 声明（cfg.overturn_FS_min，按规范工况取值）；内置 1.5 为无出处假定，已不作兜底，缺声明即不可判定（2026-12-01）' },
+  { id: 'C-5', name: '横担挠度', threshold_source: '限值由 L1 声明：cfg.deflection_ratio_den（L/n，n 按构件类别取）或 cfg.deflection_allow_mm 直接给；H 取模型实际高度（不再用赛题常量 600）；内置 250 为赛题口径，已不作兜底（2026-12-01）' },
+  { id: 'C-6', name: '胶接不足', threshold_source: '胶接抗剪强度/胶接面积 = 输入驱动（L1 材料表/节点声明）；内置 2MPa/400mm² 为无出处建模假定，已不作兜底，缺声明即不可判定（2026-12-01 数值零内置）' },
 ];
 
 const ASSUMPTIONS = {
   poisson_ratio: 0.30, screw_pullout_N: 100.0, glue_shear_MPa: 2.0,
-  glue_area_mm2: 400.0, overturn_FS_min: 1.5, slenderness_max: 150.0,
+  glue_area_mm2: 400.0, overturn_FS_min: 1.5,
   bark_band_width_mm: 20.0,
-  note: '以上为建模假定，均待材料/节点参数试验标定（本版未执行，见需求书 §6.7）',
+  note: '以上为 L3 示例/建模假定值，2026-12-01 起不作判规兜底：判规数值全部由传入驱动，缺失即该判规不可判定（§16.3 三态）；均待材料/节点参数试验标定（需求书 §6.7）',
 };
 
 const SOLVERS = ['formula', 'surrogate', 'midas'];
@@ -165,8 +171,9 @@ function validateInput(p) {
   if (!st || typeof st !== 'object') return [...errs, 'structure 必须是对象'];
 
   const mat = p.material || {};
-  if (mat.value_kind !== undefined && !['reference', 'calibrated'].includes(mat.value_kind))
-    errs.push('material.value_kind 必须为 reference/calibrated');
+  // value_kind 语义（2026-12-01）：design=设计值（直接用）｜characteristic=标准值｜reference=参考值｜calibrated=实测标定
+  if (mat.value_kind !== undefined && !['design', 'characteristic', 'reference', 'calibrated'].includes(mat.value_kind))
+    errs.push('material.value_kind 必须为 design/characteristic/reference/calibrated');
 
   if (!SOLVERS.includes(p.solver)) errs.push(`solver 必须为 ${SOLVERS.join(' / ')} 之一`);
 

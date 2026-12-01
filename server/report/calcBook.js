@@ -30,6 +30,17 @@ function renderCalcBook(t) {
   const mesh = t.mesh || { kind: 'template', label: '旧模板' };
   const mat = t.material || null;
 
+  /* 0 模型健康检查（D4 门禁结果 · 由 /api/kernel/calc-book POST 附入；批次路径无此项则不渲染） */
+  const topo = t.topology || null;
+  const topoSec = topo ? `
+<h2>0 模型健康检查（求解前体检）</h2>
+<div class="meta">
+  <div><b>节点 / 杆件</b> ${topo.counts.nodes} / ${topo.counts.bars} · 连通块 ${topo.counts.components} · 固定点 ${topo.counts.fixed}</div>
+  <div><b>体检结论</b> ${topo.blocked ? '<span class="badge bad">硬错 · 已拦截</span>' : (topo.soft && topo.soft.length ? '<span class="badge" style="background:#fdf3e2;color:#8a5605">软问题 · 需复核</span>' : '<span class="badge ok">健全</span>')}</div>
+</div>
+${(topo.hard && topo.hard.length ? topo.hard : (topo.soft || [])).map((i) => `<div class="note">${esc(i.type)}${i.node_id ? '（节点 ' + esc(i.node_id) + '）' : i.bar_id ? '（杆 ' + esc(i.bar_id) + '）' : ''}：${esc(i.msg)}</div>`).join('') || '<div class="note">无问题项。</div>'}
+${topo.boundary_suggestion ? `<div class="formula">柱脚/挂点未显式指定 → 按几何规则建议：固定 [${esc(topo.boundary_suggestion.fixed_nodes.join(', '))}] · 挂点 [${esc(topo.boundary_suggestion.load_nodes.join(', '))}]（${esc(topo.boundary_suggestion.confidence)} · ${esc(topo.boundary_suggestion.note)}）</div>` : ''}` : '';
+
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>结构计算书 · ${esc(t.load_case)} · ${esc(t.case_id)}</title>
 <style>
@@ -72,6 +83,7 @@ button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--line)
   <div><b>内核 SHA-256</b> <span style="font-family:Consolas;font-size:10px">${esc(t.kernel_sha256.slice(0, 24))}…</span></div>
 </div>
 
+${topoSec}
 <h2>1 荷载：kg 如何变成挂点力</h2>
 <table><thead><tr><th>侧</th><th>挂点</th><th>坐标 (mm)</th><th>质量 (kg)</th><th>换算</th><th>力 (N)</th><th>作用 DOF</th></tr></thead><tbody>${loadRows}</tbody></table>
 <div class="formula">持荷 ${fmt(lc.hold_s, 1)} s · 重力加速度 g = ${lc.gravity_ms2} m/s²
@@ -131,7 +143,13 @@ ${b ? `<h3>${esc(focusId)} 逐步算式</h3><ol class="steps">${b.steps.map((s) 
 
 <h2>10b 六条判据（同一张网）</h2>
 <table><thead><tr><th>判据</th><th>R</th><th>结论</th><th>算式</th><th>输入</th></tr></thead><tbody>
-${(t.criteria_all || []).map((c) => `<tr class="${c.pass ? '' : 'hi'}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmt(c.ratio, 4)}</td><td>${c.pass ? 'PASS' : 'FAIL'}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`).join('')}
+${(t.criteria_all || []).map((c) => {
+  const und = c.undecidable === true || c.ratio == null;
+  const st = und ? '不可判定' : (c.pass ? 'PASS' : 'FAIL');
+  const cls = (!und && c.pass === false) ? 'hi' : '';
+  const miss = und && c.missing_inputs && c.missing_inputs.length ? '（缺：' + esc(c.missing_inputs.join('；')) + '）' : '';
+  return `<tr class="${cls}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmt(c.ratio, 4)}</td><td>${st}${miss}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`;
+}).join('')}
 </tbody></table>
 
 ${mat ? `<h2>10c 材料用量核对（赛题表1）</h2>

@@ -12,14 +12,15 @@
  */
 'use strict';
 const { SECTIONS, ASSUMPTIONS, MATERIAL_REFERENCE, G_MS2 } = require('../core/schema');
+const loadcases = require('../core/loadcases.js');   /* 工况单一真源（数据驱动） */
 
 const BANDS = {
   u_slack: 0.30, u_near: 0.85, u_over: 1.00,
-  lam_near: 120, lam_max: ASSUMPTIONS.slenderness_max,
+  lam_near: 120, lam_max: 150,   /* 提示性分带阈值（非判据）：长细比限值 150 无依据假定已剔除（2026-12-01），此处仅留作展示分带 */
   disp_near: 0.80, disp_over: 1.00,
   note: '利用率 u = max(强度比, 稳定比, 长细比比)；0.30/0.85/1.00 为分带阈值，非二值判定',
 };
-const DEFAULT_CASES = ['level1_4kg_sym', 'level2_6kg_asym', 'level3_12kg_sym'];
+const DEFAULT_CASES = loadcases.getCaseIds();   /* 数据驱动：读 reference/loadcases.json · 不写死 3 段 */
 
 function round(x, n = 4) { const p = 10 ** n; return Math.round(x * p) / p; }
 function secProps(section) {

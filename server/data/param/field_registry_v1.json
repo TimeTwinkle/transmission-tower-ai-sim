@@ -1,0 +1,339 @@
+{
+  "schema": "field_registry",
+  "version": "1.0-seed",
+  "generated_at": "2026-11-30T02:24:56.403Z",
+  "source_file": "server/data/evidence/llm_requirement_sample.json",
+  "note": "本文件由真实 LLM 解读结果归纳，不是人工臆造；扩展时按 pack 追加，不改结构。",
+  "dims": {
+    "geometry": [
+      {
+        "key": "（1）塔身的高度",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "600"
+        ]
+      },
+      {
+        "key": "mm，底面为200×",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "200"
+        ]
+      },
+      {
+        "key": "正方形，顶面为50×",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "50"
+        ]
+      },
+      {
+        "key": "区域（可略微压线，超",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "10"
+        ]
+      },
+      {
+        "key": "横担水平方向总长为",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "500"
+        ]
+      },
+      {
+        "key": "m，横担底部距离地面",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "400"
+        ]
+      },
+      {
+        "key": "400mm，横担高度",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "85"
+        ]
+      },
+      {
+        "key": "底板（图10）尺寸",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "300"
+        ]
+      },
+      {
+        "key": "0）尺寸300mm×",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "300"
+        ]
+      },
+      {
+        "key": "罚分：\n\n（1）超出",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "10"
+        ]
+      },
+      {
+        "key": "行罚分；\n（2）超出",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "10"
+        ]
+      },
+      {
+        "key": "个挂载点实测距离应为",
+        "unit": "mm",
+        "dim": "geometry",
+        "count": 1,
+        "samples": [
+          "500"
+        ]
+      }
+    ],
+    "loads": [
+      {
+        "key": "9所示，每个砝码重量",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "2"
+        ]
+      },
+      {
+        "key": "砝码重量2kg，直径",
+        "unit": "mm",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "100"
+        ]
+      },
+      {
+        "key": "直径100mm，厚度",
+        "unit": "mm",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "40"
+        ]
+      },
+      {
+        "key": "罚系数；\n（3）超出",
+        "unit": "mm",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "20"
+        ]
+      },
+      {
+        "key": "加载：对称挂载（每边",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "2"
+        ]
+      },
+      {
+        "key": "每个横担端部分别挂载",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "2"
+        ]
+      },
+      {
+        "key": "的砝码，一级荷载总重",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "4"
+        ]
+      },
+      {
+        "key": "，砝码放置完毕后持荷",
+        "unit": "s",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "10"
+        ]
+      },
+      {
+        "key": "载：不对称挂载（一边",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "4"
+        ]
+      },
+      {
+        "key": "（一边4kg，另一边",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "2"
+        ]
+      },
+      {
+        "key": "其中一侧额外再挂1个",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "2"
+        ]
+      },
+      {
+        "key": "的砝码，二级荷载总重",
+        "unit": "kg",
+        "dim": "loads",
+        "count": 1,
+        "samples": [
+          "6"
+        ]
+      }
+    ],
+    "material": [
+      {
+        "key": "考力学性能指标\n密度",
+        "unit": "g",
+        "dim": "material",
+        "count": 1,
+        "samples": [
+          "0.8"
+        ]
+      },
+      {
+        "key": "cm³；顺纹抗拉强度",
+        "unit": "mpa",
+        "dim": "material",
+        "count": 1,
+        "samples": [
+          "60"
+        ]
+      },
+      {
+        "key": "MPa；抗压强度",
+        "unit": "mpa",
+        "dim": "material",
+        "count": 1,
+        "samples": [
+          "30"
+        ]
+      },
+      {
+        "key": "MPa；弹性模量",
+        "unit": "gpa",
+        "dim": "material",
+        "count": 1,
+        "samples": [
+          "6"
+        ]
+      }
+    ],
+    "connection": [
+      {
+        "key": "塔身的柱脚需通过直径",
+        "unit": "mm",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "4"
+        ]
+      },
+      {
+        "key": "自攻螺丝数量不得大于",
+        "unit": "个",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "8"
+        ]
+      },
+      {
+        "key": "不得大于8个。每使用",
+        "unit": "个",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "1"
+        ]
+      },
+      {
+        "key": "每队提供502胶水（",
+        "unit": "g",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "30"
+        ]
+      },
+      {
+        "key": "+0.5) 集成竹材",
+        "unit": "根",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "10"
+        ]
+      },
+      {
+        "key": "502胶水4瓶（规格",
+        "unit": "g",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "20"
+        ]
+      },
+      {
+        "key": "，在其中一侧额外再挂",
+        "unit": "个",
+        "dim": "connection",
+        "count": 1,
+        "samples": [
+          "1"
+        ]
+      }
+    ],
+    "sequence": [],
+    "other": []
+  },
+  "totals": {
+    "occurrences": 35,
+    "unique_fields": 35,
+    "dims": 6
+  }
+}

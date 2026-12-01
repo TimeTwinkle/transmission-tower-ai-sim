@@ -32,7 +32,8 @@ var Engine = (() => {
         density_g_cm3: 0.8,
         tensile_MPa: 60,
         compressive_MPa: 30,
-        E_GPa: 6
+        E_GPa: 6,
+        system: "bamboo_custom"
       };
       var SECTIONS = {
         "2x2": { b_mm: 2, h_mm: 2, A_mm2: 4, I_min_mm4: 1.333333, source: "word_19 \u7AF9\u6746 930\xD72\xD72.0" },
@@ -154,51 +155,51 @@ var Engine = (() => {
       var CRITERIA_DEFS = [
         {
           id: "C-1", name: "\u67F1\u811A\u951A\u56FA\u6297\u62D4",
-          threshold: "screw_pullout_N = 100 N / \u9897", total_screws_foot: 8,
+          threshold: "单颗抗拔力 screw_pullout_N 由 L1 声明（容量 = 颗数 × 单颗）；无内置值",
           formula: "R_c1 = max(-FZ_foot) / (n_screws_per_foot * N_pullout)",
-          inputs: "FZ_foot = \u56DB\u89D2\u5E95\u76D8\u6781\u7AEF\u5782\u76F4\u53CD\u529B\uFF0C\u53D6\u8FDC\u6700\u5C0F\u503C\uFF08\u62BD\u52A8\u4E3A\u8D1F\uFF09",
+          inputs: "FZ_foot = 四角底盘极端垂直反力，取最小值（抽动为负）",
           source_kind: "MODELLING_ASSUMPTION",
-          threshold_source: "\u87BA\u9489 \u22648 \u9897\u3001\u6BCF\u9897\u8BA1 1g\u3001\u76F4\u5F84 4mm \u4F9D\u636E word_19\uFF1B\u5355\u9897\u6297\u62D4\u529B 100N \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u5F85\u62BD\u6837\u6807\u5B9A\uFF09"
+          threshold_source: "数值 L1 驱动（2026-12-01）：单颗抗拔力须由材料表/试验声明；螺钉数由结构设计变量给出；标准文件内不内置 100N/8 颗/4mm"
         },
         {
-          id: "C-2", name: "\u6746\u4EF6\u5F3A\u5EA6\uFF08\u6297\u538B/\u6297\u62C9\uFF09",
-          threshold: "sigma_tensile_design = 60 / 1.5 = 40 MPa ; sigma_comp_design = 30 / 1.5 = 20 MPa ; gamma_m = 1.5 \u4E3A\u81EA\u8BBE\u5206\u9879\u7CFB\u6570",
+          id: "C-2", name: "杆件强度（抗压/抗拉）",
+          threshold: "材料抗拉/抗压设计值由 L1 驱动：value_kind=design 直接使用，否则除以抗力分项系数 γ_R",
           formula: "R_c2 = max(|sigma_i|) / sigma_design ; sigma = N/A",
-          inputs: "sigma_i = \u6BCF\u6839\u6746\u7684\u8F74\u5411\u5E94\u529B\uFF0C\u53D6\u7EDD\u5BF9\u503C\u6700\u5927",
+          inputs: "sigma_i = 每根杆的轴向应力，取绝对值最大",
           source_kind: "MATERIAL_REFERENCE",
-          threshold_source: "\u987A\u7EB9\u6297\u62C9 60MPa / \u6297\u538B 30MPa \u4E3A word_19 \u7C7B\u540C\u8D5B\u9898\u7AF9\u6750\u53C2\u8003\u503C\uFF1B\u672C\u8BA1\u7B97\u5DF2\u6309 gamma_m=1.5 \u6298\u51CF\u4E3A\u8BBE\u8BA1\u503C\uFF1B\u5B9E\u6D4B\u5B9A\u503C\u5F85\u6750\u6599\u7EA7\u8BD5\u9A8C\u6807\u5B9A"
+          threshold_source: "材料特性 L1 驱动（2026-12-01）：value_kind=design 视为设计值；标准值/参考值须除 γ_R（规范级参数，按材料规范取值）；60/30MPa 仅为示例"
         },
         {
-          id: "C-3", name: "\u538B\u6746\u5F39\u6027\u5931\u7A33\uFF08Euler\uFF09",
-          threshold: "sigma_cr = pi^2 * E / (mu * L / r)^2 ; r = sqrt(I_min / A) ; E = 6000 MPa ; mu = 1.0\uFF08\u7AD6\u67B6\u7AEF\u5939\u6301/\u5E73\u94A7\uFF0C\u6309\u9762\u675F\u521A\u5EA6\u5047\u5B9A\uFF09",
-          formula: "R_c3 = max_i( |N_i| / (pi^2 * E * I_min_i / (mu * L_i)^2) )",
-          inputs: "N_i = \u7B2C i \u6839\u6746\u8F74\u5411\u529B\uFF1B L_i = \u8BA1\u7B97\u957F\u5EA6\uFF1B I_min_i = \u5C0F\u9AA2\u7A7F\u5F62\u5FC3\u5269\uFF08\u5BF9\u79F0\u77E9\u5F62\u8282\u9762\u53D6 min(Ix, Iy)\uFF09",
-          source_kind: "SPEC_MANDATORY",
-          threshold_source: "\u57FA\u4E8E Euler \u67F1\u7406\u8BBA\uFF0C\u5C06\u538B\u6746\u5F39\u6027\u5931\u7A33\u4F5C\u4E3A\u63A7\u5236\u6027\u5931\u6548\u6A21\u5F0F\uFF08\u8584\u7AF9\u6761\u6297\u538B\u7A33\u5B9A\u627F\u8F7D\u529B\u5DEE\uFF09\u3002\u4E0D\u518D\u4F7F\u7528\u7B80\u5316\u957F\u7EC6\u6BD4\u9650\u503C 150 \u4F5C\u4E3A\u5224\u636E\uFF1B\u957F\u7EC6\u6BD4\u4EC5\u4F5C\u4E3A\u53C2\u6570\u4F9B\u63A7\u5236\u56FD\u5B9A\u4EFF\u771F\u5C01\u6536\u3002"
+          id: "C-3", name: "压杆稳定（双控）",
+          threshold: "稳定项 σ/(φ·σ_cr) 与屈服封顶 σ/f_cd 取大；φ 未给=纯 Euler 上界（标 upper_bound）；构造长细比仅在声明 slenderness_limit 时参与",
+          formula: "R_c3 = max_i( max( sigma_i/(φ·π²E/λ_i²) , sigma_i/f_cd , λ_i/λ_limit ) )",
+          inputs: "N_i = 第 i 根杆轴力；L_i = 计算长度；I_min_i = 最小轴惯性矩；φ = 稳定/缺陷系数；f_cd = 抗压设计值",
+          source_kind: "STANDARD",
+          threshold_source: "双控（2026-12-01）：① 曲线法 R=σ/(φ·f_cd)，φ 由稳定曲线库按材料体系选择（钢结构 a/b/c/d 就绪；木结构/竹材待录入，未就绪不猜→回落 ②）；② 回落 R=σ/(φ_imp·σ_cr)，无 φ_imp 即纯 Euler 上界并标 upper_bound；③ 屈服封顶 σ/f_cd；④ 构造长细比仅在声明时参与。单一 150 已剔除"
         },
         {
-          id: "C-4", name: "\u6574\u4F53\u6297\u503E\u8986",
-          threshold: "FS_req = 1.5 ; M_resist = W_total * b_base / 2 ; M_overturn = |M_z_asym|",
+          id: "C-4", name: "整体抗倾覆",
+          threshold: "抗倾覆稳定系数 FS_req 由 L1 声明（按规范工况取值）；无内置值",
           formula: "R_c4 = M_overturn / (M_resist / FS_req)",
-          inputs: "W_total = \u7ED3\u6784\u81EA\u91CD + \u5185\u5BB9\u5782\u76F4\u53CD\u529B\u5408\u8BA1\uFF1B b_base = \u5E95\u76D8\u5BF9\u89D2\u7EBF\u8FDC\uFF1B M_overturn = \u6D4B\u5DE6\u53F3\u52A0\u8F7D\u4E0D\u5BF9\u79F0\u5728\u5E95\u76D8\u4EA7\u751F\u7684\u7EED\u5411\u529B\u77E9\u5DEE",
+          inputs: "W_total = 结构自重 + 内容垂直反力合计；b_base = 底盘对角线远；M_overturn = 左右加载不对称在底盘产生的力矩差",
           source_kind: "MODELLING_ASSUMPTION",
-          threshold_source: "\u6297\u503E\u8986\u5B89\u5168\u7CFB\u6570 1.5 \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u53C2\u7167\u94C1\u8DEF/\u77FF\u96A8\u6240\u9700\uFF0C\u5F85\u6807\u5B9A\uFF09"
+          threshold_source: "数值 L1 驱动（2026-12-01）：稳定系数按规范/工况由用户声明；内置 1.5 无出处，已不作兜底"
         },
         {
-          id: "C-5", name: "\u6A2A\u62C5\u6302\u70B9\u6298\u76F4",
-          threshold: "delta_allow = H / 250 ; H = FIXED_ENVELOPE.tower_height_mm = 600 mm ; \u5373 delta_allow = 2.4 mm",
+          id: "C-5", name: "横担挂点挠度",
+          threshold: "挠度限值由 L1 声明（deflection_ratio_den 的 L/n，或 deflection_allow_mm 直接给）；H 取模型实际高度",
           formula: "R_c5 = delta_hang / delta_allow",
-          inputs: "delta_hang = \u6302\u70B9\u8282\u70B9\u6700\u5927\u5782\u76F4\u4F4D\u79FB\uFF08\u7ED9\u7A7A\u6001\u65B9\u504F\u79FB\uFF0C\u53D6\u7EDD\u5BF9\u503C\uFF09",
+          inputs: "delta_hang = 挂点节点最大垂直位移（给空态方偏移，取绝对值）",
           source_kind: "SPEC_MANDATORY",
-          threshold_source: "\u53E3\u5F84\u5168\u90E8\u8D5B\u7C7B\u5F02\u8D77\u8F77\u5728\u52A0\u8F7D\u4E0B\u4F4D\u79FB\u6BD4\u4E0D\u5F97\u8D85\u8FC7 1/250 \uFF1B H \u5B9A\u4E49\u4E3A\u5854\u603B\u9AD8 600mm\uFF0C\u5B9E\u9645\u6821\u6838\u4F7F\u7528\u5E38\u6001\u52A0\u8F7D\u4E0B\u6302\u70B9\u5904\u5F71\u89C6\u6298\u76F4\uFF1B\u6240\u5DF2\u591A\u6B21\u51FA\u73B0\u8D85\u9650\u8BB0\u5F55"
+          threshold_source: "限值 L1 驱动（2026-12-01）：n 按构件类别取规范值；H 由模型几何实算，不再用赛题常量 600mm / 250"
         },
         {
-          id: "C-6", name: "\u80F6\u63A5\u8282\u70B9\u526A\u529B",
-          threshold: "tau_allow = 2 MPa ; glue_area = 400 mm^2 ; \u5373 V_allow = 800 N",
+          id: "C-6", name: "胶接节点剪力",
+          threshold: "胶接抗剪强度 / 胶接面积由 L1 声明；无内置值",
           formula: "R_c6 = max_joint(V_joint) / V_allow",
-          inputs: "V_joint = \u8282\u70B9\u5904\u73C0\u4F53\u529B\u5F79\uFF08\u6C42\u81EA\u8F72\u5411\u529B\u4E0E\u526A\u529B\u7684\u5408\u529B\u5269\uFF09",
+          inputs: "V_joint = 节点处胶体受力（求自轴向力与剪力的合力）",
           source_kind: "MODELLING_ASSUMPTION",
-          threshold_source: "\u80F6\u63A5\u6297\u526A\u5F3A\u5EA6 2MPa\u3001\u8282\u70B9\u80F6\u63A5\u9762\u79EF 400mm² \u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF08\u5F85\u8282\u70B9\u7EA7\u80F6\u63A5\u8BD5\u9A8C\u6807\u5B9A\uFF09"
+          threshold_source: "数值 L1 驱动（2026-12-01）：胶接参数须由材料表或节点试验声明；2MPa/400mm² 仅为示例"
         }
       ];
       var ASSUMPTIONS = {
@@ -207,7 +208,6 @@ var Engine = (() => {
         glue_shear_MPa: 2,
         glue_area_mm2: 400,
         overturn_FS_min: 1.5,
-        slenderness_max: 150,
         bark_band_width_mm: 20,
         note: "\u4EE5\u4E0A\u4E3A\u5EFA\u6A21\u5047\u5B9A\uFF0C\u5747\u5F85\u6750\u6599/\u8282\u70B9\u53C2\u6570\u8BD5\u9A8C\u6807\u5B9A\uFF08\u672C\u7248\u672A\u6267\u884C\uFF0C\u89C1\u9700\u6C42\u4E66 \xA76.7\uFF09"
       };
@@ -221,8 +221,9 @@ var Engine = (() => {
         const st = p.structure;
         if (!st || typeof st !== "object") return [...errs, "structure \u5FC5\u987B\u662F\u5BF9\u8C61"];
         const mat = p.material || {};
-        if (mat.value_kind !== void 0 && !["reference", "calibrated"].includes(mat.value_kind))
-          errs.push("material.value_kind \u5FC5\u987B\u4E3A reference/calibrated");
+        // value_kind 语义（2026-12-01）：design=设计值（直接用）｜characteristic=标准值｜reference=参考值｜calibrated=实测标定
+        if (mat.value_kind !== void 0 && !["design", "characteristic", "reference", "calibrated"].includes(mat.value_kind))
+          errs.push("material.value_kind 必须为 design/characteristic/reference/calibrated");
         if (!SOLVERS.includes(p.solver)) errs.push(`solver \u5FC5\u987B\u4E3A ${SOLVERS.join(" / ")} \u4E4B\u4E00`);
         if (st.preset === "transmission_tower") {
           const dv = st.design_variables || {};
@@ -714,12 +715,13 @@ var Engine = (() => {
         };
       }
       function solveTruss(model, params, mat) {
+        if (mat.E_GPa == null) return { error: "material.E_GPa 未声明，无法实算（数值零内置：材料特性须由输入驱动）" };
         const ids = Object.keys(model.nodes);
         const idx = {};
         ids.forEach((nid, i) => idx[nid] = i);
         const ndof = 3 * ids.length;
         const K = L.zeros(ndof, ndof);
-        const E = Number(mat.E_GPa || 6) * 1e3;
+        const E = Number(mat.E_GPa) * 1e3;
         const propsCache = {};
         const propsFor = (sid) => propsCache[sid] || (propsCache[sid] = sectionProps(sid, E));
         const elem = [];
@@ -771,12 +773,13 @@ var Engine = (() => {
         return assembleResponse(model, ids, idx, u, R, memberForces, "space_truss");
       }
       function solveFrame(model, params, mat) {
+        if (mat.E_GPa == null) return { error: "material.E_GPa 未声明，无法实算（数值零内置：材料特性须由输入驱动）" };
         const ids = Object.keys(model.nodes);
         const idx = {};
         ids.forEach((nid, i) => idx[nid] = i);
         const ndof = 6 * ids.length;
         const K = L.zeros(ndof, ndof);
-        const E = Number(mat.E_GPa || 6) * 1e3;
+        const E = Number(mat.E_GPa) * 1e3;
         const propsCache = {};
         const propsFor = (sid) => propsCache[sid] || (propsCache[sid] = sectionProps(sid, E));
         const elem = [];
@@ -915,38 +918,92 @@ var Engine = (() => {
         fs_overturn_req: 1.5,    // 抗倾覆安全系数要求
         deflection_ratio_den: 250, // L/250 的分母
       };
+      /* 稳定系数 φ（λn → φ，Perry-Robertson 型，α 系数由外部曲线库给出）
+       * λn ≤ 0.215：φ = 1 − α1·λn²；λn > 0.215：φ = (1/(2λn²))[(α2+α3λn+λn²) − √((...)²−4λn²)]；0≤φ≤1 */
+      function phiFromCurve(ln, a) {
+        if (!Number.isFinite(ln) || ln <= 0 || !a) return null;
+        let phi;
+        if (ln <= 0.215) {
+          phi = 1 - a.a1 * ln * ln;
+        } else {
+          const t = a.a2 + a.a3 * ln + ln * ln;
+          const disc = t * t - 4 * ln * ln;
+          if (disc < 0) return null;
+          phi = (t - Math.sqrt(disc)) / (2 * ln * ln);
+        }
+        if (!Number.isFinite(phi)) return null;
+        return Math.max(0, Math.min(1, phi));
+      }
+      /* 稳定系数 φ（λc 法，木结构/竹材）：λc=π√(E/f_k)
+       * λ ≤ λc：φ = 1 − (1/3)(λ/λc)⁴；λ > λc：φ = (λc/λ)²[1 − (1/3)(λc/λ)⁴]；0≤φ≤1 */
+      function phiFromLambdaC(lam, lambdaC) {
+        if (!Number.isFinite(lam) || lam <= 0 || !Number.isFinite(lambdaC) || lambdaC <= 0) return null;
+        let phi;
+        if (lam <= lambdaC) {
+          const t = lam / lambdaC;
+          phi = 1 - (1 / 3) * Math.pow(t, 4);
+        } else {
+          const r = lambdaC / lam;
+          phi = r * r * (1 - (1 / 3) * Math.pow(r, 4));
+        }
+        if (!Number.isFinite(phi)) return null;
+        return Math.max(0, Math.min(1, phi));
+      }
       function evaluateCriteria(model, resp, params, mat, criteriaConfig) {
         const cfg = criteriaConfig || {};
-        const matRef = MATERIAL_REFERENCE;
-        // 材料参考值（MATERIAL_REFERENCE）与设计值（除以分项系数 gamma_m）
-        const tensile_ref = Number(mat.tensile_MPa ?? matRef.tensile_MPa);
-        const compressive_ref = Number(mat.compressive_MPa ?? matRef.compressive_MPa);
-        const E_GPa_ref = Number(mat.E_GPa ?? matRef.E_GPa);
-        const E = E_GPa_ref * 1e3; // 单位 MPa (N/mm²)
-        const gamma_m = cfg.gamma_m ?? DESIGN_FACTORS.gamma_m;
-        const tensile_design = tensile_ref / gamma_m;
-        const compressive_design = compressive_ref / gamma_m;
+        // 数值零内置（2026-12-01）：判规数值全部由传入驱动（mat = 材料表、cfg = 约束/参数声明）
+        // MATERIAL_REFERENCE / ASSUMPTIONS 不再作兜底；缺失 → ratio=null + undecidable（§16.3 三态）
+        // --- 材料特性（L1 驱动） ---
+        const tensile_ref = mat.tensile_MPa != null ? Number(mat.tensile_MPa) : null;
+        const compressive_ref = mat.compressive_MPa != null ? Number(mat.compressive_MPa) : null;
+        const E_GPa_ref = mat.E_GPa != null ? Number(mat.E_GPa) : null;
+        const E = E_GPa_ref != null ? E_GPa_ref * 1e3 : null; // MPa (N/mm²)
+        // 材料取值口径（2026-12-01）：
+        //   material.value_kind = "design"（设计值）→ 直接使用；
+        //   其它（标准值/参考值/未声明）→ 需抗力分项系数 γ_R（cfg.gamma_R，兼容旧名 gamma_m），未声明则不可判定。
+        const valueKind = mat.value_kind || 'reference';
+        const gamma_R = cfg.gamma_R != null ? Number(cfg.gamma_R)
+          : cfg.gamma_m != null ? Number(cfg.gamma_m) : null;
+        const isDesign = valueKind === 'design';
+        const tensile_design = tensile_ref == null ? null
+          : (isDesign ? tensile_ref : (gamma_R ? tensile_ref / gamma_R : null));
+        const compressive_design = compressive_ref == null ? null
+          : (isDesign ? compressive_ref : (gamma_R ? compressive_ref / gamma_R : null));
 
-        // --- C-1 柱脚锚固抗拔 ---
+        // --- C-1 柱脚锚固抗拔（螺钉数/单颗抗拔力 = 输入驱动） ---
         const screws_per_foot = parseInt(cfg.screws_per_foot ?? (params.structure?.design_variables?.screw_count || 0), 10);
-        const pullout_per_screw = cfg.screw_pullout_N ?? ASSUMPTIONS.screw_pullout_N;
-        const cap_per_foot = screws_per_foot * pullout_per_screw;
+        const pullout_per_screw = cfg.screw_pullout_N != null ? Number(cfg.screw_pullout_N) : null;
+        const cap_per_foot = (pullout_per_screw != null) ? screws_per_foot * pullout_per_screw : 0;
         // uplift 取各角点反力中最负（最上拔）的那个：max(0, -min_foot_FZ)
         const uplift_N = Math.max(0, -resp.min_foot_FZ_N);
-        const c1_ratio = cap_per_foot > 0 ? uplift_N / cap_per_foot : uplift_N > 0 ? 1.0 : 0.0;
+        const c1_ratio = (pullout_per_screw == null) ? null
+          : cap_per_foot > 0 ? uplift_N / cap_per_foot : (uplift_N > 0 ? 1.0 : 0.0);
 
-        // --- C-2 杆件强度（抗压/抗拉）——已除以 gamma_m ---
+        // --- C-2 杆件强度（抗压/抗拉）——已除以 gamma_m；材料特性缺失 → 不可判定 ---
         const sig_max = resp.max_abs_stress_MPa ?? 0;
-        const c2_ratio = Math.max(
-          tensile_design > 0 ? sig_max / tensile_design : 0,
-          compressive_design > 0 ? sig_max / compressive_design : 0
+        const c2_ratio = (tensile_design == null && compressive_design == null) ? null : Math.max(
+          tensile_design ? sig_max / tensile_design : 0,
+          compressive_design ? sig_max / compressive_design : 0
         );
 
-        // --- C-3 压杆弹性失稳：逐杆 Euler 临界力 / 实际轴力 ---
-        // 输入：每根杆的 L_mm + section_id → I_min + A → r → lambda
-        // 公式：sigma_cr = pi²·E/(mu·L/r)²；R = max_i(|N_i| / (sigma_cr_i · A_i))
-        const mu = cfg.euler_mu ?? DESIGN_FACTORS.euler_mu;
-        let c3_ratio = 0, c3_bar = null, c3_n = 0;
+        // --- C-3 压杆稳定（双控 · 2026-12-01 重做） ---
+        // 1) 稳定项：σ / (φ·σ_cr)；φ 未声明 → 退化为纯 Euler（上界·偏不安全侧），结果标 upper_bound
+        // 2) 屈服封顶：σ / f_cd；f_cd 由材料设计值驱动（防止短柱被 Euler 判成"很安全"）
+        // 3) 构造长细比（可选）：λ 超过声明的容许长细比 → 参与取最不利（不默认 150）
+        // 判据值 = 三者取大；E、f_cd、φ 全缺 → 不可判定
+        const mu = cfg.euler_mu != null ? Number(cfg.euler_mu) : 1.0;   // 计算长度系数（方法参数，可声明）
+        const phiImp = cfg.phi_imperfection != null ? Number(cfg.phi_imperfection) : null; // 缺陷/稳定系数，未给=纯 Euler 上界
+        const slenderLimit = cfg.slenderness_limit != null ? Number(cfg.slenderness_limit) : null; // 容许长细比（按构件类别取值）
+        // 稳定曲线（2026-12-01）：cfg.stability = { system, curve, alpha:{a1,a2,a3}, source }，由上层按赛题选择
+        const stabCfg = (cfg.stability && typeof cfg.stability === "object") ? cfg.stability : null;
+        const stabAlpha = (stabCfg && stabCfg.alpha &&
+          [stabCfg.alpha.a1, stabCfg.alpha.a2, stabCfg.alpha.a3].every((v) => Number.isFinite(Number(v))))
+          ? { a1: Number(stabCfg.alpha.a1), a2: Number(stabCfg.alpha.a2), a3: Number(stabCfg.alpha.a3) } : null;
+        const stabMethod = (stabCfg && stabCfg.method === "lambda_c")
+          ? ("lambda_c:" + (stabCfg.system || "custom"))
+          : stabAlpha ? ("curve:" + (stabCfg.system || "custom") + (stabCfg.curve ? ":" + stabCfg.curve : ""))
+            : (phiImp != null ? "phi_imperfection" : "euler_upper_bound");
+        let c3_ratio = null, c3_bar = null, c3_n = 0;
         if (Array.isArray(model.bars) && model.bars.length) {
           // resp.member_forces: 每杆的轴力、或单独提供 compressive_N
           const memberForces = resp.member_forces || [];
@@ -963,58 +1020,118 @@ var Engine = (() => {
             const isCompression = compressPositive ? Nsigned > 0 : Nsigned < 0;
             if (!isCompression) continue;
             const N_N = Math.abs(Nsigned);
+            const sigma_dem = sec.A_mm2 > 0 ? N_N / sec.A_mm2 : null;
+            if (sigma_dem == null) { c3_n++; continue; }
             const r = Math.sqrt(sec.I_min_mm4 / sec.A_mm2); // 回转半径
-            const lam = (mu * L) / r;
-            if (!Number.isFinite(lam) || lam <= 0) continue;
-            const sigma_cr = Math.PI * Math.PI * E / (lam * lam); // Euler 临界应力 MPa
-            const ratio_i = sigma_cr > 0 ? (N_N / sec.A_mm2) / sigma_cr : 9.9;
-            if (ratio_i > c3_ratio) {
-              c3_ratio = ratio_i;
-              c3_bar = { id: b.id, L_mm: L, section_id: b.section_id, I_min: sec.I_min_mm4, A: sec.A_mm2, lambda: lam, sigma_cr_MPa: sigma_cr, N_N, stress_MPa: N_N / sec.A_mm2 };
+            const lam = (E != null && r > 0) ? (mu * L) / r : null;
+
+            let sigma_cr = null, capStab = null, rStab = null, phi = null, lambdaN = null, lambdaC = null;
+            if (lam != null && Number.isFinite(lam) && lam > 0) {
+              sigma_cr = Math.PI * Math.PI * E / (lam * lam);   // Euler 临界应力 MPa
+              if (stabCfg && stabCfg.method === "lambda_c" && compressive_ref != null && compressive_design != null) {
+                // λc 法（木结构/竹材）：φ=φ(λ/λc)，R = σ/(φ·f_cd)
+                lambdaC = Math.PI * Math.sqrt(E / compressive_ref);
+                phi = phiFromLambdaC(lam, lambdaC);
+                lambdaN = lambdaC > 0 ? lam / lambdaC : null;
+                capStab = phi != null ? phi * compressive_design : null;
+                rStab = (capStab != null && capStab > 0) ? sigma_dem / capStab : null;
+              } else if (stabAlpha && compressive_ref != null && compressive_design != null) {
+                // 曲线法：λn=(λ/π)√(f_k/E)，φ 由 α 曲线定，R = σ/(φ·f_cd)
+                lambdaN = (lam / Math.PI) * Math.sqrt(compressive_ref / E);
+                phi = phiFromCurve(lambdaN, stabAlpha);
+                capStab = phi != null ? phi * compressive_design : null;
+                rStab = (capStab != null && capStab > 0) ? sigma_dem / capStab : null;
+              } else {
+                // 回落：φ_imp·σ_cr（未给 φ_imp 则为纯 Euler 上界）
+                capStab = phiImp != null ? phiImp * sigma_cr : sigma_cr;
+                rStab = capStab > 0 ? sigma_dem / capStab : null;
+              }
             }
+            const rYield = compressive_design != null ? sigma_dem / compressive_design : null;
+            const rSlender = (slenderLimit != null && lam != null && lam > slenderLimit) ? lam / slenderLimit : null;
+
+            const parts = [rStab, rYield, rSlender].filter((v) => v != null && Number.isFinite(v));
             c3_n++;
+            if (!parts.length) continue;
+            const ratio_i = Math.max(...parts);
+            if (c3_ratio == null || ratio_i > c3_ratio) {
+              c3_ratio = ratio_i;
+              c3_bar = {
+                id: b.id, L_mm: L, section_id: b.section_id, I_min: sec.I_min_mm4, A: sec.A_mm2,
+                lambda: lam, sigma_cr_MPa: sigma_cr, N_N, stress_MPa: sigma_dem,
+                r_stability: rStab, r_yield: rYield, r_slenderness: rSlender,
+                phi: phi, lambda_n: lambdaN, lambda_c: lambdaC,
+                governing: rYield != null && rYield >= (rStab || 0) && rYield >= (rSlender || 0) ? 'yield'
+                  : (rSlender != null && rSlender >= (rStab || 0)) ? 'slenderness' : 'stability',
+              };
+            }
           }
         }
-        if (!c3_bar) c3_ratio = 9.9; // 无杆数据
 
-        // --- C-4 整体抗倾覆 ---
-        // 简化版：总自重产生的稳定力矩 / 不对称加转载荷产生的倾覆力矩
+        // --- C-4 整体抗倾覆（安全系数需求 = 输入驱动；无需求声明 → 不可判定） ---
         // 本项目竖向纯加载水平反力极小，使用上拔力 uplift_N 作为倾覆侧等效力 / 抗倾覆的简化估算
-        const FS_req = cfg.overturn_FS_min ?? ASSUMPTIONS.overturn_FS_min;
+        const FS_req = cfg.overturn_FS_min != null ? Number(cfg.overturn_FS_min) : null;
         // 自重 + 垂载反力 = 所有节点向下的 FZ 合力（响应端输出为 down_N = max_foot_FZ_N）
         const down_N = Math.max(0, resp.max_foot_FZ_N || 0);
         // 把 uplift 当作一侧上拔等效，另一侧压缩等效（抗倾覆剩余）
         // 使用简化比值：uplift / (down - uplift) 再取倒数安全系数
         const fs_actual = (uplift_N < 1e-9 || down_N < uplift_N) ? 99 : down_N / uplift_N;
-        const c4_ratio = fs_actual > 0 ? FS_req / fs_actual : 0;
+        const c4_ratio = FS_req == null ? null : (fs_actual > 0 ? FS_req / fs_actual : 0);
 
-        // --- C-5 横担挂点挠度：H/250 ---
-        // H 定义 = FIXED_ENVELOPE.tower_height_mm（赛题原文），delta_allow = H/250
-        const H_mm = FIXED_ENVELOPE.tower_height_mm;
-        const delta_allow_mm = H_mm / DESIGN_FACTORS.deflection_ratio_den; // 600/250 = 2.4 mm
+        // --- C-5 横担挂点挠度：（2026-12-01）H 取模型实际高度，不再用赛题常量 600 ---
+        const zs = Object.values(model.nodes || {}).map((n) => Number(n && n.z) || 0);
+        const H_mm = zs.length ? (Math.max(...zs) - Math.min(...zs)) : null;
+        const ratioDen = cfg.deflection_ratio_den != null ? Number(cfg.deflection_ratio_den) : null;
+        const allowDirect = cfg.deflection_allow_mm != null ? Number(cfg.deflection_allow_mm) : null;
+        const delta_allow_mm = allowDirect != null ? allowDirect
+          : (ratioDen && H_mm) ? H_mm / ratioDen : null;
         const delta_max_mm = resp.max_hang_deflection_mm ?? 0;
-        const c5_ratio = delta_allow_mm > 0 ? delta_max_mm / delta_allow_mm : 9.9;
+        const c5_ratio = delta_allow_mm == null ? null
+          : (delta_allow_mm > 0 ? delta_max_mm / delta_allow_mm : null);
 
-        // --- C-6 胶接节点剪力 ---
-        const glue_tau = cfg.glue_shear_MPa ?? ASSUMPTIONS.glue_shear_MPa;
-        const glue_area = cfg.glue_area_mm2 ?? ASSUMPTIONS.glue_area_mm2;
-        const glue_cap_N = glue_tau * glue_area; // 2MPa * 400mm² = 800 N
+        // --- C-6 胶接节点剪力（胶特性/面积 = 输入驱动；未声明 → 不可判定） ---
+        const glue_tau = cfg.glue_shear_MPa != null ? Number(cfg.glue_shear_MPa) : null;
+        const glue_area = cfg.glue_area_mm2 != null ? Number(cfg.glue_area_mm2) : null;
+        const glue_cap_N = (glue_tau != null && glue_area != null) ? glue_tau * glue_area : null;
         // demand 取所有杆轴力绝对值最大值（假设胶接面承受轴力传递 + 剪力分量，简化）
         const member_fs = resp.member_forces || [];
         const demand_N = Math.max(0, ...member_fs.map(f => Math.abs(f.N_N || 0)));
-        const c6_ratio = glue_cap_N > 0 ? demand_N / glue_cap_N : 9.9;
+        const c6_ratio = glue_cap_N == null ? null : (glue_cap_N > 0 ? demand_N / glue_cap_N : null);
 
         const ratios = { "C-1": c1_ratio, "C-2": c2_ratio, "C-3": c3_ratio, "C-4": c4_ratio, "C-5": c5_ratio, "C-6": c6_ratio };
+        const missing = {
+          "C-1": pullout_per_screw == null ? ['screw_pullout_N（单颗抗拔力，L1 或试验值）'] : [],
+          "C-2": (tensile_design == null && compressive_design == null)
+            ? ['material.tensile_MPa / compressive_MPa' + (isDesign ? '' : ' + 抗力分项系数 gamma_R（或声明 value_kind="design"）')]
+            : [],
+          "C-3": c3_bar == null
+            ? ['material.E_GPa 或 材料抗压设计值 f_cd（至少其一）', '压杆轴力数据']
+            : [],
+          "C-4": FS_req == null ? ['overturn_FS_min（抗倾覆稳定系数，按规范工况取值）'] : [],
+          "C-5": delta_allow_mm == null ? ['deflection_ratio_den 或 deflection_allow_mm（且需模型高度 H）'] : [],
+          "C-6": glue_cap_N == null ? ['glue_shear_MPa / glue_area_mm2（胶接参数，L1 或试验值）'] : [],
+        };
         const terms = require_terms();
         return CRITERIA_DEFS.map((d) => {
           const r = ratios[d.id];
+          const und = r == null;
           const label = terms.CRITERIA_LABELS[d.id] || {};
           const detail = {};
           if (d.id === "C-1") Object.assign(detail, { uplift_N, cap_per_foot, screws_per_foot, pullout_per_screw });
-          if (d.id === "C-2") Object.assign(detail, { sig_max, tensile_ref, compressive_ref, tensile_design, compressive_design, gamma_m });
-          if (d.id === "C-3") Object.assign(detail, c3_bar || {}, { bars_checked: c3_n, E_MPa: E, mu });
+          if (d.id === "C-2") Object.assign(detail, { sig_max, tensile_ref, compressive_ref, tensile_design, compressive_design, gamma_R, value_kind: valueKind });
+          if (d.id === "C-3") Object.assign(detail, c3_bar || {}, {
+            bars_checked: c3_n, E_MPa: E, mu,
+            f_cd_MPa: compressive_design,
+            f_k_MPa: compressive_ref,
+            phi_imperfection: phiImp,
+            slenderness_limit: slenderLimit,
+            stability_method: stabMethod,
+            stability_alpha: stabAlpha,
+            stability_source: stabCfg ? (stabCfg.source || "") : "",
+            upper_bound: stabMethod === "euler_upper_bound",   // true = 纯 Euler 上界（未含缺陷/稳定折减），偏不安全侧
+          });
           if (d.id === "C-4") Object.assign(detail, { down_N, uplift_N, fs_actual, FS_req });
-          if (d.id === "C-5") Object.assign(detail, { H_mm, delta_allow_mm, delta_max_mm });
+          if (d.id === "C-5") Object.assign(detail, { H_mm, ratio_den: ratioDen, deflection_allow_mm: allowDirect, delta_allow_mm, delta_max_mm });
           if (d.id === "C-6") Object.assign(detail, { glue_tau, glue_area, glue_cap_N, demand_N });
           return {
             id: d.id,
@@ -1024,7 +1141,9 @@ var Engine = (() => {
             threshold: d.threshold,
             formula: d.formula,
             inputs: d.inputs,
-            pass: Number.isFinite(r) ? r <= 1 : false,
+            pass: und ? null : r <= 1,
+            undecidable: und ? true : undefined,
+            missing_inputs: und ? missing[d.id] : undefined,
             margin: Number.isFinite(r) ? round(Math.max(0, 1 - r)) : null,
             ratio: Number.isFinite(r) ? round(r) : null,
             ratio_raw: r,
@@ -1035,9 +1154,12 @@ var Engine = (() => {
         });
       }
       function failureSequence(criteria) {
-        return [...criteria].sort((a, b) => a.margin - b.margin).map((c) => c.id);
+        return criteria
+          .filter(c => c.ratio_raw != null)   // 不可判定（数值未声明）不参与排序
+          .sort((a, b) => a.margin - b.margin)
+          .map((c) => c.id);
       }
-      module.exports = { evaluateCriteria, failureSequence };
+      module.exports = { evaluateCriteria, failureSequence, phiFromCurve, phiFromLambdaC };
     }
   });
 
@@ -1127,18 +1249,20 @@ var Engine = (() => {
         const errs = schema.validateInput(params);
         if (errs.length) return { error: "\u8F93\u5165\u6821\u9A8C\u5931\u8D25", details: errs };
         const st = params.structure;
-        const mat = { ...schema.MATERIAL_REFERENCE, ...params.material || {} };
+        const mat = params.material || {};   // 数值零内置（2026-12-01）：材料特性只来自 L1 传入，不再摊 MATERIAL_REFERENCE
         const solver = params.solver;
         const criteriaCfg = params.criteria_config || {};
         const model = st.preset === "transmission_tower" ? geo.buildTowerModel(st.design_variables, mat) : geo.buildGenericModel(st);
         const respA = stiff.solveTruss(model, params, mat);
         const respB = stiff.solveFrame(model, params, mat);
+        if (respA.error) return { error: "求解失败：" + respA.error, details: [respA.error] };   // 材料特性未声明 → 显式不可实算
         const primary = solver === "formula" || solver === "midas" ? respB : respA;
         const criteria = crit.evaluateCriteria(model, primary, params, mat, criteriaCfg);
         const comp = cmp.compareDimensions(respA, respB);
         const eb = cmp.errorBudget(comp.max_rel_error, mat.value_kind);
         const screws = parseInt((st.design_variables || {}).screw_count || criteriaCfg.screw_count || 0, 10);
-        const pullCap = screws * (criteriaCfg.screw_pullout_N ?? schema.ASSUMPTIONS.screw_pullout_N);
+        const pulloutPer = criteriaCfg.screw_pullout_N != null ? Number(criteriaCfg.screw_pullout_N) : null;   // 数值零内置
+        const pullCap = pulloutPer != null ? screws * pulloutPer : null;
         const uplift = Math.max(0, -primary.min_foot_FZ_N);
         const reactions = primary.reactions;
         const foot0 = model.feet[0];
@@ -1224,11 +1348,17 @@ var Engine = (() => {
       }
       // 逐杆输出：N（压正拉负）、应变 ε、应力 σ、Euler 临界力、利用率 R（强度/稳定取大）
       function barResponse(model, resp, mat, cfg) {
-        const E = Number(mat.E_GPa != null ? mat.E_GPa : 6) * 1e3;
-        const gm = Number(cfg && cfg.gamma_m != null ? cfg.gamma_m : 1.5);
+        const E = mat.E_GPa != null ? Number(mat.E_GPa) * 1e3 : null;   // 数值零内置：材料特性只由 L1 传入
+        // 材料取值口径与 C-2 一致：design 直接用；否则需 γ_R（默认 1.5 已删）
+        const vk = mat.value_kind || 'reference';
+        const isDesign = vk === 'design';
+        const gm = (cfg && cfg.gamma_R != null) ? Number(cfg.gamma_R)
+          : (cfg && cfg.gamma_m != null) ? Number(cfg.gamma_m) : null;
         const mu = Number(cfg && cfg.euler_mu != null ? cfg.euler_mu : 1);
-        const ten = Number(mat.tensile_MPa != null ? mat.tensile_MPa : 60) / gm;
-        const com = Number(mat.compressive_MPa != null ? mat.compressive_MPa : 30) / gm;
+        const ten = mat.tensile_MPa == null ? null
+          : (isDesign ? Number(mat.tensile_MPa) : (gm ? Number(mat.tensile_MPa) / gm : null));
+        const com = mat.compressive_MPa == null ? null
+          : (isDesign ? Number(mat.compressive_MPa) : (gm ? Number(mat.compressive_MPa) / gm : null));
         const byId = {};
         (resp.member_forces || []).forEach((m) => { byId[m.id] = m; });
         return model.bars.map((b) => {
@@ -1240,10 +1370,11 @@ var Engine = (() => {
           const sigma = A > 0 ? N / A : 0;
           const eps = E > 0 && A > 0 ? N / (E * A) : 0;
           const allow = N >= 0 ? com : ten;
-          const R_strength = allow > 0 ? Math.abs(sigma) / allow : 9.9;
-          const Ncr = I > 0 && L > 0 ? Math.PI * Math.PI * E * I / Math.pow(mu * L, 2) : 0;
+          const R_strength = (allow != null && allow > 0) ? Math.abs(sigma) / allow : null;   // 材料缺 → null，不 9.9
+          const Ncr = E != null && I > 0 && L > 0 ? Math.PI * Math.PI * E * I / Math.pow(mu * L, 2) : 0;
           const R_stability = N > 0 && Ncr > 0 ? Math.abs(N) / Ncr : 0;
-          const R = Math.max(R_strength, R_stability);
+          const parts = [R_strength, R_stability].filter((v) => v != null && Number.isFinite(v));
+          const R = parts.length ? Math.max(...parts) : null;
           const r = A > 0 ? Math.sqrt(I / A) : 0;
           return {
             id: b.id, n1: b.n1, n2: b.n2, group: b.group, section: b.section_id,
@@ -1252,9 +1383,11 @@ var Engine = (() => {
             N_N: round(N, 4), strain: round(eps, 9), stress_MPa: round(sigma, 5),
             N_cr_N: round(Ncr, 3), sigma_cr_MPa: A > 0 ? round(Ncr / A, 5) : 0,
             state: N > 0 ? "压" : N < 0 ? "拉" : "零",
-            R: round(R, 5), R_strength: round(R_strength, 5), R_stability: round(R_stability, 5),
-            governing: R_stability > R_strength ? "stability" : N >= 0 ? "strength_compression" : "strength_tension",
-            status: R > 1 ? "over" : R >= 0.85 ? "near" : R < 0.3 ? "slack" : "ok"
+            R: R == null ? null : round(R, 5),
+            R_strength: R_strength == null ? null : round(R_strength, 5),
+            R_stability: round(R_stability, 5),
+            governing: (R_strength != null && R_strength >= R_stability) ? (N >= 0 ? "strength_compression" : "strength_tension") : "stability",
+            status: R == null ? "undecidable" : R > 1 ? "over" : R >= 0.85 ? "near" : R < 0.3 ? "slack" : "ok"
           };
         });
       }
@@ -1268,17 +1401,19 @@ var Engine = (() => {
         const errs = schema.validateInput(params);
         if (errs.length) return { ok: false, error: "输入校验失败", details: errs };
         const stN = normalizeStructure(params.structure);
-        const mat = { ...schema.MATERIAL_REFERENCE, ...params.material || {} };
+        const mat = params.material || {};   // 数值零内置（2026-12-01）：材料特性只来自 L1 传入，不再摊 MATERIAL_REFERENCE
         const model = stN.preset === "transmission_tower" ? geo.buildTowerModel(stN.design_variables, mat) : geo.buildGenericModel(stN);
         const cfg = params.criteria_config || {};
         const cases = Array.isArray(params.load_cases) && params.load_cases.length
           ? params.load_cases : ["level1_4kg_sym", "level2_6kg_asym", "level3_12kg_sym"];
         const zs = Object.values(model.nodes).map((n) => Number(n.z) || 0);
         const Hmm = Math.max(...zs) - Math.min(...zs);
-        const allowDisp = Hmm > 0 ? Hmm / 250 : 0;
+        const ratioDenLv = cfg.deflection_ratio_den != null ? Number(cfg.deflection_ratio_den) : null;   // 不默认 250
+        const allowDisp = (ratioDenLv && Hmm > 0) ? Hmm / ratioDenLv : null;
         const levels = cases.map((lc, order) => {
           const pc = { ...params, load_case: lc, case_id: (params.case_id || "canvas") + "__" + lc };
           const resp = stiff.solveFrame(model, pc, mat);
+          if (resp.error) return { ok: false, error: "求解失败：" + resp.error };   // 材料特性未声明 → 显式不编数
           const bars = barResponse(model, resp, mat, cfg);
           const nodeMap = resp.node_u || {};
           const nodes = Object.keys(model.nodes).map((id) => {
@@ -1287,13 +1422,16 @@ var Engine = (() => {
             return {
               id, x: model.nodes[id].x, y: model.nodes[id].y, z: model.nodes[id].z,
               ux: u.ux != null ? u.ux : 0, uy: u.uy != null ? u.uy : 0, uz: u.uz != null ? u.uz : 0,
-              mag, ratio: allowDisp > 0 ? round(mag / allowDisp, 4) : 0
+              mag, ratio: (allowDisp != null && allowDisp > 0) ? round(mag / allowDisp, 4) : null
             };
           });
           let maxNode = nodes[0] || null;
           nodes.forEach((n) => { if (!maxNode || n.mag > maxNode.mag) maxNode = n; });
-          let maxBar = bars[0] || null;
-          bars.forEach((b) => { if (!maxBar || b.R > maxBar.R) maxBar = b; });
+          let maxBar = null;
+          bars.forEach((b) => {
+            if (b.R == null) return;
+            if (!maxBar || b.R > maxBar.R) maxBar = b;
+          });
           const criteria = crit.evaluateCriteria(model, resp, pc, mat, cfg);
           const lcs = schema.resolveLoadCase(lc, params.custom_loads);
           return {
@@ -1302,7 +1440,7 @@ var Engine = (() => {
             nodes, bars,
             max_disp_mm: round(Math.max(0, ...nodes.map((n) => n.mag)), 5),
             max_node: maxNode ? { id: maxNode.id, ux: maxNode.ux, uy: maxNode.uy, uz: maxNode.uz, mag: maxNode.mag } : null,
-            max_R: maxBar ? maxBar.R : 0,
+            max_R: maxBar ? maxBar.R : null,
             max_bar: maxBar ? { id: maxBar.id, N_N: maxBar.N_N, stress_MPa: maxBar.stress_MPa, R: maxBar.R, state: maxBar.state, governing: maxBar.governing, section_label: maxBar.section_label } : null,
             criteria,
             reactions: resp.reactions,
@@ -1329,16 +1467,18 @@ var Engine = (() => {
             load_cases: cases,
             nodes: Object.keys(model.nodes).length,
             bars: model.bars.length,
-            allow_disp_mm: round(allowDisp, 4),
+            allow_disp_mm: allowDisp == null ? null : round(allowDisp, 4),
             H_mm: round(Hmm, 3),
-            criteria: "criterion C-1..C-6（冻结阈值口径）"
+            criteria: "criterion C-1..C-6（数值 L1 驱动 · 缺值不可判定）"
           },
           section: sectionOut,
           material: {
-            E_GPa: Number(mat.E_GPa != null ? mat.E_GPa : 6),
-            tensile_MPa: Number(mat.tensile_MPa != null ? mat.tensile_MPa : 60),
-            compressive_MPa: Number(mat.compressive_MPa != null ? mat.compressive_MPa : 30),
-            density_g_cm3: Number(mat.density_g_cm3 != null ? mat.density_g_cm3 : 0.8)
+            E_GPa: mat.E_GPa != null ? Number(mat.E_GPa) : null,
+            tensile_MPa: mat.tensile_MPa != null ? Number(mat.tensile_MPa) : null,
+            compressive_MPa: mat.compressive_MPa != null ? Number(mat.compressive_MPa) : null,
+            density_g_cm3: mat.density_g_cm3 != null ? Number(mat.density_g_cm3) : null,
+            source: mat.E_GPa != null ? 'L1_input' : null,
+            note: '数值零内置（2026-12-01）：材料特性只记录 L1 传入值，缺失记 null，不再以示例值顶替'
           },
           levels
         };
@@ -1349,7 +1489,7 @@ var Engine = (() => {
         const errs = schema.validateInput(params);
         if (errs.length) return { ok: false, error: "\u8F93\u5165\u6821\u9A8C\u5931\u8D25", details: errs };
         const st = params.structure;
-        const mat = { ...schema.MATERIAL_REFERENCE, ...params.material || {} };
+        const mat = params.material || {};   // 数值零内置（2026-12-01）：材料特性只来自 L1 传入，不再摊 MATERIAL_REFERENCE
         const stN = normalizeStructure(st);
         const model = stN.preset === "transmission_tower" ? geo.buildTowerModel(stN.design_variables, mat) : geo.buildGenericModel(stN);
         const resp = stiff.solveFrame(model, { ...params, structure: stN }, mat);

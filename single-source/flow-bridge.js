@@ -13,24 +13,15 @@
   var fname=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   var PAGE=/design\.html/.test(fname)?2:/generator\.html/.test(fname)?3:/reader\.html/.test(fname)?4:1;
   var S=F.state();
-  var demo=(S.path==='demo');
+  var demo=(S.path==='demo'||S.path==='upload');
 
   function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
   function esc(s){return F.esc(s);}
   function $(id){return document.getElementById(id);}
 
-  /* ---------- 1. 门控：禁止跳过（演示路径全解锁） ---------- */
-  if(PAGE>1 && !demo && PAGE>S.unlocked){
-    if(!F.gate(PAGE)){
-      var box=document.querySelector('.gate-box');
-      if(box){
-        var bd=el('button','btn demo','先看内置示例演示 · 四页全部解锁');
-        bd.onclick=function(){F.setPath('demo');F.unlock(4);location.reload();};
-        box.insertBefore(bd,box.firstChild);
-      }
-      return;
-    }
-  }
+  /* ---------- 1. 门控：不再全屏遮罩，只在流程条内提示 ---------- */
+  /* 入口判断已收敛到全屏门（workbench.showModeGate）；这里只负责在锁定步骤上出提示 */
+  if(!S.path && PAGE>1 && !/[?&]path=/.test(location.search)){ location.replace('./index.html'); return; }
 
   /* ---------- 2. 流程条（替代顶部四页切换） ---------- */
   function fixWorkspaceHeight(){
@@ -55,10 +46,11 @@
     if($('flowBar'))return;
     var bar=el('div','flow-bar');bar.id='flowBar';
     var steps=F.STAGES.map(function(st,i){
-      var cls=st.n===PAGE?'on':((st.n<=S.unlocked||demo)?'done':'lock');
-      var go=((st.n<=S.unlocked||demo)&&st.n!==PAGE)?'data-go="'+st.url+'"':'';
+      var open=st.n<=S.unlocked||demo;
+      var cls=st.n===PAGE?'on':(open?'done':'lock');
+      var go=(open&&st.n!==PAGE)?'data-go="'+st.url+'"':(open?'':'data-lock="'+st.n+'"');
       var sep=i<F.STAGES.length-1?'<span class="fw-sep"></span>':'';
-      return '<button class="fw-stp '+cls+'" '+go+' title="'+esc(st.desc)+(st.n>S.unlocked?'（未解锁）':'')+'">'+
+      return '<button class="fw-stp '+cls+'" '+go+' title="'+esc(st.desc)+(open?'':'（需先完成上一步）')+'">'+
              '<span class="n">'+st.n+'</span><span>'+esc(st.name)+'</span></button>'+sep;
     }).join('');
     var p=F.PATHS[S.path];
@@ -74,10 +66,13 @@
     if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(bar,anchor.nextSibling);
     else document.body.insertBefore(bar,document.body.firstChild);
     bar.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){location.href=b.getAttribute('data-go');};});
+    bar.querySelectorAll('[data-lock]').forEach(function(b){b.onclick=function(){F.gate(Number(b.getAttribute('data-lock')));};});
     var nx=$('fwNext');
     if(nx)nx.onclick=function(){
       if(PAGE>=4){F.reset();location.href=F.STAGES[0].url;return;}
-      F.unlock(PAGE+1);location.href=F.STAGES[PAGE].url;
+      /* 完成当前环节 → 解锁"下一个环节"，并允许进入它（否则真实体系会被门控卡住） */
+      F.unlock(PAGE+1);
+      location.href=F.STAGES[PAGE+1].url;
     };
     /* 独立探测：用 fwConn/fwConnText 专属 id，避免与原页面 connText 撞 id 导致永不刷新 */
     (function(){
@@ -92,176 +87,7 @@
     if(PAGE===2)setTimeout(fixWorkspaceHeight,80);
   }
 
-  /* ---------- 3. 解读页：两级二选一 + 三列工作台 ---------- */
-  /* 每个环节绑定真实接口的方法与入参类型；不同路径 / 不同环节绝不共用同一 payload */
-  var EP={
-    '/api/requirement/read':      {m:'POST',pk:'text'},
-    '/api/generator/plan':        {m:'GET', pk:'none'},
-    '/api/solve':                 {m:'POST',pk:'model'},
-    '/api/design/simulate/all':   {m:'POST',pk:'model'},
-    '/api/design/simulate':       {m:'POST',pk:'model'},
-    '/api/kernel/calc-book.csv':  {m:'GET', pk:'none'},
-    '/api/kernel/calc-book.html': {m:'GET', pk:'none'},
-    '/api/parse/design-book':     {m:'POST',pk:'text'},
-    '/api/parse/cad':             {m:'POST',pk:'dxf'},
-    '/api/verify/results':        {m:'GET', pk:'none'},
-    '/api/design/review':         {m:'POST',pk:'review'}
-  };
-  var DXF_SAMPLE=['0','SECTION','2','ENTITIES','0','LINE','8','TOWER','10','0','20','0','30','0',
-                  '11','100','21','0','31','0','0','LINE','8','TOWER','10','100','20','0','30','0',
-                  '11','100','21','100','31','0','0','ENDSEC','0','EOF'].join('\n');
-  function payload(pk){
-    if(pk==='text')return {text:window.__FW_TEXT__||'输电塔模型塔高600mm，底宽200mm，顶宽50mm。',
-                           name:'内置赛题',filename:'builtin.txt'};
-    if(pk==='dxf')return {text:DXF_SAMPLE,filename:'sample.dxf'};
-    if(pk==='review')return {structure:window.__FW_REVIEW__||{nodes:[],bars:[],fixed_nodes:[],load_nodes:[]},
-      load_case:'level2_6kg_asym',
-      material:{E_GPa:6,density_g_cm3:0.8,tensile_MPa:60,compressive_MPa:30,poisson_ratio:0.3},
-      criteria:[{id:'C-1',name:'柱脚脱开',limit:100,unit:'N',source:'llm'}]};
-    /* model：预取完成后由 __FW_BODY__ 提供（含 case_id 与内置模板节点/杆件） */
-    return window.__FW_BODY__||{
-      schema_version:'1.0',case_id:'level2_6kg_asym',solver:'formula',load_case:'level2_6kg_asym',
-      structure:{preset:'transmission_tower',nodes:[],bars:[],
-        design_variables:{tower_height_mm:600,base_mm:[200,200],top_mm:[50,50],taper_ratio:0.15,
-          arm_total_mm:500,arm_bottom_mm:400,arm_overhang_mm:200,arm_height_mm:85,
-          base_plate_mm:[300,300],hang_distance_mm:500,hang_tol_mm:10,screw_d_mm:4,screw_count:6,
-          section_id:'3x3',layers:9}},
-      material:{E_GPa:6,density_g_cm3:0.8,tensile_MPa:60,compressive_MPa:30,poisson_ratio:0.3},
-      criteria:[{id:'C-1',name:'柱脚脱开',limit:100,unit:'N',source:'llm'}]
-    };
-  }
-  function fwBody(){return payload('model');}
-  function injectWorkbench(){
-    var mainWrap=null;
-    document.querySelectorAll('.wrap').forEach(function(w){if(w.querySelector('.card'))mainWrap=w;});
-    if(!mainWrap||$('fwWorkbench'))return;
-    var wb=el('div','fw-workbench');wb.id='fwWorkbench';
-    wb.innerHTML='<div class="fw-wb-head"><h2>开始之前 · 请选择使用方式</h2>'+
-      '<p>先选择使用方式，再决定设计路径。流程按顺序推进，可随时回退；未完成的环节不会被跳过。</p></div>'+
-      '<div class="fw-wb-body">'+
-        '<div class="fw-level">第一级 · 使用方式</div>'+
-        '<div class="fw-choices" id="fwL1">'+
-          '<button class="fw-choice" data-l1="demo"><span class="badge">推荐先看</span><span class="ic">▣</span>'+
-            '<strong>演示模式</strong><span>内置河海竞赛案例 · 预填数据快速体验 · 不参与正式判据，不写入计算书。</span></button>'+
-          '<button class="fw-choice" data-l1="real"><span class="badge blue">真实使用</span><span class="ic">◈</span>'+
-            '<strong>真实使用模式</strong><span>进入正式设计流程，需选择下面两条路径之一，并按顺序完成各环节。</span></button>'+
-        '</div>'+
-        '<div class="fw-level2" id="fwL2">'+
-          '<div class="fw-level">第二级 · 真实用户路径（二选一）</div>'+
-          '<div class="fw-choices" id="fwL2Choices">'+
-            '<button class="fw-choice" data-path="zero"><span class="ic">◧</span><strong>从零设计</strong>'+
-              '<span>明确输入 → 设计说明 / 正侧视图 / 强度计算 / 模拟 / 位移分析 → 导出图件 → 汇总计算书。</span></button>'+
-            '<button class="fw-choice" data-path="composite"><span class="ic">▤</span><strong>复合计算（导入计算书 / CAD）</strong>'+
-              '<span>提取核心结论 + 保留原文依据 → 独立验算 → 比对报告 + 未考虑项与修改建议。</span></button>'+
-          '</div></div>'+
-        '<div id="fwCols"></div>'+
-        '<div class="fw-note" id="fwNote">选择后将展开「输入 / 过程产物 / 输出」三列；不同路径的产物彼此隔离，绝不混用。所有运行按钮真实调用本地 Node 内核。</div>'+
-      '</div>';
-    mainWrap.insertBefore(wb,mainWrap.firstChild);
-
-    function renderCols(path){
-      var P=F.PATHS[path],host=$('fwCols');if(!host)return;
-      if(!P){host.innerHTML='';return;}
-      var inputs=(P.inputs||[]).map(function(x,i){return '<div class="fw-item"><span class="k">'+(i+1)+'</span><div class="t"><b>'+esc(x)+'</b><small>由本页输入 / 由上一环节传入</small></div></div>';}).join('')||
-        '<div class="fw-item"><div class="t"><b>无需输入</b><small>直接浏览内置示例成果</small></div></div>';
-      var steps=(P.steps||[]).map(function(st,i){
-        return '<div class="fw-item"><span class="k">'+(i+1)+'</span><div class="t"><b>'+esc(st.name)+'</b><small>'+esc(st.desc)+'</small>'+
-          '<button class="fw-run" data-step="'+esc(st.id)+'" data-api="'+esc(st.api)+'">运行 · '+esc(st.name)+'</button>'+
-          '<div class="fw-state" id="st_'+esc(st.id)+'"></div></div></div>';
-      }).join('')||'<div class="fw-item"><div class="t"><b>演示浏览</b><small>点顶部步骤条切换四页</small></div></div>';
-      var outs=(P.outputs||[]).map(function(x,i){return '<div class="fw-item"><span class="k">'+(i+1)+'</span><div class="t"><b>'+esc(x)+'</b><small>仅在本路径下生成与留存</small></div></div>';}).join('');
-      host.innerHTML='<div class="fw-cols">'+
-        '<div class="fw-col"><h4>输入 <span class="tag">INPUT</span></h4>'+inputs+'</div>'+
-        '<div class="fw-col mid"><h4>过程产物 <span class="tag">PROCESS</span></h4>'+steps+'</div>'+
-        '<div class="fw-col out"><h4>输出 <span class="tag">OUTPUT</span></h4>'+outs+'</div></div>';
-      host.querySelectorAll('.fw-run').forEach(function(btn){btn.onclick=function(){runStep(btn,path);};});
-    }
-    function runStep(btn,path){
-      var st=(F.PATHS[path].steps||[]).filter(function(s){return s.id===btn.getAttribute('data-step');})[0];
-      if(!st)return;
-      var ep=btn.getAttribute('data-api'),stateEl=$('st_'+st.id);
-      btn.disabled=true;
-      if(stateEl)stateEl.innerHTML='<span class="fw-spin"></span> 调用 '+esc(ep)+' …';
-      var cfg=EP[ep]||{m:'GET',pk:'none'};
-      var p=(cfg.m==='POST')?F.api(ep,{method:'POST',body:payload(cfg.pk)}):F.api(ep);
-      p.then(function(r){
-        F.putArtifact(st.id,r.data,st.name);
-        if(stateEl){stateEl.className='fw-state ok';stateEl.textContent='OK · '+r.ms+' ms · 已留存为本路径产物';
-          var card=el('div','fw-artifact','<div class="a-h"><span>'+esc(st.name)+'</span><span class="a-tag">'+esc(ep)+'</span></div><pre>'+esc(F.fmt(r.data,700))+'</pre>');
-          stateEl.parentNode.appendChild(card);}
-        F.toast(st.name+' 完成（'+r.ms+' ms）','ok');loadChips();
-      }).catch(function(e){
-        if(stateEl){stateEl.className='fw-state err';stateEl.textContent='失败 · '+esc(e.message);}
-        F.toast(st.name+' 失败：'+e.message,'err');
-      }).then(function(){btn.disabled=false;});
-    }
-    // 预取真实模型 + 内置赛题原文，保证「设计说明 / 强度计算 / 独立验算」等按钮真能跑通服务端口
-    F.api('/api/template/tower').then(function(r){
-      var t=r.data||{};
-      window.__FW_BODY__={
-        schema_version:'1.0',case_id:'level2_6kg_asym',solver:'formula',load_case:'level2_6kg_asym',
-        structure:{preset:'transmission_tower',nodes:t.nodes,bars:t.edges||t.bars,
-          design_variables:{tower_height_mm:600,base_mm:[200,200],top_mm:[50,50],taper_ratio:0.15,
-            arm_total_mm:500,arm_bottom_mm:400,arm_overhang_mm:200,arm_height_mm:85,
-            base_plate_mm:[300,300],hang_distance_mm:500,hang_tol_mm:10,screw_d_mm:4,screw_count:6,
-            section_id:'3x3',layers:9}},
-        material:{E_GPa:6,density_g_cm3:0.8,tensile_MPa:60,compressive_MPa:30,poisson_ratio:0.3},
-        criteria:[{id:'C-1',name:'柱脚脱开',limit:100,unit:'N',source:'llm'},
-                  {id:'C-2',name:'强度超限',limit:60,unit:'MPa',source:'llm'}]
-      };
-      // 审阅接口要通用模型（字符串 id / fixed_nodes / load_nodes）
-      var ns=(t.nodes||[]).map(function(n){return {id:'n'+n.id,x:n.x,y:n.y,z:n.z};});
-      var es=(t.edges||t.bars||[]).map(function(e){return {id:'b'+e.id,n1:'n'+e.a,n2:'n'+e.b,section:'3x3',group:e.group||'template'};});
-      var fx=(t.feet||[]).map(function(id){return 'n'+id;});
-      var bx=(t.nodes||[]).slice().sort(function(a,b){return Math.abs(b.x)-Math.abs(a.x);}).slice(0,2);
-      window.__FW_REVIEW__={nodes:ns,bars:es,fixed_nodes:fx,load_nodes:bx.map(function(n){return {id:'n'+n.id};})};
-    }).catch(function(){});
-    F.api('/api/requirement/builtin').then(function(r){
-      var d=r.data||{};window.__FW_TEXT__=d.text||'';
-    }).catch(function(){});
-
-    /* 模式门：选择即写入体系标记，工作台据此切换到演示 / 正式两套独立导航 */
-    function setMode(m){try{localStorage.setItem('tower3d_mode_v1',m);}catch(e){}}
-    wb.querySelectorAll('[data-l1]').forEach(function(b){
-      b.onclick=function(){
-        wb.querySelectorAll('[data-l1]').forEach(function(x){x.classList.remove('on');});
-        b.classList.add('on');
-        var v=b.getAttribute('data-l1'),l2=$('fwL2');
-        if(v==='demo'){
-          setMode('demo');F.setPath('demo');F.unlock(4);l2.classList.remove('show');renderCols('demo');
-          $('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
-          F.toast('已进入内置示例演示 · 独立演示体系','ok');
-          setTimeout(function(){location.reload();},800);
-        }else{
-          setMode('real');l2.classList.add('show');
-          $('fwNote').textContent='请选择「从零设计」或「复合计算」，然后逐项运行过程环节。';
-          renderCols(null);
-        }
-      };
-    });
-    wb.querySelectorAll('[data-path]').forEach(function(b){
-      b.onclick=function(){
-        wb.querySelectorAll('[data-path]').forEach(function(x){x.classList.remove('on');});
-        b.classList.add('on');
-        var p=b.getAttribute('data-path');setMode('real');F.setPath(p);renderCols(p);
-        $('fwNote').textContent='当前路径：'+F.PATHS[p].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
-        F.toast('已选择：'+F.PATHS[p].label,'ok');
-        setTimeout(function(){location.reload();},800);
-      };
-    });
-    var cur=F.state().path;
-    if(cur==='demo'){
-      var d=wb.querySelector('[data-l1="demo"]');if(d)d.classList.add('on');renderCols('demo');
-      if($('fwNote'))$('fwNote').textContent='演示模式：四页已全部解锁，可直接点顶部步骤条浏览。演示不参与正式判据，也不写入计算书。';
-    }else if(cur){
-      var l1=$('fwL1');if(l1)l1.classList.add('fw-l1-done');
-      var r=wb.querySelector('[data-l1="real"]');if(r)r.classList.add('on');
-      $('fwL2').classList.add('show');
-      var c=wb.querySelector('[data-path="'+cur+'"]');if(c)c.classList.add('on');
-      renderCols(cur);
-      if($('fwNote'))$('fwNote').textContent='当前路径：'+F.PATHS[cur].label+'。产物按路径隔离留存；完成后点顶部「下一步」推进。';
-    }
-  }
+  /* ---------- 3. 解读页入口已收敛到全屏门（workbench.showModeGate） ---------- */
 
   /* ---------- 4. 设计台：右栏分组 + 关键结论提级 ---------- */
   function groupRightPanels(){
@@ -311,7 +137,7 @@
     if(/[?&]source=/.test(location.search))return;
     var s=F.state();
     if(!s.path){location.href=F.STAGES[0].url;return;}
-    var map={demo:'builtin',zero:'blank',composite:'import'};
+    var map={demo:'builtin',upload:'builtin',zero:'blank',composite:'import'};
     var src=map[s.path];if(!src)return;
     setTimeout(function(){
       if(typeof window.__towerApplySource==='function')window.__towerApplySource(src);
@@ -520,7 +346,6 @@
 
   function boot(){
     injectFlowBar();
-    if(PAGE===1)injectWorkbench();
     if(PAGE===2){groupRightPanels();autoEnterDesign();buildToolPanel();}
     bindSidebar();
   }

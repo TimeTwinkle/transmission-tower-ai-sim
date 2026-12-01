@@ -39,6 +39,9 @@ const { extractPdfText } = require('../intake/pdf.js');
 const { extractDocText } = require('../intake/doc.js');
 const { planTower } = require('../design/towerGen.js');
 const schema = require('../core/schema.js');
+/* LLM 嵌套输出 → 前端扁平契约：复用 single-source/supabase-adapter.js 的 flattenLlmExtract（同一真源），
+ * 让 /api/agent/analyze 的 document_extract 与 /api/parse/design-book 字段契约对齐。 */
+const flattenLlmExtract = require(path.join(__dirname, '..', '..', 'single-source', 'supabase-adapter.js')).flattenLlmExtract;
 
 const VERSION = '2026-11-29.1';
 
@@ -396,6 +399,10 @@ async function analyze(payload) {
         boundary: (cloudExtract.data && cloudExtract.data.boundary) || '',
         claim_items: claims.items ? claims.items.length : 0,
         repair_round: claims.repair_round || 0,
+        /* 与 /api/parse/design-book 对齐：LLM 嵌套输出（material./design_init.）展平为前端扁平契约 + 透传逐杆几何（geometry，避免与上方 LLM model 名冲突），
+         * 前端智能分析卡可直接读 extracted.E_GPa / extracted.tower_height_mm / geometry.nodes */
+        extracted: flattenLlmExtract(cloudExtract.data || {}),
+        geometry: (cloudExtract.data && cloudExtract.data.model && (cloudExtract.data.model.nodes || cloudExtract.data.model.bars)) ? cloudExtract.data.model : null,
       } : { ok: false, code: cloudExtract.code, error: cloudExtract.error },
       repair_loop: claimRepair ? {
         mode: claimRepair.mode,

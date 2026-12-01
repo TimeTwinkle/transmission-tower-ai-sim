@@ -43,6 +43,8 @@ PAGES.forEach(function (name) {
   /* 幂等清理 */
   s = s.replace(/\s*<link[^>]*href=["']\.\/workbench\.css["'][^>]*>/gi, '');
   s = s.replace(/<!-- TOWER-WORKBENCH:START -->[\s\S]*?<!-- TOWER-WORKBENCH:END -->\n*/g, '');
+  /* tour.js 外链：四页共用引导层（v3 §4.6），幂等去重 */
+  s = s.replace(/\s*<script\s+src=["']\.\/tour\.js["']><\/script>/gi, '');
 
   if (!s.includes('</head>') || !s.includes('</body>')) {
     console.error('[FAIL] ' + name + ' 缺少 </head> 或 </body>');
@@ -51,7 +53,7 @@ PAGES.forEach(function (name) {
   /* 必须用函数式 replacement：JS 源码里含 $$(...)，若作为替换字符串传入，
      String.replace 会把 $$ 解释为「字面 $」，内联代码里的辅助函数会被静默改写。 */
   s = s.replace('</head>', function () { return '  ' + CSS_TAG + '\n</head>'; });
-  s = s.replace('</body>', function () { return block + '\n\n</body>'; });
+  s = s.replace('</body>', function () { return block + '\n<script src="./tour.js"></script>\n</body>'; });
 
   /* 全量内联脚本语法校验 */
   const scripts = [];

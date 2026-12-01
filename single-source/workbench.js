@@ -47,7 +47,7 @@
   var TREES = {
     index: [
       { id: 'home', ic: '⌂', t: '工作台总览', d: '先选使用方式，再进二级工具', leaves: [
-        { v: 'mode', t: '入口 · 选择使用方式', d: '打开工作台第一件事：演示模式 / 正式模式', tag: '首屏' },
+        { v: 'input', t: '解读结论', d: '先看结论 / 硬约束 / 判据讲解，与输入同屏', sub: 'result', tag: '首屏' },
         { v: 'input', t: '解读结论', d: '结论 / 硬约束 / 判据讲解，与输入同屏', sub: 'result' }
       ] },
       { id: 'input', ic: '▤', t: '赛题与输入', d: '内置赛题、自定义要求、原件', leaves: [
@@ -102,18 +102,22 @@
   var GATE_SHOWN_KEY = 'tower3d_gate_shown_v1';
   var THEME_KEY = 'tower3d_theme_v1';
   var THEMES = [
-    { id: '',       ic: '◻', label: '琥珀金',  cls: ''            },
-    { id: 'slate',  ic: '⬛', label: '青石墨',  cls: 'wb-theme-slate'  },
-    { id: 'purple', ic: '◆', label: '紫暮',    cls: 'wb-theme-purple' },
-    { id: 'moss',   ic: '☘', label: '苔林',    cls: 'wb-theme-moss'   },
-    { id: 'ember',  ic: '🔥', label: '余烬微光', cls: 'wb-theme-ember'  }
+    { id: 'amber',    ic: '◻', label: '琥珀金',  cls: 'wb-theme-amber'   },
+    { id: 'slate',    ic: '⬛', label: '青石墨',  cls: 'wb-theme-slate'  },
+    { id: 'purple',   ic: '◆', label: '紫暮',    cls: 'wb-theme-purple' },
+    { id: 'moss',     ic: '☘', label: '苔林',    cls: 'wb-theme-moss'   },
+    { id: 'ember',    ic: '🔥', label: '余烬微光', cls: 'wb-theme-ember'  },
+    { id: 'rose',     ic: '❖', label: '玫晶',    cls: 'wb-theme-rose'   },
+    { id: 'ice',      ic: '❄', label: '冰蓝',    cls: 'wb-theme-ice'    },
+    { id: 'graphite', ic: '▦', label: '石墨',    cls: 'wb-theme-graphite' }
   ];
+  var DEFAULT_THEME = 'amber';
 
   /* 演示模式导航树：预填数据快速体验 */
   var TREES_DEMO = {
     index: [
       { id: 'demo-home', ic: '▣', t: '演示总览', d: '内置示例 · 快速浏览', leaves: [
-        { v: 'mode', t: '示例演示说明', d: '演示模式说明与四页成果入口', tag: '首屏' },
+        { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result', tag: '首屏' },
         { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result' }
       ] },
       { id: 'demo-doc', ic: '▤', t: '示例成果', d: '赛题原件 / 判据 / 参数工况（只读）', leaves: [
@@ -149,6 +153,9 @@
 
   var TREE = (MODE === 'demo' && TREES_DEMO[path]) ? TREES_DEMO[path] : (TREES[path] || TREES.index);
   var PARTITION = (path === 'index');   // 长卷页启用视图分区；其余页保留原生三栏/文档布局
+  /* 侧栏只服务两份文档页（生成器解剖 / 原件逐页）；
+     解读页用顶部锚点目录，设计台用左栏阶段卡 + 右栏标签。 */
+  var HAS_SIDE = (path === 'generator' || path === 'reader');
   var DEFAULT_GROUP = TREE[0].id;
   var DEFAULT_VIEW = TREE[0].leaves[0].v;
   var TITLE = { index: '要求解读', design: '三维设计台', generator: '生成器解剖', reader: '原件逐页' }[path];
@@ -200,8 +207,7 @@
   /* 面板开关状态版本化：旧 key（wb_ribbon / wb_side）的残留会让新页面
      带着关闭状态打开——工具栏与侧栏全不见，正是"跑不通业务"的观感来源。
      旧 key 作废，新 key 默认全开；只有用户手动关过才记住。 */
-  var KEY_RIBBON = 'wb_panel_v2_ribbon', KEY_SIDE = 'wb_panel_v2_side';
-  var ribbonOn = LS.get(KEY_RIBBON, '1') !== '0';
+  var KEY_SIDE = 'wb_panel_v2_side', KEY_STATUS = 'wb_panel_v2_status';
   var sideOn = LS.get(KEY_SIDE, '1') !== '0';
   try { G.localStorage.removeItem('wb_ribbon'); G.localStorage.removeItem('wb_side'); } catch (e) {}
 
@@ -304,10 +310,23 @@
     mainTop.appendChild(crumb);
 
     var steps = el('div', 'wb-steps');
+    var demoTop = (flowPath() === 'demo' || flowPath() === 'upload');
+    var uTop = 1;
+    try { uTop = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
     STEPS.forEach(function (s) {
-      var cls = 'wb-step' + (s.n === PAGE_NO ? ' on' : (s.n < PAGE_NO ? ' done' : ''));
+      var open = demoTop || s.n <= uTop;
+      var cls = 'wb-step' + (s.n === PAGE_NO ? ' on' : (open ? ' done' : ' lock'));
       var a = el('a', cls, '<span class="wb-n">' + s.n + '</span><span class="wb-stx">' + esc(s.t) + '</span>');
       a.href = s.href; a.title = '第 ' + s.n + ' 步 · ' + esc(s.t);
+      /* 锁定步骤点击只出顶部行内提示，不再全屏遮罩 */
+      a.onclick = function (e) {
+        var u = 1;
+        try { u = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
+        if (!(flowPath() === 'demo' || flowPath() === 'upload') && s.n > u) {
+          e.preventDefault();
+          if (G.Flow && G.Flow.gate) G.Flow.gate(s.n);
+        }
+      };
       steps.appendChild(a);
     });
     mainTop.appendChild(steps);
@@ -319,51 +338,85 @@
     /* 模式徽标：当前体系（演示 / 正式）；点击回到模式选择（打开工作台的第一件事） */
     var mBadge = el('button', 'wb-tbtn wb-mode-badge' + (MODE === 'demo' ? ' on' : ''),
       MODE === 'demo' ? '<span class="ic">▣</span>演示模式'
-        : (MODE === 'real' ? '<span class="ic">◈</span>正式模式' : '<span class="ic">⌂</span>选择模式'));
+        : (MODE === 'real' ? '<span class="ic">◈</span>真实使用' : '<span class="ic">⌂</span>选择模式'));
     mBadge.type = 'button';
     mBadge.title = MODE
       ? '当前：' + (MODE === 'demo' ? '演示示例（内置数据快速体验）' : '真实使用（自行导入或填写）') + ' · 点击切换'
       : '选择使用方式 · 演示示例 / 真实使用';
-    mBadge.onclick = function () { try { G.localStorage.removeItem(MODE_KEY); } catch (e) {} location.reload(); };
+    /* 重选入口：清掉模式偏好与统一流程状态，模式门才会重新弹出；
+     * 同时清空画布产物（切换体系 = 重来）。 */
+    mBadge.onclick = function () {
+      try {
+        G.localStorage.removeItem(MODE_KEY);
+        G.localStorage.removeItem(PATH_KEY);
+        G.localStorage.removeItem(GATE_SHOWN_KEY);
+        G.localStorage.removeItem('tower3d_flow');
+      } catch (e) {}
+      location.reload();
+    };
     acts.appendChild(mBadge);
     /* 主题色按钮 */
     var bT = el('button', 'wb-tbtn', '<span class="ic">◻</span>主题');
+    bT.id = 'wbThemeBtn';
     bT.type = 'button';
-    bT.title = '切换主题色（5套）';
-    bT.onclick = function () { cycleTheme(); };
+    bT.title = '主题色（8套 · 点色板切换）';
+    bT.onclick = function () { openThemePanel(); };
     acts.appendChild(bT);
-    var bR = el('button', 'wb-tbtn' + (ribbonOn ? ' on' : ''), '<span class="ic">▭</span>工具栏');
-    bR.type = 'button'; bR.title = '显示 / 隐藏 CAD 式工具栏 (Ctrl+B)';
-    bR.onclick = function () { toggleRibbon(); };
-    var bS = el('button', 'wb-tbtn' + (sideOn ? ' on' : ''), '<span class="ic">▤</span>侧栏');
-    bS.type = 'button'; bS.title = '显示 / 隐藏侧边栏 (Ctrl+\\)';
-    bS.onclick = function () { toggleSide(); };
-    acts.appendChild(bR); acts.appendChild(bS); statusEls.btnRibbon = bR; statusEls.btnSide = bS;
+    /* 顶栏只留一条：品牌 │ 步骤条 │ 后端 / 内核 / 帮助。
+     * 原 CAD 工具栏（wb-ribbon）已删除，工具收进「更多工具」浮层。 */
+    var bM = el('button', 'wb-tbtn', '<span class="ic">⋯</span>更多工具');
+    bM.id = 'wbMoreBtn'; bM.type = 'button'; bM.title = '视图与工具（原工具栏）';
+    bM.onclick = function () { openMorePanel(); };
+    acts.appendChild(bM);
+    var bH = el('button', 'wb-tbtn', '<span class="ic">?</span>帮助');
+    bH.type = 'button'; bH.title = '重播引导 / 操作说明';
+    bH.onclick = function () { if (G.Tour && G.Tour.replay) G.Tour.replay(); };
+    acts.appendChild(bH);
+    /* 侧栏开关只在有侧栏的两份文档页出现 */
+    if (HAS_SIDE) {
+      var bS = el('button', 'wb-tbtn' + (sideOn ? ' on' : ''), '<span class="ic">▤</span>侧栏');
+      bS.type = 'button'; bS.title = '显示 / 隐藏侧边栏 (Ctrl+\\)';
+      bS.onclick = function () { toggleSide(); };
+      acts.appendChild(bS); statusEls.btnSide = bS;
+    }
     top.appendChild(acts);
     return top;
   }
 
-  /* ---------------- 构建 CAD 式工具栏 ---------------- */
-  function buildRibbon() {
-    var r = el('div', 'wb-ribbon');
-    RIBBON.forEach(function (grp) {
-      var g = el('div', 'wb-rgroup');
-      g.appendChild(el('div', 'wb-rlab', esc(grp.lab)));
-      var row = el('div', 'wb-rrow');
-      grp.tools.forEach(function (t) {
-        var b = el('button', 'wb-tool', '<span class="wb-ic">' + esc(t.ic) + '</span><span class="wb-tx">' + esc(t.t) + '</span>');
-        b.type = 'button'; b.title = esc(t.t);
-        b.onclick = function () { runTool(t); };
-        row.appendChild(b);
+  /* ---------------- 更多工具浮层（替代原 CAD 工具栏） ---------------- */
+  function openMorePanel() {
+    var panel = DOC.getElementById('morePanel');
+    if (!panel) {
+      panel = el('div', 'wb-more-panel'); panel.id = 'morePanel';
+      panel.innerHTML = RIBBON.map(function (grp) {
+        return '<div class="mp-lab">' + esc(grp.lab) + '</div>' +
+          grp.tools.map(function (t, i) {
+            return '<button class="mp-btn" type="button" data-g="' + esc(grp.lab) + '" data-i="' + i + '">' +
+              '<span class="ic">' + esc(t.ic) + '</span>' + esc(t.t) + '</button>';
+          }).join('');
+      }).join('');
+      panel.querySelectorAll('.mp-btn').forEach(function (b) {
+        b.onclick = function () {
+          var grp = RIBBON.filter(function (g) { return g.lab === b.getAttribute('data-g'); })[0];
+          var t = grp && grp.tools[Number(b.getAttribute('data-i'))];
+          if (t) runTool(t);
+          panel.style.display = 'none';
+        };
       });
-      g.appendChild(row);
-      r.appendChild(g);
-    });
-    r.appendChild(el('div', 'wb-rhint', '工具栏可开可关 · Ctrl+B'));
-    return r;
+      DOC.body.appendChild(panel);
+    }
+    panel.style.display = 'grid';
+    setTimeout(function () {
+      function close(e) {
+        if (panel && !panel.contains(e.target) && e.target.id !== 'wbMoreBtn') {
+          panel.style.display = 'none'; DOC.removeEventListener('click', close, true);
+        }
+      }
+      DOC.addEventListener('click', close, true);
+    }, 0);
   }
 
-  /* ---------------- 构建侧边栏（导航树） ---------------- */
+  /* ---------------- 构建侧边栏（导航树 · 仅生成器 / 原件页） ---------------- */
   function buildSide() {
     var s = el('div', 'wb-side');
     s.appendChild(el('div', 'wb-side-hd', '<b>工作区导航</b><span>' + String(PAGE_NO).padStart(2, '0') + ' / 04</span>'));
@@ -412,6 +465,41 @@
   }
 
   /* ---------------- 主工作区 ---------------- */
+  /* ---------------- 解读页顶部锚点目录（替代侧栏树） ---------------- */
+  function buildAnchors() {
+    var bar = el('div', 'wb-anchors'); bar.id = 'wbAnchors';
+    TREE.forEach(function (g) {
+      var box = el('div', 'an-g');
+      box.appendChild(el('span', 'an-glab', esc(g.t)));
+      g.leaves.forEach(function (lf) {
+        var b = el('button', 'an-l' + (g === TREE[0] && lf === g.leaves[0] ? ' on' : ''), esc(lf.t));
+        b.type = 'button'; b.title = esc(lf.d || lf.t);
+        b.onclick = function () { activate(g, lf, b); };
+        box.appendChild(b);
+      });
+      bar.appendChild(box);
+    });
+    return bar;
+  }
+
+  /* ---------------- 更多工具（CAD 工具栏收进左栏折叠区） ---------------- */
+  function buildMoreTools() {
+    var box = el('details', 'wb-more');
+    box.innerHTML = '<summary>更多工具</summary>';
+    var grid = el('div', 'wb-more-grid');
+    RIBBON.forEach(function (grp) {
+      grid.appendChild(el('div', 'wb-more-lab', esc(grp.lab)));
+      grp.tools.forEach(function (t, i) {
+        var b = el('button', 'wb-tool', esc(t.t));
+        b.type = 'button'; b.title = esc(t.t);
+        b.onclick = function () { runTool(t); };
+        grid.appendChild(b);
+      });
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
   function buildMain() {
     var m = el('div', 'wb-main');
     var hd = el('div', 'wb-main-hd');
@@ -424,10 +512,12 @@
     right.appendChild(pathEl); statusEls.path = pathEl;
     var back = el('button', 'wb-tbtn', '<span class="ic">⌂</span>回到总览');
     back.type = 'button';
-    back.onclick = function () { activate(TREE[0], TREE[0].leaves[0], $('.wb-leaf', $('#wbG_' + TREE[0].id))); };
+    back.onclick = function () { activate(TREE[0], TREE[0].leaves[0], null); };
     right.appendChild(back);
     hd.appendChild(right);
     m.appendChild(hd);
+    /* 解读页：分区视图靠顶部锚点目录切换，不再占一列侧栏 */
+    if (PARTITION) m.appendChild(buildAnchors());
 
     stage = el('div', 'wb-stage');
     stage.id = 'wbStage';
@@ -469,7 +559,7 @@
       '<b>仿真后处理 · 主工作区</b><span>对标 MIDAS 位移 / 内力结果 · 由右栏角落提升为一等公民</span>' +
       '<button class="wb-tbtn wb-simback" type="button">← 返回设计画布</button>'));
     $('.wb-simback', simstage).onclick = function () {
-      activate(TREE[0], TREE[0].leaves[0], $('.wb-leaf', $('#wbG_' + TREE[0].id)));
+      activate(TREE[0], TREE[0].leaves[0], null);
     };
     stage.appendChild(simstage);
     m.appendChild(stage);
@@ -477,18 +567,24 @@
     return m;
   }
 
-  /* ---------------- 状态栏 ---------------- */
+  /* ---------------- 状态栏（只留 内核 / 后端 / 视图 三项，可隐藏） ---------------- */
   function buildStatus() {
     var st = el('div', 'wb-status');
     function seg(html, cls) { var d = el('div', 'wb-sseg' + (cls ? ' ' + cls : ''), html); st.appendChild(d); return d; }
-    statusEls.backend = seg('<i></i><b id="wbSBackend">NODE</b> · 计算服务');
-    statusEls.model = seg('模型 <b>Supabase Edge</b> · tower-read / tower-extract');
-    statusEls.constraint = seg('<i></i>强约束 <b>NODE verifyClaims</b>');
-    statusEls.kernel = seg('内核 <b id="wbSKernel">—</b>');
+    statusEls.kernel = seg('<i></i>内核 <b id="wbSKernel">—</b>');
+    statusEls.backend = seg('<b id="wbSBackend">NODE</b> · 计算服务');
     st.appendChild(el('div', 'wb-spacer'));
     statusEls.view = seg('视图 <b id="wbSView">—</b>');
-    statusEls.layout = seg('<b>单屏工作台</b> · 主区局部滚动');
-    statusEls.hint = seg('Ctrl+B 工具栏 · Ctrl+\\ 侧栏 · Alt+1~4 换页', 'right');
+    var fold = el('button', 'wb-sfold', LS.get(KEY_STATUS, '1') === '0' ? '▴' : '▾');
+    fold.type = 'button'; fold.title = '收起 / 展开状态栏';
+    fold.onclick = function () {
+      var off = !shell.classList.contains('wb-status-off');
+      shell.classList.toggle('wb-status-off', off);
+      LS.set(KEY_STATUS, off ? '0' : '1');
+      fold.textContent = off ? '▴' : '▾';
+      try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+    };
+    st.appendChild(fold);
     return st;
   }
 
@@ -509,7 +605,7 @@
 
   function activate(g, leaf, btn) {
     openGroup(g.id, false);
-    $$('.wb-leaf', shell).forEach(function (b) { b.classList.remove('on'); });
+    $$('.wb-leaf, .wb-anchors .an-l', shell).forEach(function (b) { b.classList.remove('on'); });
     if (btn) btn.classList.add('on');
     curLeaf = leaf;
     updateCrumb(leaf);
@@ -568,7 +664,7 @@
         activate(g, lf, btn);
       }
     } else if (t.act === 'toggle') {
-      if (t.what === 'ribbon') toggleRibbon();
+      if (t.what === 'ribbon') openMorePanel();
       else if (t.what === 'side') toggleSide();
       else toggleColumn(t.what);
     } else if (t.act === 'page') {
@@ -579,9 +675,17 @@
   }
   function findLeafBtn(g, lf) {
     var box = $('#wbG_' + g.id);
-    if (!box) return null;
-    var idx = g.leaves.indexOf(lf);
-    return $$('.wb-leaf', box)[idx] || null;
+    if (box) {
+      var idx = g.leaves.indexOf(lf);
+      var b = $$('.wb-leaf', box)[idx];
+      if (b) return b;
+    }
+    /* 无侧栏页：用顶部锚点按钮做高亮载体 */
+    var anchors = $$('.wb-anchors .an-l');
+    var flat = [];
+    TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { flat.push(ll); }); });
+    var at = flat.indexOf(lf);
+    return at >= 0 ? (anchors[at] || null) : null;
   }
   function locateLeaf(gid, li) {
     var g = TREE.filter(function (x) { return x.id === gid; })[0];
@@ -591,13 +695,6 @@
     TREE.forEach(function (g) { g.leaves.forEach(function (lf) {
       if (lf.v === v && !lf.sub) activate(g, lf, findLeafBtn(g, lf));
     }); });
-  }
-  function toggleRibbon() {
-    ribbonOn = !ribbonOn; LS.set(KEY_RIBBON, ribbonOn ? '1' : '0');
-    shell.classList.toggle('wb-ribbon-off', !ribbonOn);
-    DOC.body.classList.toggle('wb-shell-ribbon-on', ribbonOn);
-    if (statusEls.btnRibbon) statusEls.btnRibbon.classList.toggle('on', ribbonOn);
-    try { G.dispatchEvent(new Event('resize')); } catch (e) {}
   }
   function toggleSide() {
     sideOn = !sideOn; LS.set(KEY_SIDE, sideOn ? '1' : '0');
@@ -628,59 +725,95 @@
     if (kb) kb.textContent = k ? (k.textContent || '—').trim() : '—';
   }
 
-  /* ---------------- 主题色循环切换 ---------------- */
-  function cycleTheme() {
-    var cur = LS.get(THEME_KEY, '');
-    var idx = -1;
-    THEMES.forEach(function (t, i) { if (t.id === cur) idx = i; });
-    var next = THEMES[(idx + 1) % THEMES.length];
-    applyTheme(next.id);
+  /* ---------------- 主题色：可切换面板（点按钮弹出全部色板，点色板即时生效） ---------------- */
+  function openThemePanel() {
+    var panel = DOC.getElementById('themePanel');
+    if (!panel) {
+      panel = el('div', 'wb-theme-panel'); panel.id = 'themePanel';
+      var preview = { amber:'#e8b84a', slate:'#4dd0e1', purple:'#b57edc', moss:'#66cc99', ember:'#e87830', rose:'#e85a8a', ice:'#5ac0f0', graphite:'#8a94a8' };
+      panel.innerHTML = THEMES.map(function (t) {
+        return '<button class="wb-theme-opt" data-tid="' + t.id + '" type="button" title="' + t.label + '"><span class="sw" style="background:' + (preview[t.id] || '#888') + '"></span><span class="lb">' + t.label + '</span></button>';
+      }).join('');
+      panel.querySelectorAll('.wb-theme-opt').forEach(function (o) {
+        o.onclick = function () { applyTheme(o.getAttribute('data-tid')); };
+      });
+      DOC.body.appendChild(panel);
+    }
+    panel.style.display = 'grid';
+    /* 点面板外关闭 */
+    setTimeout(function () {
+      function close(e) { if (panel && !panel.contains(e.target) && e.target.id !== 'wbThemeBtn') { panel.style.display = 'none'; DOC.removeEventListener('click', close, true); } }
+      DOC.addEventListener('click', close, true);
+    }, 0);
+    /* 同步高亮当前选中 */
+    var cur = LS.get(THEME_KEY, '') || DEFAULT_THEME;
+    panel.querySelectorAll('.wb-theme-opt').forEach(function (o) { o.classList.toggle('on', o.getAttribute('data-tid') === cur); });
   }
+  function closeThemePanel() { var p = DOC.getElementById('themePanel'); if (p) p.style.display = 'none'; }
   function applyTheme(id) {
-    /* 清除所有主题类 */
     var body = DOC.body;
     THEMES.forEach(function (t) { if (t.cls) body.classList.remove(t.cls); });
     var target = THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0];
     if (target.cls) body.classList.add(target.cls);
-    /* 始终保留 wb-dark 作为基底（5套主题都是深色） */
     body.classList.add('wb-dark');
     LS.set(THEME_KEY, id);
     toast('主题：' + target.label);
+    var p = DOC.getElementById('themePanel');
+    if (p) p.querySelectorAll('.wb-theme-opt').forEach(function (o) { o.classList.toggle('on', o.getAttribute('data-tid') === id); });
   }
-  /* 读取已保存主题并应用 */
+  /* 读取已保存主题并应用（缺省=琥珀金） */
   function initTheme() {
-    applyTheme(LS.get(THEME_KEY, ''));
+    applyTheme(LS.get(THEME_KEY, '') || DEFAULT_THEME);
   }
 
-  /* ---------------- 入口模式门（全屏覆盖） ---------------- */
+  /* ---------------- 入口模式门（全屏 · 唯一入口 · 写入 tower3d_flow） ----------------
+   * 这是四个页面唯一的分流点：选择结果直接写进 Flow 状态，
+   * 后续步骤条只读 Flow，不再另存一套 path / gate_shown，避免「反复未解锁」。 */
+  var PATH_KEY = 'tower3d_path_v1';
+  function flowPath() {
+    try { var s = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}'); return s.path || ''; } catch (e) { return ''; }
+  }
   function showModeGate() {
-    var shown = false;
-    try { shown = LS.get(GATE_SHOWN_KEY, '') === '1'; } catch (e) {}
-    if (shown) return;
+    if (flowPath()) return;                 /* 已选过入口 → 不再拦 */
     var gate = el('div', 'wb-mode-gate',
       '<div class="wb-gate-box">' +
         '<h2>选择使用方式</h2>' +
-        '<div class="wb-gate-sub">两种入口都直接进入，无强制门禁 · 选择后保存偏好</div>' +
+        '<div class="wb-gate-sub">只需选一次 · 之后顶栏徽标可随时重选</div>' +
         '<div class="wb-gate-opts">' +
-          '<div class="wb-gate-opt" data-gate="demo">' +
-            '<div class="wb-gopt-ic">▣</div>' +
-            '<div class="wb-gopt-t">演示模式</div>' +
-            '<div class="wb-gopt-d">内置河海竞赛案例 · 预填数据快速体验 · 适合先看效果</div>' +
+          '<div class="wb-gate-opt wb-gate-col">' +
+            '<div class="wb-gopt-t">演示模式 · 测试体系</div>' +
+            '<div class="wb-gopt-d">只读体验，不写正式计算书</div>' +
+            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="demo">内置竞赛案例<small>河海案例 · 预填全部参数</small></button>' +
+            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="upload">上传赛题<small>PDF / DOCX / 图片 → 解读</small></button>' +
           '</div>' +
-          '<div class="wb-gate-opt" data-gate="real">' +
-            '<div class="wb-gopt-ic">◈</div>' +
-            '<div class="wb-gopt-t">真实使用</div>' +
-            '<div class="wb-gopt-d">上传赛题 / 粘贴要求 / 从零设计 · 完整工作流</div>' +
+          '<div class="wb-gate-opt wb-gate-col">' +
+            '<div class="wb-gopt-t">真实使用 · 正式体系</div>' +
+            '<div class="wb-gopt-d">产物可导出，进入正式流程</div>' +
+            '<button class="wb-gate-item" type="button" data-mode="real" data-path="zero">从零设计<small>手填参数 → 建模 → 计算书</small></button>' +
+            '<button class="wb-gate-item" type="button" data-mode="real" data-path="composite">复合计算<small>导入计算书 / CAD → 独立验算</small></button>' +
           '</div>' +
         '</div>' +
-        '<div class="wb-gate-note">之后可随时在顶栏「模式徽标」切换，不影响当前工作</div>' +
+        '<div class="wb-gate-note">入口写入统一流程状态 · 切换体系会清空当前画布</div>' +
       '</div>');
     DOC.body.appendChild(gate);
-    gate.querySelectorAll('.wb-gate-opt').forEach(function (opt) {
-      opt.onclick = function () {
-        var mode = opt.getAttribute('data-gate');
-        try { LS.set(MODE_KEY, mode); LS.set(GATE_SHOWN_KEY, '1'); } catch (e) {}
-        location.reload();
+    gate.querySelectorAll('.wb-gate-item[data-mode]').forEach(function (btn) {
+      btn.onclick = function () {
+        var mode = btn.getAttribute('data-mode');
+        var path = btn.getAttribute('data-path');
+        try {
+          LS.set(MODE_KEY, mode);
+          LS.set(PATH_KEY, path);              /* 兼容旧键，唯一真源是 tower3d_flow */
+          if (G.Flow && G.Flow.setPath) {
+            G.Flow.setPath(path);
+            G.Flow.unlock(mode === 'demo' ? 4 : 1);   /* 演示四页全解锁；真实从第 1 步开始 */
+          }
+        } catch (e) {}
+        var q = [];
+        if (mode === 'demo') q.push('mode=demo');
+        if (path === 'upload') q.push('src=upload');
+        if (path === 'zero') q.push('path=zero');
+        if (path === 'composite') q.push('path=composite');
+        G.location.href = './index.html' + (q.length ? '?' + q.join('&') : '');
       };
     });
   }
@@ -688,12 +821,12 @@
   /* ---------------- 快捷键 ---------------- */
   function bindKeys() {
     DOC.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); toggleRibbon(); }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); openMorePanel(); }
       else if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleSide(); }
       else if (e.altKey && /^[1-4]$/.test(e.key)) {
         e.preventDefault(); G.location.href = STEPS[Number(e.key) - 1].href;
       } else if (e.key === 'Escape' && simMounted) {
-        activate(TREE[0], TREE[0].leaves[0], $('.wb-leaf', $('#wbG_' + TREE[0].id)));
+        activate(TREE[0], TREE[0].leaves[0], null);
       }
     });
   }
@@ -714,23 +847,44 @@
     DOC.body.classList.add('wb-on', 'wb-shell-ribbon-on');
 
     shell = el('div'); shell.id = 'wbShell';
-    if (!ribbonOn) shell.classList.add('wb-ribbon-off');
     if (!sideOn) shell.classList.add('wb-side-off');
-    DOC.body.classList.toggle('wb-shell-ribbon-on', ribbonOn);
+    if (!HAS_SIDE) shell.classList.add('wb-noside');
+    if (LS.get(KEY_STATUS, '1') === '0') shell.classList.add('wb-status-off');
+    DOC.body.classList.toggle('wb-shell-ribbon-on', false);
 
     shell.appendChild(buildTop());
-    shell.appendChild(buildRibbon());
-    shell.appendChild(buildSide());
+    /* 工具栏已删；侧栏只给生成器 / 原件两份文档页，并挂「更多工具」折叠区 */
+    if (HAS_SIDE) {
+      var sd = buildSide();
+      sd.appendChild(buildMoreTools());
+      shell.appendChild(sd);
+    }
     shell.appendChild(buildMain());
     shell.appendChild(buildStatus());
     DOC.body.appendChild(shell);
+
+    /* 设计台：把「更多工具」挂进左栏工具面板（没有侧栏时的左栏归属）。
+     * 左栏由 flow-bridge 稍后构建，故轮询最多 6 秒等待挂载点。 */
+    if (!HAS_SIDE) {
+      var attachMore = function () {
+        var host = $('.panel.tool .tools') || $('.panel.tool');
+        if (!host || host.querySelector('.wb-more')) return false;
+        host.appendChild(buildMoreTools());
+        return true;
+      };
+      if (!attachMore()) {
+        var tries = 0, iv = setInterval(function () {
+          if (attachMore() || ++tries > 20) clearInterval(iv);
+        }, 300);
+      }
+    }
 
     /* 外壳先交付，后续任何增量失败都不影响工作台已经成立 */
     G.TowerWorkbench = {
       shell: shell, stage: stage,
       go: function (group, leafIndex) { locateLeaf(group, leafIndex); },
       view: function (v) { locateLeafByView(v); },
-      toggleRibbon: toggleRibbon, toggleSide: toggleSide,
+      toggleSide: toggleSide,
       mountSim: mountSim, unmountSim: unmountSim,
       page: path
     };

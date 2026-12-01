@@ -180,9 +180,21 @@ function buildTrace(params, kernel) {
     };
   });
 
-  /* ---- 9. C-3 逐杆 ----
-   * 只对压杆套 Euler；受拉杆不会屈曲，ratio 记 0 并标 is_tension。
+  /* ---- 9. C-3 逐杆（与官方内核同源：稳定曲线 / Euler 回落 / 屈服封顶 / 构造长细比）----
+   * 只对压杆判定；受拉杆不会屈曲，ratio 记 0 并标 is_tension。
    * frame（本台 formula 路径）拉负压正，truss（surrogate）拉正压负。 */
+  const ref = kernel.solve(params);
+  if (ref.error) throw new Error('官方求解失败：' + JSON.stringify(ref.details || ref.error));
+  const c3ref = (ref.criteria || []).find((c) => c.id === 'C-3') || {};
+  const ci = c3ref.inputs_trace || {};
+  const phiFn = (kernel._internals && kernel._internals.criteria && kernel._internals.criteria.phiFromCurve) || null;
+  const phiLcFn = (kernel._internals && kernel._internals.criteria && kernel._internals.criteria.phiFromLambdaC) || null;
+  const method3 = ci.stability_method || '';
+  const alpha3 = ci.stability_alpha || null;
+  const fk3 = ci.f_k_MPa != null ? Number(ci.f_k_MPa) : null;
+  const fcd3 = ci.f_cd_MPa != null ? Number(ci.f_cd_MPa) : null;
+  const phiImp3 = ci.phi_imperfection != null ? Number(ci.phi_imperfection) : null;
+  const sLim3 = ci.slenderness_limit != null ? Number(ci.slenderness_limit) : null;
   const c3bars = model.bars.map((b, i) => {
     const sec = schema.SECTIONS[b.section_id] || schema.SECTIONS['2x2'];
     const Lb = Number(b.L_mm || b.L || 0);
@@ -192,8 +204,27 @@ function buildTrace(params, kernel) {
     const rawN = Number(members[i]._N || 0);
     const isCompression = kind === 'frame' ? rawN > 0 : rawN < 0;
     const N = Math.abs(rawN);
-    const sigma = N / sec.A_mm2;
-    const ratio = isCompression && sigma_cr > 0 ? sigma / sigma_cr : 0;
+    const sigma = sec.A_mm2 > 0 ? N / sec.A_mm2 : 0;
+    let ratio = 0;
+    if (isCompression) {
+      let rStab = null;
+      if (method3.indexOf('lambda_c:') === 0 && phiLcFn && fk3 != null && fcd3) {
+        const lamC = Math.PI * Math.sqrt(E_MPa / fk3);
+        const phi = phiLcFn(lam, lamC);
+        rStab = (phi != null && phi * fcd3 > 0) ? sigma / (phi * fcd3) : null;
+      } else if (alpha3 && phiFn && fk3 != null && fcd3) {
+        const ln = (lam / Math.PI) * Math.sqrt(fk3 / E_MPa);
+        const phi = phiFn(ln, alpha3);
+        rStab = (phi != null && phi * fcd3 > 0) ? sigma / (phi * fcd3) : null;
+      } else {
+        const cap = phiImp3 != null ? phiImp3 * sigma_cr : sigma_cr;
+        rStab = cap > 0 ? sigma / cap : null;
+      }
+      const rY = fcd3 ? sigma / fcd3 : null;
+      const rS = (sLim3 != null && lam > sLim3) ? lam / sLim3 : null;
+      const parts = [rStab, rY, rS].filter((v) => v != null && Number.isFinite(v));
+      ratio = parts.length ? Math.max(...parts) : 0;
+    }
     return {
       id: b.id, group: b.group, section_id: b.section_id,
       L_mm: round(Lb, 4), A_mm2: sec.A_mm2, I_min_mm4: sec.I_min_mm4,
@@ -216,9 +247,6 @@ function buildTrace(params, kernel) {
   const b055mem = members.find((m) => m.id === 'b055') || null;
 
   /* ---- 10. 官方结果校验（同一内核） ---- */
-  const ref = kernel.solve(params);
-  if (ref.error) throw new Error('官方求解失败：' + JSON.stringify(ref.details || ref.error));
-  const c3ref = (ref.criteria || []).find((c) => c.id === 'C-3') || {};
   // 与 Engine.solve 认定的控制杆对齐（同比值并列时取官方那一根，避免 101/110 两说）
   const officialC3Id = c3ref.inputs_trace && c3ref.inputs_trace.id;
   if (officialC3Id) {
@@ -246,10 +274,14 @@ function buildTrace(params, kernel) {
 
   const criteriaSummary = (ref.criteria || []).filter((c) => c.id === 'C-1' || c.id === 'C-4').map((c) => ({
     id: c.id, name: c.name, pass: c.pass, ratio: c.ratio, ratio_raw: c.ratio_raw,
+    undecidable: c.undecidable === true || c.ratio == null,
+    missing_inputs: c.missing_inputs || [],
     threshold: c.threshold, formula: c.formula, inputs: c.inputs, inputs_trace: c.inputs_trace,
   }));
   const criteriaAll = (ref.criteria || []).map((c) => ({
     id: c.id, name: c.name, pass: c.pass, ratio: c.ratio, ratio_raw: c.ratio_raw,
+    undecidable: c.undecidable === true || c.ratio == null,
+    missing_inputs: c.missing_inputs || [],
     threshold: c.threshold, formula: c.formula, inputs: c.inputs, inputs_trace: c.inputs_trace,
   }));
   const loadPath = computeLoadPath(model, members, lc, feetOf(model));

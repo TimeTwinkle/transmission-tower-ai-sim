@@ -1,0 +1,124 @@
+{
+  "schema": "case_values",
+  "version": "ref-2.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "case_id": "hehai-2026-tower",
+  "source_of_truth": [
+    "server/core/schema.js#FIXED_ENVELOPE",
+    "server/param/derive-design.js",
+    "word_15（赛题原文）"
+  ],
+  "note": "案例取值：随赛题变化，不是标准定义。键定义见 reference/，反推项一律 op=null 标关系未知。",
+  "envelope": {
+    "tower_height_mm": 600,
+    "base_mm": [
+      200,
+      200
+    ],
+    "top_mm": [
+      50,
+      50
+    ],
+    "arm_total_mm": 500,
+    "arm_bottom_mm": 400,
+    "arm_high_mm": 85,
+    "base_plate_mm": [
+      300,
+      300
+    ],
+    "hang_distance_mm": 500,
+    "hang_tol_mm": 10,
+    "screw_d_mm": 4,
+    "screw_max": 8
+  },
+  "constraints": [
+    {
+      "key": "geom.tower_height",
+      "op": "=",
+      "value": 600,
+      "unit": "mm",
+      "tol": null,
+      "quote": "word_15 塔身总高 600mm"
+    },
+    {
+      "key": "geom.base_width",
+      "op": "=",
+      "value": 200,
+      "unit": "mm",
+      "tol": null,
+      "quote": "word_15 底面 200mm×200mm"
+    },
+    {
+      "key": "geom.top_width",
+      "op": "=",
+      "value": 50,
+      "unit": "mm",
+      "tol": null,
+      "quote": "word_15 顶面 50mm×50mm"
+    },
+    {
+      "key": "geom.cross_arm_length",
+      "op": "=",
+      "value": 500,
+      "unit": "mm",
+      "tol": null,
+      "quote": "word_15 横担水平总长 500mm"
+    },
+    {
+      "key": "geom.cross_arm_elevation",
+      "op": "≤",
+      "value": 400,
+      "unit": "mm",
+      "tol": null,
+      "quote": "原文：横担距地不允许超过 400mm（400 是边界，不是取值）"
+    },
+    {
+      "key": "geom.cross_arm_height",
+      "op": "=",
+      "value": 85,
+      "unit": "mm",
+      "tol": null,
+      "quote": "word_15 横担高度 85mm"
+    },
+    {
+      "key": "geom.hanging_point_spacing",
+      "op": "=",
+      "value": 500,
+      "unit": "mm",
+      "tol": 10,
+      "quote": "word_15 挂点中心距 500mm，容差 ±10mm"
+    },
+    {
+      "key": "geom.layer_count",
+      "op": null,
+      "value": 3,
+      "unit": "层",
+      "tol": null,
+      "quote": "由 z_arm = H·(n−1)/n 反推；算子未回原文确认，按关系未知处理",
+      "evidence": "APPROX"
+    },
+    {
+      "key": "geom.cross_arm_span",
+      "op": null,
+      "value": 225,
+      "unit": "mm",
+      "tol": null,
+      "quote": "由 横担总长 = top + 2·arm 反推；仅是上界表达，按关系未知处理",
+      "evidence": "APPROX"
+    }
+  ],
+  "design_values": {
+    "taper_ratio": 0.125,
+    "arm_overhang_mm": 225,
+    "arm_height_mm": 85,
+    "section_id": "2x2",
+    "screw_count": 8,
+    "_derivation": {
+      "taper_ratio": "(底宽 − 顶宽) / 2 / 塔高",
+      "arm_overhang_mm": "(横担总长 − 顶宽) / 2",
+      "levels": 3,
+      "section_id": "原文未指定截面，取赛题原设计 2x2 作基准（ASSUMPTION）",
+      "screw_count": "原文：自攻螺丝数量不得大于 8"
+    }
+  }
+}
