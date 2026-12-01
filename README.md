@@ -320,14 +320,12 @@ node tools/make-runnable-zip.js   # 生成 dist/transmission-tower-runnable.zip
 ├── single-source/              # 唯一前端真源（四页已内联计算内核与工作台模块）
 │   ├── index.html / design.html / generator.html / reader.html
 │   ├── workbench.js / workbench.css        # 工作台骨架（顶栏/工具栏/侧栏/状态栏/主题）
-│   ├── backend.js                          # 双后端探测与路由
 │   ├── supabase-adapter.js                 # Supabase 契约唯一真源（Node 侧 require 同一份）
-│   ├── flow.js / flow-bridge.js            # 四步流程与入口
+│   ├── flow.js / flow-bridge.js / tour.js  # 四步流程与入口 / 演示导览
 │   ├── vv-report/                          # 独立 V&V 报告页
 │   └── pages/                              # 赛题原件逐页图
 ├── tools/                      # 幂等同步 / 验收 / 打包脚本
-├── original.docx / original.pdf # 赛题原件
-├── .env.example                # 配置模板（敏感项留空）
+├── back-up/                    # 归档（旧版本 / 学习参考 / 历史快照，不入库）
 └── README.md
 ```
 
@@ -342,5 +340,6 @@ node tools/make-runnable-zip.js   # 生成 dist/transmission-tower-runnable.zip
 | 2026-11-29 08:55 | 工程师工作台：9.4 屏 → 1 屏；双端切换入口收编进顶栏 |
 | 2026-11-29 | 命名去歧视（演示模式 / 真实使用）；5 套主题；入口平等化 |
 | 2026-11-29 | 新增 `llm-adapter.js` 统一 LLM 通道（cloud-first + 本地兜底） |
+| **2026-12-01 · v0.1** | LLM 计算书画布渲染 + 演示体系完整闭环（44 节点自动出画布 + 自动求解 MIDAS）+ 稳定曲线库三体系转正 + 判据零内置 + UI 框架收敛（v4 §20 五项全 A）+ `/api/agent/analyze` 展平对齐 + 清理 backend.js 孤本 + 旧根目录文件归档至 `back-up/legacy-2026-12-01` |
 
 每轮改动前的备份保存在 `back-up/<变更名>_<时间戳>/`，可整体回滚。
