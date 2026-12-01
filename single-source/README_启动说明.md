@@ -4,7 +4,7 @@
 > 只做三件增量事，通过 `flow.css` / `flow.js` / `flow-bridge.js` 注入，不改动原页面 DOM 与业务逻辑：
 > 1. **颜色那一层统一**：去掉黑底荧光绿（含第二段「深色答辩台」覆盖与内联黄/绿/橙卡片），改为浅色专业蓝白 + 暖金强调；设计台画布白底、蓝色格子纸清晰可见（不再是黑底）。
 > 2. **排版提级（人性化首屏）**：关键信息不再沉在滚动底部——解读页首屏是两级二选一工作台；设计台右栏 12 个面板分组（总览·结论/建模与调参/证据与复现），结论面板提到右栏最上方首屏可见；侧栏三态折叠/展开/收起。
-> 3. **顺序流程**：顶部四页平级切换换成步骤条，按顺序推进、允许回退、禁止跳过解读；两级二选一（评委/新手内置示例演示 ⇄ 真实用户→从零设计/复合计算），三条路径输入/过程/输出隔离，全部按钮真实调用本地 Node 内核 `/api/*`。
+> 3. **顺序流程**：顶部四页平级切换换成步骤条，按顺序推进、允许回退、禁止跳过解读；两级二选一（演示模式 · 内置示例 ⇄ 真实使用 · 从零设计/复合计算），三条路径输入/过程/输出隔离，全部按钮真实调用本地 Node 内核 `/api/*`。
 >
 > 原版备份：`back-up/流程重构前_20261128_2145/`（黑黄原件）、`back-up/蓝白骨架版_20261128_2215/`（中途骨架版）。
 >
@@ -15,7 +15,7 @@
 >
 > **环境自适应（2026-11-28）**：内核启动时探测两个后端可用性（`window.__ENV__`）——
 > - 资料站等纯静态环境探测不到本机 Node 内核 → **自动落到 Supabase**，Node 切换按钮置灰；
-> - 本地 8123 有 Node server 时默认走 Node，两套都可用；
+> - 本地有 Node server 时默认走 Node，两套都可用；
 > - 当前后端不支持的功能按钮（审阅/辅助设计/扫描/数据标定等）自动置灰禁按，鼠标悬浮有说明，避免点击后报错；
 > - 只读区（判据库/冻结证据链/生成器）在云端模式返回安全空结构，不再加载即红字。
 > 不可用的后端按钮会 `disabled` 并加删除线，点击会被拦截并给出提示。
@@ -27,6 +27,7 @@
 |---|---|
 | `index.html` / `design.html` / `generator.html` / `reader.html` | 四个页面（要求解读 / 三维设计台 / 生成器解剖 / 原件逐页）|
 | `backend.js` | 双后端切换内核的独立副本（发布版已内联到各 HTML，此文件仅供 Node server 端调试对照）|
+| `workbench.js` / `workbench.css` | 工作台外壳（顶栏 / CAD 工具栏 / 侧栏逐级导航 / 单屏主区 / 状态栏），四页由 `tools/sync-workbench-module.js` 幂等内联 |
 | `pages/page-01..12.png` | 赛题原件逐页图 |
 | `original.pdf` / `original.docx` | 赛题原件 |
 | `vv-report/` | V&V 验证报告页 |
@@ -45,7 +46,7 @@ node start.js
 
 **① 要求解读 `/` → ② 三维设计台 `/design.html` → ③ 生成器解剖 `/generator.html` → ④ 原件逐页 `/reader.html`**
 
-首屏先在「① 要求解读」做两级二选一：评委/新手看「内置示例演示」（四页全解锁、不参与三选一），真实用户再选「从零设计」或「复合计算」。选完路径后逐环节运行，点顶部「下一步」推进。
+首屏先在「① 要求解读」做二选一：**演示模式**（内置示例，四页全解锁、不参与正式判据）或 **真实使用**（从零设计 / 复合计算）。选完路径后逐环节运行，点顶部「下一步」推进。两种入口平等，无强制门禁。
 
 PowerShell / Bash 通用，无需手工设置环境变量。只启动服务、不弹浏览器：
 
@@ -61,14 +62,12 @@ $env:NO_BROWSER='1'; node start.js
 
 ```bash
 # 在项目根目录
-PUBLIC_DIR=single-source PORT=8123 node server/index.js
+PUBLIC_DIR=single-source PORT=8000 node server/index.js
 # Windows PowerShell:
-#   $env:PUBLIC_DIR='single-source'; $env:PORT=8123; node server/index.js
+#   $env:PUBLIC_DIR='single-source'; $env:PORT=8000; node server/index.js
 ```
 
-若沿用本机统一地址 `http://127.0.0.1:8899`，把上面两处 `8123` 改成 `8899` 即可（一键启动脚本已默认 8899，无需改）。
-
-打开 `http://127.0.0.1:8123/design.html`，顶部开关选 **⬢ Node 内核**。此模式下 23 个 `/api/*` 接口全部由本地内核真实计算。
+打开 `http://127.0.0.1:8000/design.html`，顶部开关选 **⬢ Node 内核**。此模式下全部 `/api/*` 接口由本地内核真实计算。
 
 ### 方式 B：Supabase 云模式（纯静态，可发布到资料站）
 
@@ -171,6 +170,7 @@ PUBLIC_DIR=single-source PORT=8123 node server/index.js
 
 `../server/agent/`：`model-provider.js`（OpenAI-compatible 模型接口预留，不绑定实现）、
 `vision-provider.js`（近似可向量化解析图片，非仅 OCR，预留）、
+`llm-adapter.js`（统一 LLM 通道：云端优先、本地 OpenAI 兼容兜底，`TOWER_LLM_PRIORITY` 可切）、
 `paradigm.js`（通用范式归纳）、`constraint.js`（强约束层：三级真实求解 + 六判据 + 输入契约门 +
 模型声明核对）、`deepagent.js`（参考 DeepAgents 简单应用的计划 / 工具 / 观察 / 校验循环）、
 `service.js`（四个端点，与 `server/index.js` 共用同一份内核）。
@@ -182,7 +182,7 @@ PUBLIC_DIR=single-source PORT=8123 node server/index.js
 ### 验收
 
 在项目根目录执行 `node tools/verify-agent.js`（能力 / 范式 / 内置与上传赛题 / 四页注入 /
-UI 锚点 / 无字母缩写 / 云端模型接线）。改动前备份：`../back-up/Agent强约束改造前_20261129_0235/`。
+UI 锚点 / 无字母缩写 / 云端模型接线 / 工作台骨架）。改动前备份：`../back-up/Agent强约束改造前_20261129_0235/`。
 
 ### 2026-11-29 补记：模型本体在 Supabase 后端
 
@@ -204,7 +204,7 @@ NODE 侧新增 `../server/agent/supabase-llm.js` 作为唯一调用通道：并�
 ### 2026-11-29 补记：改成工程师工作台，不再下滑翻滚
 
 `index.html` 原为 5333px / 9.4 屏的展示型长卷，业务应用不该这样部署。现改为
-**顶栏（46px）+ 可开关 CAD 式工具栏（76px）+ 侧栏逐级导航（246px）+ 单屏主工作区 +
+**顶栏（46px）+ 可开关 CAD 式工具栏（76px）+ 侧栏逐级导航（200px）+ 单屏主工作区 +
 状态栏（26px）**，实测整页高度 **610px ≈ 1 屏**，长内容改为按视图按需呈现、只在主区局部滚动。
 
 - 新增 `workbench.css` / `workbench.js`，四页由 `../tools/sync-workbench-module.js`
@@ -212,8 +212,9 @@ NODE 侧新增 `../server/agent/supabase-llm.js` 作为唯一调用通道：并�
 - `flow.css` 的蓝白颜色层保持不变；原有业务 DOM 与脚本全部保留，只做视图显隐。
 - 侧栏是「一级分组 → 二级条目」逐级下钻，顶栏按钮可开关工具栏与侧栏，面包屑随层级更新。
 - `design.html` 的 MIDAS 仿真后处理从右栏角落小卡提升为主工作区大画布，一级导航直达。
-- 验收：`../tools/verify-agent.js` **58 项全 PASS**，含工作台骨架与四页内联块断言。
+- 5 套主题（琥珀金 / 青石墨 / 紫暮 / 苔林 / 余烬微光），顶栏「主题」按钮循环切换，偏好存 `localStorage`。
+- 入口平等化：**演示模式** / **真实使用** 两个入口，无强制门禁，不设「新手 / 专家」身份分层。
+- 验收：`../tools/verify-agent.js` 全 PASS，含工作台骨架与四页内联块断言。
 - 备份：`../back-up/工程师工作台改造前_20261129_0855/`。
 
-启动命令不变：`PUBLIC_DIR=single-source PORT=8899 node server/index.js`。
-本轮 8899 后台进程由用户取消，未代为重启；需要查看时按上面命令自行拉起。
+启动命令：`PUBLIC_DIR=single-source PORT=8000 node server/index.js`（一键启动 `node start.js` 默认 8899）。
