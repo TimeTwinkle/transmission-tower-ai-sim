@@ -84,20 +84,32 @@ function capabilities() {
 }
 
 /* 云端 LLM 偶发抖动（并发 / 输出非 JSON / 网关瞬断）→ 重试一次；
- * 两次都失败才如实上报，绝不伪造模型输出。 */
+ * 两次都失败才如实上报，绝不伪造模型输出。
+ * V5 批次1（⚑10）：失败结果带 degraded:true，供 /api/agent/capabilities 与前端显式上屏，禁止静默降级。 */
 async function postWithRetry(fn, body, label) {
   let last = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const d = await A.sbPost(fn, body, opts(TIMEOUT_MS));
-      if (!isOk(d)) last = { ok: false, code: 'CLOUD_LLM_ERROR', error: (d && d.error) || (label + '失败') };
+      if (!isOk(d)) last = { ok: false, code: 'CLOUD_LLM_ERROR', error: (d && d.error) || (label + '失败'), degraded: true };
       else return { ok: true, raw: d, attempts: attempt + 1 };
     } catch (e) {
-      last = { ok: false, code: 'CLOUD_UNREACHABLE', error: e.message };
+      last = { ok: false, code: 'CLOUD_UNREACHABLE', error: e.message, degraded: true };
     }
     if (attempt === 0) await new Promise(r => setTimeout(r, 700));
   }
   return last;
+}
+
+/* V5 批次1（⚑10）：连通性探测（/api/agent/capabilities 的 cloud_reachable 字段用）。
+ * 复用 adapter.probeHealth（tower-solve/health，带超时+重试），只回 ok/error，不回显任何密钥。 */
+async function probeCloud(opts) {
+  try {
+    const r = await A.probeHealth(opts || {});
+    return { ok: !!r.ok, error: r.error || null, retried: !!r.retried };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message || '探测异常'), retried: false };
+  }
 }
 
 /* ---------- ① 赛题解读（内置赛题作为示例输入，供 AI 自行归纳范式） ---------- */
@@ -201,4 +213,5 @@ module.exports = {
   health, capabilities,
   readRequirement, extractDocument,
   toClaimItems, toInducedGroups, toInduced,
+  probeCloud,
 };

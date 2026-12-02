@@ -6,87 +6,33 @@
  *   · 侧边栏（一级分组 → 二级条目导航树）
  *   · 单屏主工作区（侧栏可折叠，折叠时主画布全屏）
  *   · 状态栏（后端 / 模型 / 强约束 / 当前层级）
- * 配色：默认蓝白（与原版 UI 一致），.wb-dark 可切深色。
- * 主题切换：CSS 变量驱动，一键切换，默认蓝白不强制深色。
+ * 配色：深麻纸晒图（暖亚麻纸 + 深松绿 + 氧化砖红），.wb-dark 可切深色。
+ * 主题切换：CSS 变量驱动，一键切换，深色只切换明暗，不提供装饰色板。
  * 原则：不删任何业务 DOM、不改任何业务逻辑。
  * =================================================================== */
 
-/* ---- 主题：蓝白（默认，与原版 UI 一致） ---- */
+/* ---- 主题：深麻纸晒图（默认浅色；深色只切换明暗，不再提供装饰色板） ---- */
 :root{
   --wb-top-h:46px; --wb-side-w:200px; --wb-status-h:26px;
-  --wb-bg:#f4f6f9; --wb-surface:#fff; --wb-surface2:#f8fafc; --wb-surface3:#eef2f7;
-  --wb-ink:#16202e; --wb-ink2:#4a5a6e; --wb-ink3:#8493a6;
-  --wb-line:#e2e8f0; --wb-line2:#cbd5e1;
-  --wb-brand:#0b4f8a; --wb-brand2:#073d6c; --wb-soft:#e8f1fa; --wb-brandline:#b5cde5;
-  --wb-ok:#0f7b5a; --wb-warn:#b8760a; --wb-bad:#c0392b;
+  --wb-bg:#e9e3d2; --wb-surface:#f4efe3; --wb-surface2:#eee8d8; --wb-surface3:#e0d9c4;
+  --wb-ink:#23271e; --wb-ink2:#3e4233; --wb-ink3:#5a5e4e;
+  --wb-line:#cdc5ad; --wb-line2:#b6ac8e;
+  --wb-brand:#2e4133; --wb-brand2:#202d22; --wb-soft:#cbd7b2; --wb-brandline:#a3b190;
+  --wb-accent:#a6422a; --wb-accent-soft:#eed9c6;
+  --wb-ok:#2c6b52; --wb-warn:#855a11; --wb-bad:#b2352c;
   --wb-font:"Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --wb-mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
-  --wb-shadow:0 1px 2px rgba(20,35,55,.05),0 8px 24px rgba(20,35,55,.06);
+  --wb-shadow:0 1px 2px rgba(35,39,30,.05),0 8px 22px -12px rgba(35,39,30,.14);
 }
-/* ---- 主题：色板（.wb-dark 基础上叠加）· 默认琥珀金 ---- */
-/* 1. 琥珀金（默认 · 深色） */
-body.wb-theme-amber{
-  --wb-bg:#15110a; --wb-surface:#1d1810; --wb-surface2:#241d12; --wb-surface3:#2c2519;
-  --wb-ink:#f0e6d2; --wb-ink2:#c0b090; --wb-ink3:#8a7d5e;
-  --wb-line:#3a3020; --wb-line2:#554730;
-  --wb-brand:#e8b84a; --wb-brand2:#c4901e; --wb-soft:#2a2312; --wb-brandline:#5a4a20;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 2. 青石墨 */
-body.wb-theme-slate{
-  --wb-bg:#0f1520; --wb-surface:#151d28; --wb-surface2:#1a2432; --wb-surface3:#213044;
-  --wb-ink:#d0dce8; --wb-ink2:#8fa5ba; --wb-ink3:#5e7590;
-  --wb-line:#2a3c52; --wb-line2:#3d5570;
-  --wb-brand:#4dd0e1; --wb-brand2:#2aa8bc; --wb-soft:#1a2a3a; --wb-brandline:#2e5565;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 3. 紫暮 */
-body.wb-theme-purple{
-  --wb-bg:#1a1428; --wb-surface:#231c34; --wb-surface2:#2a2240; --wb-surface3:#352c4e;
-  --wb-ink:#e0d8f0; --wb-ink2:#a898c0; --wb-ink3:#706088;
-  --wb-line:#3d3456; --wb-line2:#5a4e7a;
-  --wb-brand:#b57edc; --wb-brand2:#8b5cb0; --wb-soft:#2c2440; --wb-brandline:#4a3c60;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 4. 苔林 */
-body.wb-theme-moss{
-  --wb-bg:#0f1a14; --wb-surface:#14221a; --wb-surface2:#192a20; --wb-surface3:#203528;
-  --wb-ink:#c8e0d4; --wb-ink2:#7fb89c; --wb-ink3:#4e8568;
-  --wb-line:#2a4a38; --wb-line2:#3d6550;
-  --wb-brand:#66cc99; --wb-brand2:#40a870; --wb-soft:#1a2e22; --wb-brandline:#2e5540;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 5. 余烬微光（夜间版压暗2%，暖橘基调） */
-body.wb-theme-ember{
-  --wb-bg:#1a1008; --wb-surface:#211810; --wb-surface2:#281e14; --wb-surface3:#32261a;
-  --wb-ink:#e8d4c0; --wb-ink2:#c09870; --wb-ink3:#8a6040;
-  --wb-line:#3d2e1e; --wb-line2:#5a4530;
-  --wb-brand:#e87830; --wb-brand2:#c45a10; --wb-soft:#2e2010; --wb-brandline:#4a3820;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 6. 玫晶 */
-body.wb-theme-rose{
-  --wb-bg:#1a0d14; --wb-surface:#241018; --wb-surface2:#2c1520; --wb-surface3:#382030;
-  --wb-ink:#f0d8e0; --wb-ink2:#c098a8; --wb-ink3:#8a6078;
-  --wb-line:#4a2a3a; --wb-line2:#6a3a50;
-  --wb-brand:#e85a8a; --wb-brand2:#c0306a; --wb-soft:#2e1820; --wb-brandline:#5a2a40;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 7. 冰蓝 */
-body.wb-theme-ice{
-  --wb-bg:#0a1420; --wb-surface:#101c2c; --wb-surface2:#162438; --wb-surface3:#1e3048;
-  --wb-ink:#d8e8f4; --wb-ink2:#90a8c0; --wb-ink3:#5e7890;
-  --wb-line:#243a52; --wb-line2:#3a5270;
-  --wb-brand:#5ac0f0; --wb-brand2:#2098d0; --wb-soft:#142434; --wb-brandline:#2e5a75;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
-}
-/* 8. 石墨（纯中性深灰） */
-body.wb-theme-graphite{
-  --wb-bg:#111318; --wb-surface:#191c24; --wb-surface2:#20242e; --wb-surface3:#2a2f3a;
-  --wb-ink:#dce2ec; --wb-ink2:#909aab; --wb-ink3:#5e6878;
-  --wb-line:#2e3442; --wb-line2:#444c5e;
-  --wb-brand:#8a94a8; --wb-brand2:#6a7488; --wb-soft:#1e222c; --wb-brandline:#3a4050;
-  --wb-ok:#3fa87a; --wb-warn:#e0b34c; --wb-bad:#d9564a;
+/* 深色是功能模式（夜晒图），不是装饰主题 */
+body.wb-dark{
+  --wb-bg:#1a1712; --wb-surface:#211d16; --wb-surface2:#282319; --wb-surface3:#312b1f;
+  --wb-ink:#efe8d7; --wb-ink2:#bdb39c; --wb-ink3:#a0967f;
+  --wb-line:#3d3627; --wb-line2:#554c39;
+  --wb-brand:#c7dab4; --wb-brand2:#dbe8cd; --wb-soft:#2c3423; --wb-brandline:#4e5c3f;
+  --wb-accent:#e29a6e; --wb-accent-soft:#3a2a1e;
+  --wb-ok:#7fbf8f; --wb-warn:#c99a44; --wb-bad:#e0806b;
+  --wb-shadow:0 1px 2px rgba(0,0,0,.18),0 10px 26px -14px rgba(0,0,0,.5);
 }
 /* ---- 主题切换面板（色板网格，点即时切换） ---- */
 .wb-theme-panel{position:fixed;top:54px;right:14px;z-index:9990;display:none;grid-template-columns:1fr 1fr;gap:8px;
@@ -137,12 +83,15 @@ body.wb-on{
   --ink:var(--wb-ink); --ink2:var(--wb-ink2); --ink3:var(--wb-ink3);
   --line:var(--wb-line); --line2:var(--wb-line2);
   --brand:var(--wb-brand); --brand2:var(--wb-brand2); --brandSoft:var(--wb-soft); --brandLine:var(--wb-brandline);
-  --ok:var(--wb-ok); --okSoft:rgba(15,123,90,.12);
-  --bad:var(--wb-bad); --badSoft:rgba(192,57,43,.12);
-  --warn:var(--wb-warn); --warnSoft:rgba(184,118,10,.12);
+  --accent:var(--wb-accent); --accentSoft:var(--wb-accent-soft);
+  --ok:var(--wb-ok); --okSoft:rgba(44,107,82,.12);
+  --bad:var(--wb-bad); --badSoft:rgba(178,53,44,.12);
+  --warn:var(--wb-warn); --warnSoft:rgba(133,90,17,.12);
   --fw-shadow:var(--wb-shadow);
 }
 body.wb-dark{color-scheme:dark!important}
+/* 主题切换瞬间禁用过渡：避免背景与文字分别过渡造成一帧低对比 */
+body.wb-theme-switching,body.wb-theme-switching *{transition:none!important}
 /* 旧顶栏 / 大横幅 / 注入流程条收编进工作台顶栏；保留 DOM 供脚本调用 */
 body.wb-on>.topbar,body.wb-on>.pagehead,body.wb-on>.flow-bar,
 body.wb-on>.subbar{display:none!important}
@@ -173,7 +122,7 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 .wb-anchors .an-l{border:1px solid transparent;background:transparent;color:var(--wb-ink2);
   font-size:11.5px;padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
 .wb-anchors .an-l:hover{background:var(--wb-surface2);color:var(--wb-ink)}
-.wb-anchors .an-l.on{background:var(--wb-brand);color:#14181f;font-weight:700}
+.wb-anchors .an-l.on{background:var(--wb-brand);color:var(--wb-bg);font-weight:700}
 
 /* ================= 更多工具（替代 CAD 工具栏） ================= */
 .wb-more{flex:none;border-top:1px solid var(--wb-line);background:var(--wb-surface)}
@@ -210,7 +159,7 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 .wb-brand{width:var(--wb-side-w);flex:none;display:flex;align-items:center;gap:9px;
   padding:0 13px;height:100%;border-right:1px solid var(--wb-line);box-sizing:border-box;min-width:0}
 .wb-brand .wb-mark{width:25px;height:25px;border-radius:6px;flex:none;display:grid;place-items:center;
-  background:var(--wb-brand);color:#14181f;font-size:13px;font-weight:900}
+  background:var(--wb-brand);color:var(--wb-bg);font-size:13px;font-weight:900}
 .wb-brand .wb-txt{min-width:0}
 .wb-brand .wb-txt b{display:block;font-size:12px;font-weight:800;color:var(--wb-ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
@@ -225,22 +174,22 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
 .wb-step{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;
   font-size:11px;font-weight:700;color:var(--wb-ink3);text-decoration:none;white-space:nowrap;border:1px solid transparent}
 .wb-step:hover{background:var(--wb-surface3);color:var(--wb-brand)}
-.wb-step.on{background:var(--wb-brand);color:#14181f;border-color:var(--wb-brand2)}
+.wb-step.on{background:var(--wb-brand);color:var(--wb-bg);border-color:var(--wb-brand2)}
 .wb-step .wb-n{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;font-size:9.5px;font-weight:800;
   background:var(--wb-surface3);border:1px solid var(--wb-line2);color:var(--wb-ink3)}
-.wb-step.on .wb-n{background:rgba(0,0,0,.16);border-color:rgba(0,0,0,.3);color:#14181f}
-.wb-step.done .wb-n{background:#17332a;color:var(--wb-ok);border-color:#245c48}
+.wb-step.on .wb-n{background:rgba(0,0,0,.16);border-color:rgba(0,0,0,.3);color:var(--wb-bg)}
+.wb-step.done .wb-n{background:var(--wb-soft);color:var(--wb-ok);border-color:var(--wb-line2)}
 .wb-top-actions{display:flex;align-items:center;gap:5px;flex:none;padding-right:11px}
 .wb-tbtn{height:27px;min-width:27px;padding:0 9px;border-radius:6px;border:1px solid var(--wb-line);
   background:var(--wb-surface2);color:var(--wb-ink2);font-size:11px;font-weight:700;cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-family:var(--wb-font)}
 .wb-tbtn:hover{border-color:var(--wb-brand);color:var(--wb-brand);background:var(--wb-soft)}
-.wb-tbtn.on{background:var(--wb-brand);border-color:var(--wb-brand2);color:#14181f}
+.wb-tbtn.on{background:var(--wb-brand);border-color:var(--wb-brand2);color:var(--wb-bg)}
 .wb-tbtn .ic{font-size:12px;line-height:1}
 .wb-lamp{display:inline-flex;align-items:center;gap:6px;padding:0 9px;height:27px;border-radius:6px;
   background:var(--wb-surface2);border:1px solid var(--wb-line);font-size:10.5px;font-weight:750;color:var(--wb-ink2);white-space:nowrap}
 .wb-lamp i{width:7px;height:7px;border-radius:50%;background:var(--wb-ink3);display:block}
-.wb-lamp.ok i{background:var(--wb-ok);box-shadow:0 0 0 3px rgba(63,168,122,.16)}
+.wb-lamp.ok i{background:var(--wb-ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--wb-ok) 18%,transparent)}
 .wb-lamp.warn i{background:var(--wb-warn)}
 .wb-lamp.off i{background:var(--wb-bad)}
 
@@ -249,12 +198,12 @@ body.wb-on>.wrap{display:none!important} /* 搬运到 .wb-stage 后由 .wb-stage
   background:var(--wb-surface2);border:1px solid var(--wb-line)}
 .wb-top-actions .backend-seg button{font-family:var(--wb-font);font-size:10.5px;font-weight:700;
   color:var(--wb-ink2);padding:3px 9px}
-.wb-top-actions .backend-seg button.on{background:var(--wb-brand);color:#14181f}
+.wb-top-actions .backend-seg button.on{background:var(--wb-brand);color:var(--wb-bg)}
 .wb-top-actions .backend-seg button:disabled{opacity:.4}
 
 /* 模式徽标：演示体系 / 正式体系，点击回模式选择（打开工作台的第一件事） */
 .wb-mode-badge.on{background:var(--wb-soft);border-color:var(--wb-brandline);color:var(--wb-brand)}
-.wb-mode-badge.on:hover{background:var(--wb-brand);color:#14181f}
+.wb-mode-badge.on:hover{background:var(--wb-brand);color:var(--wb-bg)}
 /* 入口视图（模式门）占满主工作区：打开工作台先选体系，不是工作台里的一层 */
 .wb-stage>[data-wb-view="mode"],.wb-stage .wrap>[data-wb-view="mode"]{min-height:100%}
 .wb-stage [data-wb-view="mode"] .fw-workbench{min-height:100%}
@@ -299,10 +248,10 @@ body.wb-demo .fw-level2 > .fw-level, body.wb-mode-none .fw-level2 > .fw-level{di
   padding:8px 9px;border-radius:7px;border:1px solid transparent;background:transparent;
   cursor:pointer;text-align:left;font-family:var(--wb-font);color:var(--wb-ink);user-select:none}
 .wb-g-h:hover{background:var(--wb-surface3);border-color:var(--wb-line)}
-.wb-g-h.on{background:var(--wb-brand);border-color:var(--wb-brand2);color:#14181f;box-shadow:0 2px 8px -3px rgba(232,163,61,.4)}
+.wb-g-h.on{background:var(--wb-brand);border-color:var(--wb-brand2);color:var(--wb-bg)}
 .wb-g-h .wb-gic{width:20px;height:20px;border-radius:5px;flex:none;display:grid;place-items:center;
   font-size:11px;font-weight:800;background:var(--wb-surface3);border:1px solid var(--wb-line2);color:var(--wb-ink2)}
-.wb-g-h.on .wb-gic{background:rgba(0,0,0,.16);border-color:rgba(0,0,0,.3);color:#14181f}
+.wb-g-h.on .wb-gic{background:rgba(0,0,0,.16);border-color:rgba(0,0,0,.3);color:var(--wb-bg)}
 .wb-g-h .wb-gtx{flex:1;min-width:0;font-size:11.8px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wb-g-h .wb-gn{font-family:var(--wb-mono);font-size:9.5px;font-weight:700;color:var(--wb-ink3);flex:none}
 .wb-g-h.on .wb-gn{color:rgba(0,0,0,.6)}
@@ -345,36 +294,32 @@ body.wb-demo .fw-level2 > .fw-level, body.wb-mode-none .fw-level2 > .fw-level{di
 .wb-stage .card{margin-bottom:16px}
 .wb-stage .foot{display:none!important} /* 边界声明移入状态栏与侧栏脚注 */
 
-/* 业务内容里的浅色硬编码：深色工作台作用域内统一翻深（深底浅字） */
-body.wb-on .wb-stage [style*="background:#fff"],
-body.wb-on .wb-stage [style*="background: #fff"],
-body.wb-on .wb-stage [style*="background:#ffffff"],
-body.wb-on .wb-stage [style*="background:#f4f6f9"],
-body.wb-on .wb-stage [style*="background: #f4f6f9"],
-body.wb-on .wb-stage [style*="background:#f8fafc"],
-body.wb-on .wb-stage [style*="background:#eef2f7"],
-body.wb-on .wb-stage [style*="background:#eaf2fa"],
-body.wb-on .wb-stage [style*="background:#e6f5ef"],
-body.wb-on .wb-stage [style*="background:#fdf4e3"],
-body.wb-on .wb-stage [style*="background:#fdeceb"]{background-color:#1d242e!important}
-body.wb-on .wb-stage [style*="color:#131e2d"],
-body.wb-on .wb-stage [style*="color:#475a70"],
-body.wb-on .wb-stage [style*="color:#8b99ab"],
-body.wb-on .wb-stage [style*="color:#0b4f8a"],
-body.wb-on .wb-stage [style*="color:#073d6c"]{color:#d8e0ea!important}
-/* 画布保留浅色「图纸」视口：深色界面 + 浅底图面是 CAD/MIDAS 标准形态 */
-body.wb-on .wb-stage canvas{background:#fff!important}
-/* 业务容器兜底翻深：卡片 / 面板 / 表格头（浅色来自类规则而非内联样式的部分） */
-body.wb-on .wb-stage .card,body.wb-on .wb-stage .panel,body.wb-on .wb-stage .ag-box,
-body.wb-on .wb-stage .docpanel,body.wb-on .wb-stage .dpb,body.wb-on .wb-stage .tblwrap,
-body.wb-on .wb-stage .data-table thead,body.wb-on .wb-stage .tbl-head{
-  background:#1d242e!important;border-color:#2f3a49!important;color:#d8e0ea!important}
+/* 深色模式只覆盖遗留硬编码；浅色模式不刷深，避免界面明暗割裂 */
+body.wb-dark .wb-stage [style*="background:#fff"],
+body.wb-dark .wb-stage [style*="background: #fff"],
+body.wb-dark .wb-stage [style*="background:#ffffff"],
+body.wb-dark .wb-stage [style*="background:#f4f6f9"],
+body.wb-dark .wb-stage [style*="background: #f4f6f9"],
+body.wb-dark .wb-stage [style*="background:#f8fafc"],
+body.wb-dark .wb-stage [style*="background:#eef2f7"],
+body.wb-dark .wb-stage [style*="background:#eaf2fa"],
+body.wb-dark .wb-stage [style*="background:#e6f5ef"],
+body.wb-dark .wb-stage [style*="background:#fdf4e3"],
+body.wb-dark .wb-stage [style*="background:#fdeceb"]{background-color:var(--wb-surface)!important}
+body.wb-dark .wb-stage [style*="color:#131e2d"],
+body.wb-dark .wb-stage [style*="color:#475a70"],
+body.wb-dark .wb-stage [style*="color:#8b99ab"]{color:var(--wb-ink)!important}
+/* 画布与界面保持同一明暗模式；结果云图仍使用独立色阶 */
+body.wb-on .wb-stage canvas{background:var(--wb-surface)!important}
+body.wb-dark .wb-stage .card,body.wb-dark .wb-stage .panel,body.wb-dark .wb-stage .ag-box,
+body.wb-dark .wb-stage .docpanel,body.wb-dark .wb-stage .dpb,body.wb-dark .wb-stage .tblwrap,
+body.wb-dark .wb-stage .data-table thead,body.wb-dark .wb-stage .tbl-head{
+  background:var(--wb-surface)!important;border-color:var(--wb-line)!important;color:var(--wb-ink)!important}
 body.wb-on .wb-stage .card>*,.wb-on .wb-stage .panel>*{color:inherit}
-/* 流程门控遮罩与提示框深色化（flow.css 变量已覆盖，此处兜住硬编码） */
-body.wb-on .gate-mask{background:rgba(9,12,18,.78)!important}
-body.wb-on .gate-box{background:#1d242e!important;border-color:#2f3a49!important;
-  color:#d8e0ea!important;box-shadow:var(--wb-shadow)!important}
-body.wb-on #toastHost .toast{background:#222b37!important;border-color:#2f3a49!important;color:#d8e0ea!important}
+body.wb-dark .wb-stage .gate-mask{background:rgba(23,28,25,.78)!important}
+body.wb-dark .wb-stage .gate-box{background:var(--wb-surface)!important;border-color:var(--wb-line)!important;
+  color:var(--wb-ink)!important;box-shadow:var(--wb-shadow)!important}
+body.wb-dark .wb-stage #toastHost .toast{background:var(--wb-surface2)!important;border-color:var(--wb-line)!important;color:var(--wb-ink)!important}
 
 /* 视图分区：同一时刻只呈现当前导航所指的那一级内容 */
 .wb-on .wrap>[data-wb-view]{display:none!important}
@@ -410,14 +355,15 @@ body.wb-sim .wb-simstage{display:flex}
 
 /* ================= 状态栏 ================= */
 .wb-status{grid-area:status;display:flex;align-items:center;min-width:0;overflow:hidden;
-  background:#0f141b;color:#8fa0b4;font-family:var(--wb-mono);font-size:10px}
+  background:var(--wb-surface);color:var(--wb-ink2);font-family:var(--wb-mono);font-size:10px;
+  border-top:1px solid var(--wb-line)}
 .wb-status .wb-sseg{flex:none;padding:0 11px;height:100%;display:flex;align-items:center;gap:6px;
-  border-right:1px solid rgba(255,255,255,.08);white-space:nowrap}
-.wb-status .wb-sseg b{color:#e8a33d;font-weight:800}
-.wb-status .wb-sseg i{width:6px;height:6px;border-radius:50%;background:#3fa87a;display:block}
-.wb-status .wb-sseg.warn i{background:#e0b34c}
+  border-right:1px solid var(--wb-line);white-space:nowrap}
+.wb-status .wb-sseg b{color:var(--wb-brand);font-weight:800}
+.wb-status .wb-sseg i{width:6px;height:6px;border-radius:50%;background:var(--wb-ok);display:block}
+.wb-status .wb-sseg.warn i{background:var(--wb-warn)}
 .wb-status .wb-spacer{flex:1;min-width:0}
-.wb-status .wb-sseg.right{border-right:none;border-left:1px solid rgba(255,255,255,.08)}
+.wb-status .wb-sseg.right{border-right:none;border-left:1px solid var(--wb-line)}
 
 /* ---- 智能分析视图内再分一层：结果 / 范式 / 证据 ---- */
 body.wb-on #agConsole[data-wb-sub] .ag-cols{grid-template-columns:1fr!important}
@@ -428,7 +374,7 @@ body.wb-on #agConsole[data-wb-sub] .ag-col{width:100%!important;min-height:0}
 body.wb-on #agConsole[data-wb-sub="evidence"] .ag-foot{font-size:12px;line-height:1.8}
 /* 导航定位时的短暂聚焦提示 */
 .wb-focus{outline:2px solid var(--wb-brand)!important;outline-offset:3px;
-  box-shadow:0 0 0 5px rgba(232,163,61,.14)!important;transition:box-shadow .2s}
+  box-shadow:0 0 0 4px var(--wb-soft)!important;transition:box-shadow .2s}
 /* 工作台内保留 gate-mask / toast 的层级 */
 body.wb-on .gate-mask{z-index:9999}
 body.wb-on #toastHost{z-index:10000}

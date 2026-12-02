@@ -13,7 +13,7 @@
   var fname=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   var PAGE=/design\.html/.test(fname)?2:/generator\.html/.test(fname)?3:/reader\.html/.test(fname)?4:1;
   var S=F.state();
-  var demo=(S.path==='demo'||S.path==='upload');
+  var demo=(S.path==='demo'||S.path==='demo_import');   /* upload 已归真实使用：按步骤解锁，不再全开 */
 
   function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
   function esc(s){return F.esc(s);}
@@ -53,8 +53,8 @@
       return '<button class="fw-stp '+cls+'" '+go+' title="'+esc(st.desc)+(open?'':'（需先完成上一步）')+'">'+
              '<span class="n">'+st.n+'</span><span>'+esc(st.name)+'</span></button>'+sep;
     }).join('');
-    var p=F.PATHS[S.path];
-    var pathChip=p?'<span class="fw-chip path'+(demo?' demo':'')+'">'+esc(p.label)+(demo?' · 演示':'')+'</span>':'';
+    var p=F.PATHS[S.path]||(S.path==='demo_import'?F.PATHS.demo:null);
+    var pathChip=p?'<span class="fw-chip path'+(p.demo?' demo':'')+'">'+esc(p.label)+'</span>':'';
     var nextBtn=PAGE<4?'<button class="fw-next" id="fwNext">下一步 · '+esc(F.STAGES[PAGE].name)+' →</button>':
                         '<button class="fw-next gold" id="fwNext">↺ 重新开始</button>';
     bar.innerHTML='<div class="fw-steps">'+steps+'</div>'+
@@ -129,18 +129,32 @@
     show('overview');
   }
 
-  /* ---------- 4b. 设计台来源：统一由解读页两级二选一决定，旧全屏遮罩已移除 ----------
-   * 已选路径 → 直接调用 design.html 暴露的 __towerApplySource() 进入三栏；
+  /* ---------- 4b. 设计台来源：统一由解读页入口决定，旧全屏遮罩已移除 ----------
+   * 已选路径 → 直接调用 design.html 暴露的入口进入三栏；
+   * demo 且已选过内置计算书（⚑3 状态留存）→ 恢复该 case；否则走内置竞赛案例；
    * 未选路径（跳过解读）→ 回第一步由 flow.js 门控引导，不再弹任何界面。 */
   function autoEnterDesign(){
     if(PAGE!==2)return;
     if(/[?&]source=/.test(location.search))return;
     var s=F.state();
     if(!s.path){location.href=F.STAGES[0].url;return;}
-    var map={demo:'builtin',upload:'builtin',zero:'blank',composite:'import'};
+    /* upload 是真实使用的前置阶段：设计台只会在用户二选一（zero/composite）后到达，
+     * 此处给个安全兜底（blank）；demo_import 旧值仍兼容为选内置计算书。 */
+    var map={demo:'builtin',upload:'blank',zero:'blank',composite:'import',demo_import:'pick_builtin'};
     var src=map[s.path];if(!src)return;
     setTimeout(function(){
-      if(typeof window.__towerApplySource==='function')window.__towerApplySource(src);
+      if(src==='pick_builtin'){
+        if(typeof window.__towerPickBuiltinCase==='function')window.__towerPickBuiltinCase();
+      }else if(s.path==='demo'&&src==='builtin'){
+        var bc=(F.getArtifact&&F.getArtifact('builtinCase'))||null;
+        if(bc&&bc.data&&bc.data.id&&typeof window.__towerApplyBuiltinCase==='function'){
+          window.__towerApplyBuiltinCase(bc.data.id);
+        }else if(typeof window.__towerApplySource==='function'){
+          window.__towerApplySource('builtin');
+        }
+      }else if(typeof window.__towerApplySource==='function'){
+        window.__towerApplySource(src);
+      }
     },140);
   }
 

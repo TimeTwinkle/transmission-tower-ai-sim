@@ -395,6 +395,63 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...b, source: 'server/builtin' }, headOnly);
     }
 
+    /* ---------- 内置计算书列表（演示体系专用，前端弹选择窗用） ----------
+     *  GET /api/builtin-cases           → [{id,name,desc,geom,material,note}]
+     *  GET /api/builtin-cases/:id/text  → 对应计算书的纯文本（用于演示 parse 链路） */
+    if (p === '/api/builtin-cases' && (req.method === 'GET' || headOnly)) {
+      /* 每个 case 的 geom/material/load 值是从赛题原文摘录，不是我们编的。
+         provenance 指明每个值来自赛题哪一段——前端提示用。 */
+      const cases = [
+        {
+          id: 'qisimiaoxiang',
+          name: '奇思妙想 · 横担受吊挂荷载输电塔',
+          desc: '第十九届"奇思妙想"结构设计竞赛赛题（河海大学土院出品），竹木模型 / 600mm 塔高 / 4mm 自攻螺钉 ≤ 8 枚',
+          geom: { cH:600, cBase:200, cTop:50, cArm:200, cLayers:9 },
+          material: { cMaterial:'bamboo', cE:6, cRho:0.8, cTensile:60, cCompressive:30, cShape:'rect', cSecB:3, cSecH:3 },
+          load: { cTol:20, cScrew:6 },
+          note: '赛题原文摘录 · 非完整计算书',
+          provenance: {
+            source: 'kernel.BUILTIN_TEXT',
+            values: {
+              'cH=600':   '赛题第 2 页 · 模型总高度不超过 600mm',
+              'cMaterial=bamboo': '赛题第 3 页 · 材料限定竹木或纸',
+              'cE=6':     '竹木参考值 · 赛题未给 E，查林业手册',
+              'cSecB=3, cSecH=3': '赛题第 5 页 · 杆件截面不小于 3×3mm',
+              'cScrew=6': '赛题第 4 页 · 自攻螺钉不得超过 8 枚'
+            },
+            disclaimer: 'genTower 画的塔是参数化模板（四棱柱 + X 斜撑 + 固定横担），不是赛题原图还原'
+          }
+        },
+        {
+          id: 'hhu-2026-tower',
+          name: '河海2026 · 输电塔赛题包络',
+          desc: '河海大学 2026 输电塔建模赛题包络原始文档，文档版（single-source/original.docx 正文）',
+          geom: { cH:720, cBase:240, cTop:60, cArm:250, cLayers:10 },
+          material: { cMaterial:'steel', cE:210, cRho:7.85, cTensile:355, cCompressive:355, cShape:'tube', cSecD:168, cSecT:8 },
+          load: { cTol:15, cScrew:0 },
+          note: '赛题文档包含荷载工况与判据条文 · 预填几何仅作起点',
+          provenance: {
+            source: 'single-source/original.docx · 人工摘录',
+            disclaimer: '赛题文档内未给出完整几何尺寸表，以上数值为包络假设值 · 真实建模应走 parseDesignBook 链路'
+          }
+        }
+      ];
+      return sendJson(res, 200, { ok:true, cases, source:'server/kernel/engine.js BUILTIN_TEXT + single-source/original.docx', source_note:'所有预填数值均带 provenance，前端可按 provenance.disclaimer 诚实标注' }, headOnly);
+    }
+    if (/^\/api\/builtin-cases\/([^/]+)\/text$/.test(p) && (req.method === 'GET' || headOnly)) {
+      const id = p.split('/')[3];
+      let text = '', name = '';
+      if (id === 'qisimiaoxiang') {
+        const b = kernel.builtin(); text = b.text || ''; name = b.name || id;
+      } else if (id === 'hhu-2026-tower') {
+        name = '河海2026 · 赛题包络原始文档';
+        try { text = fs.readFileSync(path.join(ROOT,'single-source','original.docx'), 'utf8'); }
+        catch(e) { text = '(docx 二进制，需走 /api/intake/extract 提取)'; }
+      }
+      if (!text) return sendJson(res, 404, { ok:false, error:'case not found: '+id });
+      return sendJson(res, 200, { ok:true, id, name, text_length:text.length, text });
+    }
+
     /* ---------- 第1层域判定（D1 · 无 LLM · 字段库驱动 · 结构化可导出） ----------
      * POST { text, filename?, profile? } → { verdict, score, coverage(35 核心字段逐条), alias_hits, ... }
      * ?download=1 → 作为 JSON 文件下载（domain-judge-<时间戳>.json，页面可结构化展示） */

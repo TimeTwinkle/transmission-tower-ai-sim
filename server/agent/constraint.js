@@ -294,7 +294,9 @@ function enforce(ctx) {
     python_online: false,
     python_note: '项目内 Python 内核仅作离线数值对照，不参与线上任何结论',
     solver: 'formula',
-    frozen_group: fdoc.version || 'v1-frozen',
+    /* V5 批次1 修 bug：fdoc 变量在重构后已不存在（原为冻结文档对象），此处只能如实回退默认值；
+     * 真实冻结组以 /api/evidence/frozen（evidence_snapshot.json v3-mat-frozen-genmesh）为准。 */
+    frozen_group: 'v1-frozen',
     elapsed_ms: msSince(started),
     cases: kernelResults,
     responses: first.responses || {},

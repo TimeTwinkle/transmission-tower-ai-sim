@@ -16,12 +16,12 @@
     {n:4,name:'原件逐页',  url:'./reader.html',    desc:'依据与成果汇总'}
   ];
   var PATHS={
-    demo:{label:'演示模式',hint:'内置示例 · 预填数据快速体验 · 不参与正式判据',demo:true,
+    demo:{label:'演示模式',hint:'内置竞赛案例 → 导入内置计算书，渐进体验 · 不参与正式判据',demo:true,
       inputs:[],outputs:['演示说明','示例结论浏览']},
-    /* 演示 · 上传赛题：用户自带赛题文本跑通演示流程，产物仍标演示数据 */
-    upload:{label:'演示 · 上传赛题',hint:'用自己的赛题跑通演示流程 · 不参与正式判据',demo:true,
-      inputs:['上传赛题 PDF / DOCX / TXT，或粘贴文本'],outputs:['解读结论','示例成果浏览']},
-    zero:{label:'从零设计',hint:'明确输入 → 专业中间环节 → 图件与计算书',
+    /* 真实使用 · 前置阶段：先上传赛题，解读完成后再二选一（zero / composite） */
+    upload:{label:'真实使用 · 上传赛题',hint:'先上传你的赛题，解读完成后选 从零设计 / 复合计算',demo:false,
+      inputs:['上传赛题 PDF / DOCX / TXT，或粘贴文本'],outputs:['解读结论','二选一落线']},
+    zero:{label:'真实使用 · 从零设计',hint:'明确输入 → 专业中间环节 → 图件与计算书',
       inputs:['材料参数','几何参数','荷载工况','判据加载'],
       steps:[
         {id:'spec',   name:'设计说明',       desc:'由输入生成结构化设计依据说明',     api:'/api/requirement/read'},
@@ -33,7 +33,7 @@
         {id:'book',   name:'汇总计算书',     desc:'汇编全部过程产物为计算书',         api:'/api/kernel/calc-book.html'}
       ],
       outputs:['正视图 SVG','侧视图 SVG','强度计算结果','模拟与位移分析','计算书']},
-    composite:{label:'复合计算',hint:'导入计算书 / CAD → 独立验算 → 比对报告',
+    composite:{label:'真实使用 · 复合计算',hint:'导入计算书 / CAD → 独立验算 → 比对报告',
       inputs:['用户上传计算书（PDF/DOC/DOCX）或 CAD（DXF/文本）'],
       steps:[
         {id:'intake', name:'导入与提取',     desc:'仅提取核心结论，保留必要原文依据', api:'/api/parse/design-book'},
@@ -58,7 +58,7 @@
   function reset(){try{localStorage.removeItem(KEY);}catch(e){}}
 
   /* ---------- 门控：禁止跳过（只出顶部行内提示，不再全屏遮罩） ---------- */
-  function isDemo(s){return s.path==='demo'||s.path==='upload';}
+  function isDemo(s){return s.path==='demo';}
   function inlineHint(msg){
     var host=document.getElementById('flowHint');
     if(!host){
@@ -82,7 +82,7 @@
 
   /* ---------- 顶栏 + 步骤条 ---------- */
   function renderTopbar(n){
-    var s=state(),p=PATHS[s.path],demo=isDemo(s);
+    var s=state(),p=PATHS[s.path]||(s.path==='demo_import'?PATHS.demo:null),demo=isDemo(s);
     var bar=document.getElementById('topbar');if(!bar)return;
     var steps=STAGES.map(function(st,i){
       var open=demo||st.n<=s.unlocked;
@@ -92,7 +92,7 @@
       return '<button class="stp '+cls+'" '+click+' title="'+st.desc+(open?'':'（需先完成上一步）')+'">'+
              '<span class="n">'+st.n+'</span><span>'+st.name+'</span></button>'+sep;
     }).join('');
-    var pathTag=p?'<span class="tb-path '+(p.demo?'demo':(s.path==='zero'?'zero':''))+'">'+p.label+(p.demo?' · 演示':'')+'</span>':'';
+    var pathTag=p?'<span class="tb-path '+(p.demo?'demo':(s.path==='zero'||s.path==='composite'?'real':''))+'">'+p.label+'</span>':'';
     bar.innerHTML='<div class="tb-brand"><span class="tb-mark">T</span><span class="tb-name">输电塔 AI 辅助设计与仿真建模</span>'+
       '<span class="tb-sub">单一真源 · Node 内核</span></div>'+
       '<span class="tb-conn" id="connBadge"><span class="dot"></span><span id="connText">探测内核…</span></span>'+

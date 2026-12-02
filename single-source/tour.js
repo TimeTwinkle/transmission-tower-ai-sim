@@ -36,12 +36,13 @@
     : (/^generator\.html/.test(FN) ? 'generator'
       : (/^reader\.html/.test(FN) ? 'reader' : 'index'));
 
-  /* 演示体系判定：唯一状态源 tower3d_flow.path（兼容旧键 tower3d_path_v1） */
+  /* 演示体系判定：只有 path=demo 自动播导览（2026-12-01 拍板：真实使用 upload/zero/composite 不参与光标引导；
+     旧值 demo_import 兼容归 demo）。唯一状态源 tower3d_flow.path（兼容旧键 tower3d_path_v1） */
   function flowObj() { try { return JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}') || {}; } catch (e) { return {}; } }
   function isDemoPath() {
     var s = flowObj();
-    if (s.path) return s.path === 'demo' || s.path === 'upload';
-    try { var v = G.localStorage.getItem('tower3d_path_v1') || ''; return v === 'demo' || v === 'upload'; } catch (e) {}
+    if (s.path) return s.path === 'demo' || s.path === 'demo_import';
+    try { var v = G.localStorage.getItem('tower3d_path_v1') || ''; return v === 'demo' || v === 'demo_import'; } catch (e) {}
     return false;
   }
 
@@ -55,25 +56,27 @@
     if (DOC.getElementById('tourCss')) return;
     var s = el('style'); s.id = 'tourCss';
     s.textContent = [
+      /* 引出式引导（2026-12-01 用户拍板）：不再用暗色遮罩挖洞——遮罩盖住导航没法用；
+         目标元素只描边 + 呼吸光晕，气泡引线到目标旁，全页（含顶栏/步骤条）保持可点。 */
       '#tourOverlay{position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden}',
-      '#tourOverlay .spot{position:absolute;border:2px solid var(--brand,#e8b84a);border-radius:8px;box-shadow:0 0 0 9999px rgba(8,12,18,.72);pointer-events:none}',
+      '#tourOverlay .spot{position:absolute;border:2px solid var(--brand,#2e4133);border-radius:8px;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand,#2e4133) 20%,transparent);pointer-events:none}',
       '#tourOverlay.pulse .spot{animation:tourPulse 1.6s infinite}',
-      '@keyframes tourPulse{0%,100%{box-shadow:0 0 0 9999px rgba(8,12,18,.72),0 0 0 0 rgba(232,184,74,.5)}50%{box-shadow:0 0 0 9999px rgba(8,12,18,.72),0 0 0 10px rgba(232,184,74,.25)}}',
-      '#tourBubble{position:fixed;z-index:9999;max-width:280px;background:#0e1420;border:1px solid #2a3547;border-radius:10px;padding:11px 13px;color:#dfe7f2;font-size:12px;line-height:1.55;box-shadow:0 8px 28px rgba(0,0,0,.5)}',
-      '#tourBubble .tt{font-weight:800;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:8px}',
-      '#tourBubble .tt .no{font-family:monospace;font-size:10px;color:#8aa0c0}',
-      '#tourBubble .act{color:#f2d98c;font-weight:700;margin-top:3px}',
+      '@keyframes tourPulse{0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand,#2e4133) 20%,transparent)}50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--brand,#2e4133) 8%,transparent)}}',
+      '#tourBubble{position:fixed;z-index:9999;max-width:280px;background:var(--surface,#f4efe3);border:1px solid var(--line2,#b6ac8e);border-radius:10px;padding:11px 13px;color:var(--ink,#23271e);font-size:12px;line-height:1.55;box-shadow:0 8px 28px rgba(32,38,34,.16)}',
+      '#tourBubble .tt{font-weight:800;color:var(--ink,#23271e);margin-bottom:3px;display:flex;align-items:center;gap:8px}',
+      '#tourBubble .tt .no{font-family:monospace;font-size:10px;color:var(--ink3,#5a5e4e)}',
+      '#tourBubble .act{color:var(--accent,#a6422a);font-weight:700;margin-top:3px}',
       /* 演示导览条：顶部常驻「演示数据 + 演示导览 n/8」+ 重播 / 退出演示 */
       '#tourBar{display:flex;align-items:center;gap:7px;flex:none;margin-left:0;padding:3px 5px 3px 4px;' +
-        'border:1px solid #2a3547;border-radius:20px;background:#16202f;font-size:11px;color:#cdd9ea;white-space:nowrap}',
+        'border:1px solid var(--line2,#b6ac8e);border-radius:20px;background:var(--surface,#f4efe3);font-size:11px;color:var(--ink2,#3e4233);white-space:nowrap}',
       '#tourBar.float{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9996;' +
-        'margin:0;box-shadow:0 6px 20px rgba(0,0,0,.35)}',
-      '#tourBar .tb-badge{background:#8a6a2a;color:#ffe9b0;border-radius:10px;padding:1px 8px;font-weight:800}',
-      '#tourBar .tb-txt{color:#8aa0c0}',
-      '#tourBar b{color:#f2d98c;font-family:monospace;font-weight:800}',
-      '#tourBar button{background:transparent;border:1px solid #2a3547;color:#cdd9ea;border-radius:12px;' +
+        'margin:0;box-shadow:0 6px 20px rgba(32,38,34,.14)}',
+      '#tourBar .tb-badge{background:var(--accentSoft,#eed9c6);color:var(--accent,#a6422a);border-radius:10px;padding:1px 8px;font-weight:800}',
+      '#tourBar .tb-txt{color:var(--ink3,#5a5e4e)}',
+      '#tourBar b{color:var(--brand,#2e4133);font-family:monospace;font-weight:800}',
+      '#tourBar button{background:transparent;border:1px solid var(--line2,#b6ac8e);color:var(--ink2,#3e4233);border-radius:12px;' +
         'padding:1px 9px;font-size:11px;cursor:pointer}',
-      '#tourBar button:hover{border-color:#e8b84a;color:#f2d98c}'
+      '#tourBar button:hover{border-color:var(--brand,#2e4133);color:var(--brand,#2e4133)}'
     ].join('\n');
     DOC.head.appendChild(s);
   }
@@ -100,10 +103,11 @@
   }
   function positionBubble(target) {
     if (!bubble) return;
-    var top = 16, left = 16;
+    /* 引出式：气泡避开顶栏+步骤条（~100px）与浮动导览条，落在目标下方，不遮导航 */
+    var top = 100, left = 16;
     if (target && target !== DOC.body) {
       var r = target.getBoundingClientRect();
-      top = Math.min(Math.max(r.bottom + 12, 60), window.innerHeight - 120);
+      top = Math.min(Math.max(r.bottom + 12, 100), window.innerHeight - 140);
       left = Math.max(16, Math.min(r.left, window.innerWidth - 300));
     }
     bubble.style.top = top + 'px'; bubble.style.left = left + 'px';
@@ -129,7 +133,7 @@
     no.textContent = (i + 1) + ' / ' + N;
   }
 
-  /* 演示导览条：仅在演示体系（demo / upload）出现，四页常驻，挂在主区标题栏右侧。 */
+  /* 演示导览条：仅在演示体系（path=demo）出现，四页常驻，挂在主区标题栏右侧。 */
   function addTourBar() {
     if (DOC.getElementById('tourBar') || !isDemoPath()) return;
     injectStyle();
@@ -232,7 +236,7 @@
     /* 演示体系已有顶部导览条（重播 / 退出），不再叠一颗浮动按钮 */
     if (DOC.getElementById('tourReplay') || isDemoPath()) return;
     var b = el('button'); b.id = 'tourReplay'; b.textContent = '◷ 重播引导';
-    b.style.cssText = 'position:fixed;right:14px;bottom:34px;z-index:9997;background:#16202f;color:#cdd9ea;border:1px solid #2a3547;border-radius:20px;padding:5px 12px;font-size:11px;cursor:pointer';
+    b.style.cssText = 'position:fixed;right:14px;bottom:34px;z-index:9997;background:var(--surface);color:var(--ink2);border:1px solid var(--line2);border-radius:20px;padding:5px 12px;font-size:11px;cursor:pointer';
     b.onclick = function () { start(0); };
     DOC.body.appendChild(b);
   }

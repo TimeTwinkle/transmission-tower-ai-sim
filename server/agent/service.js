@@ -121,13 +121,27 @@ async function llmClaims(text) {
   } catch { return { ok: false, code: 'CLAIM_BAD_JSON', items: [] }; }
 }
 
-/* ---------- 能力状态 ---------- */
-function capabilities() {
+/* ---------- 能力状态 ----------
+ * V5 批次1（⚑10）：capabilities 升为 async，新增两字段供前端显式上屏，禁止静默降级：
+ *   · llm_mode        当前 LLM 通道形态：cloud / local / local+cloud / none（none = 走规则基线）
+ *   · cloud_reachable Supabase 云端连通性实测（probeHealth，5s 超时+1 次重试）
+ * 注意：cloud_reachable=false 只表示云端暂不可达，本地 Node 内核功能不受影响（见 design.html 状态条文案）。 */
+async function capabilities() {
   const k = kernel();
+  const llmSt = llmAdapter.channelStatus();
+  const llm_mode = (llmSt.local && llmSt.cloud) ? 'local+cloud'
+    : llmSt.local ? 'local' : llmSt.cloud ? 'cloud' : 'none';
+  let cloud_probe;
+  try { cloud_probe = await supabaseLlm.probeCloud({ timeout: 5000, retryDelay: 500 }); }
+  catch (e) { cloud_probe = { ok: false, error: String(e && e.message || '探测异常') }; }
   return {
     ok: true, version: VERSION, computed_on: 'server',
     architecture: '应用整体是壳子；NODE 计算作为强约束层，约束模型对上传计算书的分析',
     model_location: 'supabase-edge-functions',
+    cloud_reachable: { ok: !!cloud_probe.ok, error: cloud_probe.error || null, retried: !!cloud_probe.retried },
+    llm_mode: llm_mode,
+    llm_mode_note: llm_mode === 'none' ? 'LLM 通道不可用，预判走规则基线（induction_mode=deterministic_baseline，前端须打标）'
+      : (llm_mode === 'cloud' ? '仅云端 LLM 通道（本地未配 LLM_*）' : '双通道：本地 LLM_* 已配 + 云端 Supabase'),
     cloud_model: supabaseLlm.capabilities(),
     model: modelProvider.capabilities(),
     llm_adapter: llmAdapter.capabilities(),
@@ -390,7 +404,7 @@ async function analyze(payload) {
         one_liner: (cloudRead.data && cloudRead.data.brief && cloudRead.data.brief.one_liner) || '',
         constraint_count: (cloudRead.data && cloudRead.data.constraints && cloudRead.data.constraints.count) || null,
         verdict_count: Array.isArray(cloudRead.data && cloudRead.data.verdicts) ? cloudRead.data.verdicts.length : 0,
-      } : { ok: false, code: cloudRead.code, error: cloudRead.error },
+      } : { ok: false, code: cloudRead.code, error: cloudRead.error, degraded: cloudRead.degraded || (cloudRead.code === 'CLOUD_UNREACHABLE' || cloudRead.code === 'CLOUD_LLM_UNAVAILABLE') },
       document_extract: cloudExtract.ok ? {
         ok: true, engine: 'supabase/' + supabaseLlm.FN_EXTRACT, model: cloudExtract.model || null,
         doc_type: cloudExtract.data && cloudExtract.data.doc_type,
@@ -403,7 +417,7 @@ async function analyze(payload) {
          * 前端智能分析卡可直接读 extracted.E_GPa / extracted.tower_height_mm / geometry.nodes */
         extracted: flattenLlmExtract(cloudExtract.data || {}),
         geometry: (cloudExtract.data && cloudExtract.data.model && (cloudExtract.data.model.nodes || cloudExtract.data.model.bars)) ? cloudExtract.data.model : null,
-      } : { ok: false, code: cloudExtract.code, error: cloudExtract.error },
+      } : { ok: false, code: cloudExtract.code, error: cloudExtract.error, degraded: cloudExtract.degraded || (cloudExtract.code === 'CLOUD_UNREACHABLE' || cloudExtract.code === 'CLOUD_LLM_UNAVAILABLE') },
       repair_loop: claimRepair ? {
         mode: claimRepair.mode,
         converged: claimRepair.converged,
@@ -493,7 +507,7 @@ async function handle(method, p, body) {
   body = body || {};
   const m = String(method || 'GET').toUpperCase();
   if (p === '/api/agent/capabilities' && (m === 'GET' || m === 'HEAD')) {
-    try { return { code: 200, body: capabilities() }; }
+    try { return { code: 200, body: await capabilities() }; }
     catch (e) { return { code: 500, body: { ok: false, error: e.message } }; }
   }
   if (p === '/api/agent/paradigm' && (m === 'GET' || m === 'HEAD')) {

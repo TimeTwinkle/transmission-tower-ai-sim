@@ -101,17 +101,9 @@
   })();
   var GATE_SHOWN_KEY = 'tower3d_gate_shown_v1';
   var THEME_KEY = 'tower3d_theme_v1';
-  var THEMES = [
-    { id: 'amber',    ic: '◻', label: '琥珀金',  cls: 'wb-theme-amber'   },
-    { id: 'slate',    ic: '⬛', label: '青石墨',  cls: 'wb-theme-slate'  },
-    { id: 'purple',   ic: '◆', label: '紫暮',    cls: 'wb-theme-purple' },
-    { id: 'moss',     ic: '☘', label: '苔林',    cls: 'wb-theme-moss'   },
-    { id: 'ember',    ic: '🔥', label: '余烬微光', cls: 'wb-theme-ember'  },
-    { id: 'rose',     ic: '❖', label: '玫晶',    cls: 'wb-theme-rose'   },
-    { id: 'ice',      ic: '❄', label: '冰蓝',    cls: 'wb-theme-ice'    },
-    { id: 'graphite', ic: '▦', label: '石墨',    cls: 'wb-theme-graphite' }
-  ];
-  var DEFAULT_THEME = 'amber';
+  /* THEMES 数组已清空（多色主题切换机制暂停，token 真源统一走 flow.css） */
+  var THEMES = [];
+  var DEFAULT_THEME = null;
 
   /* 演示模式导航树：预填数据快速体验 */
   var TREES_DEMO = {
@@ -310,7 +302,7 @@
     mainTop.appendChild(crumb);
 
     var steps = el('div', 'wb-steps');
-    var demoTop = (flowPath() === 'demo' || flowPath() === 'upload');
+    var demoTop = (flowPath() === 'demo' || flowPath() === 'demo_import');
     var uTop = 1;
     try { uTop = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
     STEPS.forEach(function (s) {
@@ -322,7 +314,7 @@
       a.onclick = function (e) {
         var u = 1;
         try { u = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
-        if (!(flowPath() === 'demo' || flowPath() === 'upload') && s.n > u) {
+        if (!(flowPath() === 'demo' || flowPath() === 'demo_import') && s.n > u) {
           e.preventDefault();
           if (G.Flow && G.Flow.gate) G.Flow.gate(s.n);
         }
@@ -356,11 +348,11 @@
     };
     acts.appendChild(mBadge);
     /* 主题色按钮 */
-    var bT = el('button', 'wb-tbtn', '<span class="ic">◻</span>主题');
+    var bT = el('button', 'wb-tbtn', '<span class="ic">◐</span>明暗');
     bT.id = 'wbThemeBtn';
     bT.type = 'button';
-    bT.title = '主题色（8套 · 点色板切换）';
-    bT.onclick = function () { openThemePanel(); };
+    bT.title = '切换浅色 / 深色模式';
+    bT.onclick = function () { toggleThemeMode(); };
     acts.appendChild(bT);
     /* 顶栏只留一条：品牌 │ 步骤条 │ 后端 / 内核 / 帮助。
      * 原 CAD 工具栏（wb-ribbon）已删除，工具收进「更多工具」浮层。 */
@@ -725,45 +717,31 @@
     if (kb) kb.textContent = k ? (k.textContent || '—').trim() : '—';
   }
 
-  /* ---------------- 主题色：可切换面板（点按钮弹出全部色板，点色板即时生效） ---------------- */
-  function openThemePanel() {
-    var panel = DOC.getElementById('themePanel');
-    if (!panel) {
-      panel = el('div', 'wb-theme-panel'); panel.id = 'themePanel';
-      var preview = { amber:'#e8b84a', slate:'#4dd0e1', purple:'#b57edc', moss:'#66cc99', ember:'#e87830', rose:'#e85a8a', ice:'#5ac0f0', graphite:'#8a94a8' };
-      panel.innerHTML = THEMES.map(function (t) {
-        return '<button class="wb-theme-opt" data-tid="' + t.id + '" type="button" title="' + t.label + '"><span class="sw" style="background:' + (preview[t.id] || '#888') + '"></span><span class="lb">' + t.label + '</span></button>';
-      }).join('');
-      panel.querySelectorAll('.wb-theme-opt').forEach(function (o) {
-        o.onclick = function () { applyTheme(o.getAttribute('data-tid')); };
-      });
-      DOC.body.appendChild(panel);
+  /* ---------------- 明暗模式：只切深浅，不提供装饰色板 ---------------- */
+  function applyThemeMode(mode) {
+    var dark = mode === 'dark';
+    /* 切换瞬间禁用过渡，保证背景与文字同一帧完成翻转 */
+    DOC.body.classList.add('wb-theme-switching');
+    ['amber','slate','purple','moss','ember','rose','ice','graphite'].forEach(function (name) {
+      DOC.body.classList.remove('wb-theme-' + name);
+    });
+    DOC.body.classList.toggle('wb-dark', dark);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { DOC.body.classList.remove('wb-theme-switching'); });
+    });
+    LS.set(THEME_KEY, dark ? 'dark' : 'light');
+    var btn = DOC.getElementById('wbThemeBtn');
+    if (btn) {
+      btn.classList.toggle('on', dark);
+      btn.title = dark ? '当前：深色模式（点击切到浅色）' : '当前：浅色模式（点击切到深色）';
     }
-    panel.style.display = 'grid';
-    /* 点面板外关闭 */
-    setTimeout(function () {
-      function close(e) { if (panel && !panel.contains(e.target) && e.target.id !== 'wbThemeBtn') { panel.style.display = 'none'; DOC.removeEventListener('click', close, true); } }
-      DOC.addEventListener('click', close, true);
-    }, 0);
-    /* 同步高亮当前选中 */
-    var cur = LS.get(THEME_KEY, '') || DEFAULT_THEME;
-    panel.querySelectorAll('.wb-theme-opt').forEach(function (o) { o.classList.toggle('on', o.getAttribute('data-tid') === cur); });
+    DOC.dispatchEvent(new CustomEvent('tower-theme-change', { detail: { mode: dark ? 'dark' : 'light' } }));
   }
-  function closeThemePanel() { var p = DOC.getElementById('themePanel'); if (p) p.style.display = 'none'; }
-  function applyTheme(id) {
-    var body = DOC.body;
-    THEMES.forEach(function (t) { if (t.cls) body.classList.remove(t.cls); });
-    var target = THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0];
-    if (target.cls) body.classList.add(target.cls);
-    body.classList.add('wb-dark');
-    LS.set(THEME_KEY, id);
-    toast('主题：' + target.label);
-    var p = DOC.getElementById('themePanel');
-    if (p) p.querySelectorAll('.wb-theme-opt').forEach(function (o) { o.classList.toggle('on', o.getAttribute('data-tid') === id); });
+  function toggleThemeMode() {
+    applyThemeMode(DOC.body.classList.contains('wb-dark') ? 'light' : 'dark');
   }
-  /* 读取已保存主题并应用（缺省=琥珀金） */
   function initTheme() {
-    applyTheme(LS.get(THEME_KEY, '') || DEFAULT_THEME);
+    applyThemeMode(LS.get(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light');
   }
 
   /* ---------------- 入口模式门（全屏 · 唯一入口 · 写入 tower3d_flow） ----------------
@@ -781,16 +759,14 @@
         '<div class="wb-gate-sub">只需选一次 · 之后顶栏徽标可随时重选</div>' +
         '<div class="wb-gate-opts">' +
           '<div class="wb-gate-opt wb-gate-col">' +
-            '<div class="wb-gopt-t">演示模式 · 测试体系</div>' +
-            '<div class="wb-gopt-d">只读体验，不写正式计算书</div>' +
-            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="demo">内置竞赛案例<small>河海案例 · 预填全部参数</small></button>' +
-            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="upload">上传赛题<small>PDF / DOCX / 图片 → 解读</small></button>' +
+            '<div class="wb-gopt-t">演示模式</div>' +
+            '<div class="wb-gopt-d">内置竞赛案例 → 导入内置计算书，渐进体验</div>' +
+            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="demo">演示模式<small>内置案例 → 内置计算书 · 预填 + 自动求解</small></button>' +
           '</div>' +
           '<div class="wb-gate-opt wb-gate-col">' +
-            '<div class="wb-gopt-t">真实使用 · 正式体系</div>' +
-            '<div class="wb-gopt-d">产物可导出，进入正式流程</div>' +
-            '<button class="wb-gate-item" type="button" data-mode="real" data-path="zero">从零设计<small>手填参数 → 建模 → 计算书</small></button>' +
-            '<button class="wb-gate-item" type="button" data-mode="real" data-path="composite">复合计算<small>导入计算书 / CAD → 独立验算</small></button>' +
+            '<div class="wb-gopt-t">真实使用</div>' +
+            '<div class="wb-gopt-d">先上传赛题 → 再选 从零设计 / 复合计算</div>' +
+            '<button class="wb-gate-item" type="button" data-mode="real" data-path="upload">真实使用<small>上传你的赛题 → 从零设计 / 复合计算</small></button>' +
           '</div>' +
         '</div>' +
         '<div class="wb-gate-note">入口写入统一流程状态 · 切换体系会清空当前画布</div>' +
@@ -811,8 +787,6 @@
         var q = [];
         if (mode === 'demo') q.push('mode=demo');
         if (path === 'upload') q.push('src=upload');
-        if (path === 'zero') q.push('path=zero');
-        if (path === 'composite') q.push('path=composite');
         G.location.href = './index.html' + (q.length ? '?' + q.join('&') : '');
       };
     });
