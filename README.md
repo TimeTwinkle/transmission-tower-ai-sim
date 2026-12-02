@@ -3,6 +3,7 @@
 > 参赛作品 ·「AI + 力学」应用案例竞赛
 > 作品形态：可运行网页工作台（本地全量计算 + 云端兜底内核）
 > 在线展示：<https://37mgp9yd9cc09z8tfz7.traesite.cn> ｜ 本地复现：<http://127.0.0.1:8000/design.html>
+> 版本发布：[v0.2（V5 发布批）](https://github.com/TimeTwinkle/transmission-tower-ai-sim/releases/tag/v0.2) ← 与下方「十三、变更编年」及在线站点互为入口
 
 ---
 
@@ -341,5 +342,6 @@ node tools/make-runnable-zip.js   # 生成 dist/transmission-tower-runnable.zip
 | 2026-11-29 | 命名去歧视（演示模式 / 真实使用）；5 套主题；入口平等化 |
 | 2026-11-29 | 新增 `llm-adapter.js` 统一 LLM 通道（cloud-first + 本地兜底） |
 | **2026-12-01 · v0.1** | LLM 计算书画布渲染 + 演示体系完整闭环（44 节点自动出画布 + 自动求解 MIDAS）+ 稳定曲线库三体系转正 + 判据零内置 + UI 框架收敛（v4 §20 五项全 A）+ `/api/agent/analyze` 展平对齐 + 清理 backend.js 孤本 + 旧根目录文件归档至 `back-up/legacy-2026-12-01` |
+| **2026-12-02 · v0.2（V5 发布批）** | 「深麻纸晒图」配色全量升级（浅 #E9E3D2 亚麻纸 / 深 #1A1712 夜晒图，token 双真源 flow.css + workbench.css，表单控件纸面色）+ 399 处硬编码 hex→token 收敛 + 有限元结果色（cividis/coolwarm）与界面 token 分离、超限粗线+虚线二次编码 + 生成器三维轴测图「生成中」loading 罩（保留旧图不闪白）+ 参数 300ms 防抖 + 配色审计工具（`tools/color-audit.js`，WCAG/ΔE/色弱实测）；详见 [Release v0.2](https://github.com/TimeTwinkle/transmission-tower-ai-sim/releases/tag/v0.2) |
 
 每轮改动前的备份保存在 `back-up/<变更名>_<时间戳>/`，可整体回滚。
