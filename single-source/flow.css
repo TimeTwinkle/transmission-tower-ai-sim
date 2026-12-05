@@ -5,42 +5,43 @@
  * 配色：深麻纸晒图（暖亚麻纸 + 深松绿 + 氧化砖红）；有限元结果色独立
  * =================================================================== */
 
-/* ============ 单一真源 Token 系统 · 深麻纸晒图 ============ */
-/* 界面主色为深松绿，氧化砖红只承担行动提示；结果云图不使用这套 token。 */
+/* ============ 单一真源 Token 系统 · 现代浅色专业风 ============ */
+/* 界面主色为深松绿，氧化砖红只承担行动提示；结果云图不使用这套 token。
+   2026-12-05：按用户定稿弃米黄纸纹，改中性浅灰 + 纯白面，层级靠 1px 细线。 */
 :root{
-  /* 背景：深麻纸/亚麻晒图纸，带纸纹暖调，刻意不用纯白与近白 */
-  --bg:#e9e3d2;
-  --surface:#f4efe3;
-  --surface2:#eee8d8;
-  --surface3:#e0d9c4;
+  /* 背景：中性浅灰工作台底，内容面纯白，靠细线与留白分层 */
+  --bg:#f5f6f8;
+  --surface:#ffffff;
+  --surface2:#f7f8fa;
+  --surface3:#eceef2;
 
-  /* 文字：墨绿黑三级阶，弱文字也满足小字 AA 对比度 */
-  --ink:#23271e;
-  --ink2:#3e4233;
-  --ink3:#5a5e4e;
+  /* 文字：中性墨黑三级阶，弱文字仍满足小字 AA 对比度 */
+  --ink:#1d1d1f;
+  --ink2:#4a4f57;
+  --ink3:#6b7280;
 
   /* 边框：1px 细线承担层级，不靠重阴影 */
-  --line:#cdc5ad;
-  --line2:#b6ac8e;
+  --line:#e4e6ea;
+  --line2:#d3d6db;
 
   /* 产品主色：深松绿（压深，不与成功绿混淆） */
   --brand:#2e4133;
   --brand2:#202d22;
-  --brandSoft:#cbd7b2;
-  --brandLine:#a3b190;
+  --brandSoft:#e6efe2;
+  --brandLine:#c2d1bb;
 
   /* 行动强调：氧化砖红，仅用于下一步/演示等少量动作 */
   --accent:#a6422a;
-  --accentSoft:#eed9c6;
+  --accentSoft:#f7e8dd;
   --accentLine:#d0a184;
 
   /* 功能语义色：不承担品牌识别 */
   --ok:#2c6b52;
-  --okSoft:#d9e6d6;
+  --okSoft:#e3f0e7;
   --bad:#b2352c;
-  --badSoft:#f0d9cd;
+  --badSoft:#fbe7e4;
   --warn:#855a11;
-  --warnSoft:#ece0bc;
+  --warnSoft:#fbf0d8;
 
   /* 兼容别名：旧组件继续解析到新体系 */
   --gold:var(--warn);
@@ -54,7 +55,7 @@
   --brandDeep:#202d22;
   --brandMid:#56705a;
   --brandLight:#9db092;
-  --brandSurface:#cbd7b2;
+  --brandSurface:#e6efe2;
   --brandLineSoft:#c0c9a9;
 
   /* OK 色阶 */

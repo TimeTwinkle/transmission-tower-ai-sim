@@ -244,7 +244,7 @@
   /* LLM 嵌套输出（tower-extract）→ 前端扁平契约：
    *   material.* / design_init.* 提升到顶层（前端读 exd.E_GPa / exd.tower_height_mm）；
    *   model / reported_results / evidence / unresolved / boundary / doc_type / summary 原样保留；
-   *   evidence 数组转 {field:{raw,line}} 对象（design.html 按字段名读证据行）。 */
+   *   evidence 数组转 {field:{raw,line,value}} 对象（design.html 按字段名读证据行，value 为 2026-12-02 起新增）。 */
   function flattenLlmExtract(d) {
     if (!d || typeof d !== 'object') return {};
     var out = {};
@@ -257,7 +257,7 @@
     });
     if (Array.isArray(out.evidence)) {
       var emap = {};
-      out.evidence.forEach(function (e) { if (e && e.field != null) emap[e.field] = { raw: e.raw, line: e.line }; });
+      out.evidence.forEach(function (e) { if (e && e.field != null) emap[e.field] = { raw: e.raw, line: e.line, value: e.value == null ? null : e.value }; });
       out.evidence = emap;
     }
     return out;
@@ -362,6 +362,23 @@
       if (/\/api\/kernel\/calc-book/.test(p)) return Promise.resolve({
         ok: true, ok2: true, html: '<div class="empty">计算书仅 Node 内核提供</div>', note: '计算书仅 Node 内核提供'
       });
+      /* 设计台版本仓状态（云端半边：seq + bucket GLB 清单） */
+      if (/^\/api\/design\/commit$/.test(p)) {
+        return Promise.all([
+          sbGet('tower-commit/seq', { auth: auth }),
+          sbGet('tower-commit/versions', { auth: auth })
+        ]).then(function (rs) {
+          var seq = (rs[0] && Number(rs[0].seq)) || 0;
+          var files = (rs[1] && rs[1].files) || [];
+          return {
+            ok: true, computed_on: 'supabase',
+            local: { seq: seq, entries: files.map(function (f) { return { file: f, cloud_synced: true }; }) },
+            cloud: { ok: true, seq: seq, reachable: true },
+            pending_sync: 0,
+            note: '云端模式：版本仓由 system_config.tower_version_seq + bucket tower-revs 管理'
+          };
+        });
+      }
       return Promise.resolve({ ok: true, empty: true, path: p, note: 'Supabase 后端无此 GET 接口（已静默降级）' });
     }
 
@@ -399,17 +416,48 @@
             return d;
           });
       }
+      /* 计算书图片通道：tower-extract 多模态（text + image_base64s ≤6 张），
+         契约与本地 /api/parse/extract-vision 同源（shared/extract-vision-prompt.js） */
+      if (/\/api\/parse\/extract-vision$/.test(p)) {
+        return sbPost('tower-extract', {
+          text: body.text || '',
+          image_base64s: Array.isArray(body.image_base64s) ? body.image_base64s : [],
+          filename: body.filename || ''
+        }, { auth: auth })
+          .then(function (d) {
+            if (d && d.ok && d.data) {
+              var flat = flattenLlmExtract(d.data);
+              return {
+                ok: true,
+                source: 'cloud',
+                model: (d.data.model && (d.data.model.nodes || d.data.model.bars)) ? d.data.model : null,
+                data: d.data,   /* 原始 LLM parsed（evidence/unresolved/boundary/design_init/material），供理解层面板 */
+                extracted: flat,
+                evidence: flat.evidence || {},
+                image_count: d.image_count || 0,
+                note: '图片识别 · 坐标为推断值，需人工核对'
+              };
+            }
+            return d;
+          });
+      }
       /* 映射到模型：构造完整契约（覆盖率/来源/缺项），不再只回 mapped */
       if (/\/api\/parse\/map-to-model$/.test(p)) {
         var ex = body.extracted || {};
-        var keys = Object.keys(ex);
-        var req = ['tower_height_mm', 'base_mm', 'top_mm', 'arm_total_mm', 'arm_bottom_mm', 'section_id', 'E_GPa', 'density_g_cm3', 'screw_count'];
+        /* 字段名对齐 Node mapper.js KERNEL_FIELD（tower_height_mm / arm_total_mm / arm_bottom_mm / section_id / E_GPa / density_g_cm3 / tensile_MPa / compressive_MPa / screw_count）
+           + sources 结构对齐 applyMapped 期望的 {field: {value, source}}（与 Node /api/parse/map-to-model 契约一致） */
+        var req = ['tower_height_mm', 'arm_total_mm', 'arm_bottom_mm', 'section_id', 'E_GPa', 'density_g_cm3', 'tensile_MPa', 'compressive_MPa', 'screw_count'];
         var missing = req.filter(function (k) { return ex[k] == null; });
-        var sources = {}; keys.forEach(function (k) { sources[k] = '计算书抽取'; });
+        var sources = {};
+        Object.keys(ex).forEach(function (k) {
+          if (ex[k] != null) sources[k] = { value: ex[k], source: 'extracted' };
+        });
+        var labels = { tower_height_mm: '塔高', arm_total_mm: '横担总长', arm_bottom_mm: '横担距地', section_id: '截面', E_GPa: '弹性模量', density_g_cm3: '密度', tensile_MPa: '抗拉', compressive_MPa: '抗压', screw_count: '螺钉数' };
+        var missingLabeled = missing.map(function (k) { return { key: k, label: labels[k] || k, used_default: null }; });
         return Promise.resolve({
           ok: true, mapped: ex, sources: sources,
           coverage: { total: req.length, hit: req.length - missing.length, ratio: req.length ? (req.length - missing.length) / req.length : 0 },
-          missing: missing, request: body.request || {}
+          missing: missingLabeled, request: body.request || {}
         });
       }
       if (/\/api\/intake\/ocr$/.test(p)) return Promise.resolve({ ok: false, error: '扫描件 OCR 仅 Node 内核提供；该按钮已置灰，请切到 Node 后端使用' });
@@ -417,6 +465,10 @@
       if (/\/api\/design\/simulate(\/all)?$/.test(p)) return sbPost('tower-solve/simulate', toV2(body), { auth: auth }).then(normalizeSolveResult);
       if (/\/api\/solve$/.test(p)) return sbPost('tower-solve/solve', toV2(body), { auth: auth }).then(normalizeSolveResult);
       if (/\/api\/solve\/all$/.test(p)) return sbPost('tower-solve/solve-all', toV2(body), { auth: auth }).then(normalizeSolveResult);
+      /* 设计台 commit 闭环（2026-12-03 · 双后端同构）：本地 Node /api/design/commit ≡ 云端 tower-commit
+       * （shared/apply-patch.js 单一真源 + 拓扑体检 + tower-solve/simulate-all 六判据 + GLB 双落版本仓）。
+       * 请求体 {schema,patch,version,material?,criteria_config?,load_cases?,case_id?} 两端同形，直接透传。 */
+      if (/^\/api\/design\/commit$/.test(p)) return sbPost('tower-commit', body, { auth: auth });
       if (/\/api\/design\/(review|apply|auto|sweep)$/.test(p))
         return Promise.resolve({ ok: false, error: '审阅/应用/自动设计/扫描仅 Node 内核提供；该按钮已置灰，请切到 Node 后端' });
       if (/\/api\/data\/ingest$/.test(p)) return Promise.resolve({ ok: false, error: '数据标定仅 Node 内核提供；该按钮已置灰，请切到 Node 后端' });

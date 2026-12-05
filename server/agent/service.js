@@ -29,6 +29,7 @@ const modelProvider = require('./model-provider.js');
 const visionProvider = require('./vision-provider.js');
 const paradigm = require('./paradigm.js');
 const constraint = require('./constraint.js');
+const sourceAnchor = require('./source-anchor.js');
 const deepagent = require('./deepagent.js');
 const { ENV } = require('./env.js');
 
@@ -443,6 +444,51 @@ async function analyze(payload) {
     note: '不同赛题名头可变，但名称集合基本稳定；每项对应尺寸 / 数量 / 重量等数值要求，取值随赛题变化。形状与取值成对保存，界面不显式标注字母缩写。',
   };
 
+  /* 源锚定验证（source-anchor，纯代码·非 LLM 自评）：只吃 tower-extract 自己的 evidence[]
+   * （自带 field + 原文片段 raw + 行号 line），不经过 claims.items 的 id 关联——
+   * LLM 自由命名的 field 与固定蛇形 id 强行 join 必然落空，会伪装成"全 orphan"（校验器空转）。
+   * 分工：claims.items（固定 id + value）交给 L4 内核复算；evidence[] 交给锚点校验，各用各的数据源。
+   * 规则：对不上=rejected、找不到=not_found、无片段=orphan（禁裸填）。 */
+  const rawEvidence = (cloudExtract.data && Array.isArray(cloudExtract.data.evidence)) ? cloudExtract.data.evidence : [];
+  const anchorClaims = rawEvidence.map((e) => ({
+    id: e && e.field != null ? String(e.field) : 'unknown',
+    value: e && e.value != null ? e.value : null,
+    evidence: e && e.raw != null ? e.raw : '',
+    page: e && e.line != null ? e.line : null,
+  }));
+  /* text_match 取值也接锚点校验：片段由 Node 正则命中（逐字来自原文），id 带 text_match. 前缀标明来源；
+   * 这些取值本来只作比对线索、不进结论，锚点记录用于审计"线索读自原文哪里"。 */
+  const textMatchClaims = ((match && match.slots) || [])
+    .filter((s) => s.value_source === 'text_match' && s.evidence_text)
+    .map((s) => ({ id: 'text_match.' + s.id, value: s.input_value, evidence: s.evidence_text, page: null }));
+  const anchorVerification = sourceAnchor.verify({ text }, anchorClaims.concat(textMatchClaims), { window: 40 });
+
+  /* L4 源锚定门（强约束层落地）：非 anchored 的主张（orphan/rejected/not_found）一律标
+   * not_trusted，不进结论；数值最终以 Node 内核复算为准，锚点证据只作佐证。
+   * 挂到 constraints（enforced）上，与 6 判据/契约门同层呈现。 */
+  const anchorNotTrusted = (anchorVerification.claims || []).filter((c) => c.status !== 'anchored');
+  enforced.anchor_gate = {
+    module: 'source-anchor · ' + sourceAnchor.VERSION,
+    summary: anchorVerification.summary,
+    not_trusted: anchorNotTrusted,
+    policy: 'orphan/rejected/not_found 的主张一律不进结论；其取值以 Node 内核复算为准，只有 anchored 主张可作原文佐证。',
+  };
+  enforced.gates.push({
+    id: 'anchor:source_gate',
+    verdict: anchorNotTrusted.length ? 'gated' : 'pass',
+    statement: anchorNotTrusted.length
+      ? anchorNotTrusted.length + ' 条主张未通过源锚定（' + anchorNotTrusted.map((c) => c.id + ':' + c.status).join('，') + '），已标 not_trusted 并剔除出结论'
+      : anchorVerification.summary.total
+        ? '全部 ' + anchorVerification.summary.anchored + ' 条主张均有可验证源锚点（值落于原文片段窗口内）'
+        : '本次无 evidence 主张可校验',
+    detail: anchorNotTrusted,
+    computed_on: 'server',
+    authority: 'server/agent/source-anchor.js · 源锚定层门',
+  });
+  if (analysis.cloud_analysis && analysis.cloud_analysis.document_extract && analysis.cloud_analysis.document_extract.ok) {
+    analysis.cloud_analysis.document_extract.untrusted_fields = anchorNotTrusted.map((c) => c.id);
+  }
+
   const result = {
     ok: true,
     version: VERSION,
@@ -451,6 +497,7 @@ async function analyze(payload) {
     analysis,
     paradigm: paradigmOut,
     constraints: enforced,
+    anchor_verification: anchorVerification,
     capabilities: {
       model_location: 'supabase-edge-functions',
       cloud_model: supabaseLlm.capabilities(),
@@ -521,6 +568,20 @@ async function handle(method, p, body) {
   if (p === '/api/agent/analyze' && m === 'POST') {
     try { return { code: 200, body: await analyze(body) }; }
     catch (e) { return { code: 400, body: { ok: false, error: e.message } }; }
+  }
+  /* 服务端 LLM 代理：前端 harness 走这里调 LLM，密钥只在服务端（LLM_API_KEY / 注入 provider），
+   * 前端即使传 api_key 也一律忽略——消除「浏览器直连 LLM 持密钥」的暴露面（⚑ 安全）。 */
+  if (p === '/api/agent/llm' && m === 'POST') {
+    try {
+      const msgs = Array.isArray(body.messages) ? body.messages : [];
+      const opts = {
+        tools: body.tools, tool_choice: body.tool_choice, response_format: body.response_format,
+        temperature: body.temperature, max_tokens: body.max_tokens,
+        timeout_ms: body.timeout_ms, retries: body.retries,
+      };
+      const r = await modelProvider.chat(msgs, opts);
+      return { code: 200, body: r };
+    } catch (e) { return { code: 500, body: { ok: false, code: 'LLM_PROXY_ERROR', error: e.message } }; }
   }
   return null;
 }

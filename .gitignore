@@ -48,6 +48,13 @@ deploy/
 # === 生成的分享包（可重建，不入库）===
 .trae-html-share-packages/
 
+# === 默认 LLM 斜撑（中转 key · 动态下发）===
+# 安全边界：上游真 K 只存 Supabase system_config（llm_api_key，RLS 挡 anon），
+#   永不进仓库/前端/Node 侧；默认 LLM 的 VK 由部署环境注入 TOWER_DEFAULT_VK，
+#   不进 .env、不进 git。仓库里一个密钥文件都没有。
+#  · server/default-llm/（如有人误生成 static 密文/私钥）一律不入库
+server/default-llm/
+
 # === 用户生成的原始素材（大文件、二进制，按需入库）===
 *.mov
 *.mp4
@@ -59,6 +66,13 @@ deploy/
 tower_handoff_*/
 tower_handoff_*.zip
 supabase/
+# V5 发布快照产物（物理聚拢副本，可由源码重建；随 GitHub Release 附件分发，不入库）
+release/
+# V0.5 前端（Vite）本地构建临时目录
+web-v05/.tmp/
+
+# === 设计台版本仓（GLB 生成物：本地兜底 + 补传清单，云端 bucket tower-revs 为权威） ===
+tower_versions/
 
 # === 本地冻结证据链原始快照（每次重新生成，可覆盖）===
 server/data/evidence_snapshot_bundle/

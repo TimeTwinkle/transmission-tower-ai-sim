@@ -72,6 +72,17 @@ function loadKernel() {
 }
 const kernel = loadKernel();
 agentService.setKernel(kernel);   /* Agent 层共用同一份真实内核，避免重复加载 / 缓存导致拿不到 Engine */
+/* 卡片类接口共用：请求体 → { instance_id, facts }；实例不存在返回 404 描述，缺参返回 null */
+function resolveFactsInput(b) {
+  if (b.instance_id) {
+    const instanceId = String(b.instance_id);
+    const consPath = path.join(ROOT, 'server/data/instances', instanceId, 'constraints.json');
+    if (!fs.existsSync(consPath)) return { status: 404, error: '实例不存在：' + instanceId };
+    return { instance_id: instanceId, facts: JSON.parse(fs.readFileSync(consPath, 'utf8')).facts || {} };
+  }
+  if (b.facts && typeof b.facts === 'object') return { instance_id: null, facts: b.facts };
+  return null;
+}
 const terms = require('./kernel/terms.js');
 const { parseDxf } = require('./parse/cad.js');
 const { parseDesignBook } = require('./parse/designBook.js');
@@ -81,6 +92,7 @@ const { extractDocxText } = require('./intake/office.js');
 const { extractPdfText } = require('./intake/pdf.js');
 const { extractDocText } = require('./intake/doc.js');
 const design = require('./design/review.js');
+const designCommit = require('./design/commit.js');
 const { runCombinations } = require('./design/combo.js');
 const calib = require('./data/calibrate.js');
 const { buildOfflinePackage } = require('./export/offline.js');
@@ -91,6 +103,7 @@ const { onSolveFail } = require('./kernel/fallback.js');                    /* E
 const domainJudge = require('./kernel/domain.js');                          /* D1 第1层域判定（无 LLM · 字段库驱动） */
 const { renderCalcBook } = require('./report/calcBook.js');
 const { planTower } = require('./design/towerGen.js');
+const { presetOverhangFromTopEdge } = require('./design/from-fields.js');
 const fieldLibrary = require('./param/field-library.js');   /* 全参量底座：字段定义唯一真源 */
 const paramProfiles = require('./param/profiles.js');       /* 五入口 profile：共用底座，差异只在范围与必需集 */
 const { deriveDesignVars } = require('./param/derive-design.js');  /* 设计变量反推：不空想 */
@@ -660,33 +673,90 @@ const server = http.createServer(async (req, res) => {
       if (buf.length > 25 * 1024 * 1024) return sendJson(res, 400, { error: '文件超过 25MB 上限' });
       return timed('extracts', () => {
         try {
-          let text, format, notes = '';
-          if (ext === 'docx') {
-            const r = extractDocxText(buf, filename);
-            text = r.text; format = r.format; notes = r.notes;
-          } else if (ext === 'pdf') {
-            const r = extractPdfText(buf, filename);
-            return sendJson(res, 200, {
-              filename, format: 'pdf', text: r.text, notes: r.notes, bytes: buf.length,
-              pages: r.pages, text_layer: r.text_layer, readable_ratio: r.readable_ratio,
-              page_chars: r.page_chars, images: r.images, fonts_with_cmap: r.fonts_with_cmap,
-              note_list: r.note_list,
-              computed_on: 'server',
-            });
-          } else if (ext === 'doc') {
+          if (ext === 'doc') {
             const r = extractDocText(buf, filename);
-            text = r.text; format = r.format; notes = r.notes;
-          } else if (['txt', 'md', 'dxf', 'csv', 'log'].includes(ext)) {
-            text = buf.toString('utf8'); format = ext;
-            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-          } else {
-            return sendJson(res, 400, { error: `暂不支持 .${ext}；请上传 .pdf / .doc / .docx / .txt / .md / .dxf` });
+            return sendJson(res, 200, { filename, format: r.format, text: r.text, notes: r.notes, bytes: buf.length, computed_on: 'server' });
           }
-          return sendJson(res, 200, { filename, format, text, notes, bytes: buf.length, computed_on: 'server' });
+          if (['txt', 'md', 'dxf', 'csv', 'log'].includes(ext)) {
+            let text = buf.toString('utf8');
+            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+            return sendJson(res, 200, { filename, format: ext, text, notes: '', bytes: buf.length, computed_on: 'server' });
+          }
+          const docReader = require('./intake/document-reader.js');
+          const r = docReader.textStep(buf, filename);
+          if (!r) return sendJson(res, 400, { error: `暂不支持 .${ext}；请上传 .pdf / .doc / .docx / .txt / .md / .dxf` });
+          return sendJson(res, 200, { filename, bytes: buf.length, ...r, computed_on: 'server' });
         } catch (e) {
           return sendJson(res, 400, { error: '文件解析失败：' + e.message });
         }
       });
+    }
+
+    /* 文档读取统一入口（函数约束引导）：文字层 → OCR → VLM，输出固定契约 + 相关性判定 */
+    if (p === '/api/intake/read-document' && req.method === 'POST') {
+      const b = await readBody(req);
+      const filename = String(b.filename || 'upload');
+      if (!b.base64) return sendJson(res, 400, { error: '缺少文件内容' });
+      let buf;
+      try { buf = Buffer.from(b.base64, 'base64'); } catch { return sendJson(res, 400, { error: '文件内容编码无效' }); }
+      if (!buf.length) return sendJson(res, 400, { error: '文件为空' });
+      if (buf.length > 25 * 1024 * 1024) return sendJson(res, 400, { error: '文件超过 25MB 上限' });
+      try {
+        const { readDocument } = require('./intake/document-reader.js');
+        const { classifyConstraintDoc } = require('./intake/doc-classifier.js');
+        const { createInstance } = require('./intake/instance-store.js');
+        const r = await readDocument({ buffer: buf, filename, mode: b.mode || 'auto', maxPages: b.maxPages || 6 });
+        const classification = classifyConstraintDoc(r.text || '', { rootDir: ROOT });
+        /* 扫描件文字层差、但已抽到 facts 的，仍判为约束文档（事实优先于文字质量） */
+        const factCount = b.facts && typeof b.facts === 'object' ? Object.keys(b.facts).length : 0;
+        if (factCount > 0 && !classification.is_constraint_doc) {
+          classification.is_constraint_doc = true;
+          classification.fact_override = factCount;
+          classification.note += `；已抽字段 ${factCount} 项，补判为约束文档`;
+        }
+        /* 业务生成物：每次走一遍都落一个带编号的实例，文件名不写死 */
+        const instance = createInstance({ rootDir: ROOT, filename, buffer: buf, readResult: r, classification, facts: b.facts || {}, unresolved: b.unresolved || [] });
+        return sendJson(res, r.ok ? 200 : 422, { ...r, classification, instance, computed_on: 'server' });
+      } catch (e) {
+        return sendJson(res, 400, { error: '文档读取失败：' + e.message });
+      }
+    }
+
+    /* 约束卡片装配：实例 facts + 元定义 + 装配矩阵 → 按 show_when 出卡，推荐值标档位 */
+    if (p === '/api/cards/build' && req.method === 'POST') {
+      const b = await readBody(req);
+      try {
+        const input = resolveFactsInput(b);
+        if (!input) return sendJson(res, 400, { ok: false, error: '缺少 instance_id 或 facts' });
+        if (input.status) return sendJson(res, input.status, { ok: false, error: input.error });
+        const { buildCards } = require('./cards/build-cards.js');
+        const r = buildCards({ facts: input.facts }, { rootDir: ROOT, values: b.values, contest: b.contest });
+        return sendJson(res, 200, { ...r, instance_id: input.instance_id, computed_on: 'server' });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '卡片装配失败：' + e.message });
+      }
+    }
+
+    /* 一键预填 + 生成 + 加载：卡片 → 设计参数 → towerGen 三维结构 → 内核实算（solve:false 时只生成） */
+    if (p === '/api/cards/oneclick' && req.method === 'POST') {
+      const b = await readBody(req);
+      try {
+        const input = resolveFactsInput(b);
+        if (!input) return sendJson(res, 400, { ok: false, error: '缺少 instance_id 或 facts' });
+        if (input.status) return sendJson(res, input.status, { ok: false, error: input.error });
+        const { oneClick } = require('./cards/to-model.js');
+        const r = oneClick({ facts: input.facts }, {
+          rootDir: ROOT,
+          values: b.values,
+          contest: b.contest,
+          topology: b.topology,
+          solve: b.solve !== false,
+          kernel,
+        });
+        return sendJson(res, 200, { ...r, instance_id: input.instance_id, computed_on: 'server' });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '一键生成失败：' + e.message });
+      }
     }
 
     if (p === '/api/parse/cad' && req.method === 'POST') {
@@ -703,6 +773,76 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...r, computed_on: 'server', elapsed_ms: stats.last_compute_ms });
     }
 
+    /* 计算书图片通道（本地 LLM 多模态）：前端 pdf.js 渲染 / DOCX 内嵌图 → 本地 .env 配的模型
+       契约与云端 tower-extract 同源（shared/extract-vision-prompt.js）；未配模型时 503 明确报错，不静默 */
+    if (p === '/api/parse/extract-vision' && req.method === 'POST') {
+      const llmAdapter = require('./agent/llm-adapter.js');
+      const b = await readBody(req);
+      const images = Array.isArray(b.image_base64s) ? b.image_base64s : [];
+      const text = typeof b.text === 'string' ? b.text : '';
+      if (!text.trim() && !images.length) return sendJson(res, 400, { error: 'text 与 image_base64s 均为空' });
+      /* L1 赛题上下文（分层提示词）：前一阶段成果 reference + cases 动态组装，换赛题只换数据不动提示词 */
+      const extractCtx = require('./param/extract-context.js').buildExtractContext(ROOT);
+      const r = await llmAdapter.extractVisionDocument(text, images, b.filename, extractCtx);
+      if (!r.ok) return sendJson(res, r.code === 'LOCAL_NOT_CONFIGURED' ? 503 : 502,
+        { ok: false, code: r.code, error: r.error, hint: r.hint || '本地 LLM 通道不可用：部署环境注入 TOWER_DEFAULT_VK（默认网关）或在 .env 配 LLM_BASE_URL / LLM_MODEL（可选 LLM_VISION_MODEL）' });
+      /* 与云端 adapter 响应同形：extracted（扁平，供 /api/parse/map-to-model 回填）+ model（逐杆几何，供画布直灌）
+         字段名与云端 tower-extract / supabase-adapter.js 逐字对齐：tower_height_mm / base_width_mm / top_width_mm / arm_total_mm / arm_bottom_mm / taper_ratio / section_id / screw_count / E_GPa / density_g_cm3 / tensile_MPa / compressive_MPa
+         数值确定性兜底：shared/extract-vision-prompt.js deterministicFixups（taper_ratio 三要素齐备时以公式值为准） */
+      const EVP = require(path.join(ROOT, 'shared', 'extract-vision-prompt.js'));
+      const d = r.data || {};
+      const fixNotes = [];
+      EVP.deterministicFixups(d, fixNotes, extractCtx);
+      const di = d.design_init || {};
+      const topW = di.top_width_mm != null ? Number(di.top_width_mm) : null;
+      /* 悬挑统一为 towerGen 顶面边缘口径：优先原文悬挑，其次由总长/挂点距反推 */
+      const armOH = di.arm_overhang_mm != null
+        ? Number(di.arm_overhang_mm)
+        : (di.arm_total_mm != null && topW != null ? +((Number(di.arm_total_mm) - topW) / 2).toFixed(4) : null);
+      const armTotal = di.arm_total_mm != null
+        ? di.arm_total_mm
+        : (armOH != null && topW != null ? +(topW + 2 * armOH).toFixed(4) : (armOH != null ? +(armOH * 2).toFixed(4) : null));
+      const extracted = {
+        tower_height_mm: di.tower_height_mm,
+        base_width_mm: di.base_width_mm,
+        top_width_mm: di.top_width_mm,
+        taper_ratio: di.taper_ratio,
+        arm_overhang_mm: armOH,
+        arm_total_mm: armTotal,
+        hang_distance_mm: di.hang_distance_mm,
+        arm_bottom_mm: di.arm_bottom_mm != null ? di.arm_bottom_mm : di.arm_height_mm,
+        section_id: di.section_id,
+        screw_count: di.screw_count,
+        load_cases: Array.isArray(d.load_cases) ? d.load_cases : null,
+        E_GPa: d.material && d.material.E_GPa,
+        density_g_cm3: d.material && d.material.density_g_cm3,
+        tensile_MPa: d.material && d.material.tensile_MPa,
+        compressive_MPa: d.material && d.material.compressive_MPa,
+      };
+      return sendJson(res, 200, {
+        ok: true, source: 'local', llm_model: r.model, image_count: r.image_count != null ? r.image_count : images.length,
+        images_capped: r.images_capped, extracted,
+        model: (d.model && (d.model.nodes || d.model.bars)) ? d.model : null,
+        data: d, computed_on: 'server',
+        deterministic_fixups: fixNotes.length ? fixNotes : undefined,
+        extract_context: extractCtx ? { case_id: extractCtx.case_id || null, material_system: extractCtx.material_system || null, section_count: (extractCtx.sections || []).length, precomputed_count: (extractCtx.precomputed || []).length } : null,
+      });
+    }
+
+    /* 截面实算选择（T6 第二阶段）：目录序候选 × 三工况六判据 × 表1用量 → 确定性选择（不静默兜底） */
+    if (p === '/api/parse/pick-section' && req.method === 'POST') {
+      const b = await readBody(req);
+      const extracted = b.extracted && typeof b.extracted === 'object' ? b.extracted : {};
+      if (!Object.keys(extracted).length) return sendJson(res, 400, { error: '缺少 extracted（LLM 抽取出的 design_init/material 字段）' });
+      try {
+        const sp = require('./design/section-pick.js').getInstance(kernel);
+        const r = sp.pick(extracted, b.ctx && typeof b.ctx === 'object' ? b.ctx : null);
+        return sendJson(res, 200, Object.assign({ ok: r.ok, computed_on: 'server' }, r));
+      } catch (e) {
+        return sendJson(res, 502, { ok: false, code: 'SECTION_PICK_FAILED', error: String((e && e.message) || e) });
+      }
+    }
+
     /* 扫描件 OCR：tesseract.js 本地识别（无外部 API/密钥），识别结果为草稿须人工核对 */
     if (p === '/api/intake/ocr' && req.method === 'POST') {
       const b = await readBody(req);
@@ -710,7 +850,8 @@ const server = http.createServer(async (req, res) => {
       if (!ocr.ocrAvailable()) return sendJson(res, 503, { error: 'OCR 引擎未安装（tesseract.js）', hint: 'npm i tesseract.js' });
       try {
         const buf = Buffer.from(b.base64, 'base64');
-        const r = await ocr.ocrPdf(buf, { maxPages: b.maxPages || 12, lang: b.lang || 'chi_sim+eng' });
+        const docReader = require('./intake/document-reader.js');
+        const r = await docReader.ocrStep(buf, { maxPages: b.maxPages || 12, lang: b.lang || 'chi_sim+eng' });
         return sendJson(res, 200, { ok: true, filename: b.filename || 'upload.pdf', ...r, computed_on: 'server' });
       } catch (e) {
         return sendJson(res, 500, { error: 'OCR 失败：' + e.message });
@@ -819,6 +960,21 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return sendJson(res, 400, { ok: false, error: '扫描失败：' + e.message });
       }
+    }
+
+    /* ---------- 设计台 commit 闭环（E · 3D 编辑层后端 · 双后端同源） ----------
+     * POST { schema, patch, version, material?, criteria_config?, load_cases?, case_id? }
+     *   applyPatch(shared 单一真源) → 拓扑体检 F → kernel.simulateLevels（六判据）
+     *   → verdict rejected（patch/拓扑/求解失败 · 版本不动）| committed（版本+1 · GLB 三档色带落盘）
+     * GET /api/design/commit → 版本仓状态（本地 seq / 云端 seq / 补传清单） */
+    if (p === '/api/design/commit' && req.method === 'POST') {
+      const b = await readBody(req);
+      const r = await designCommit.commit(b, kernel);
+      return sendJson(res, r.status, r.body);
+    }
+    if (p === '/api/design/commit' && req.method === 'GET') {
+      const r = await designCommit.versionsInfo();
+      return sendJson(res, 200, r);
     }
 
     /* ---------- V&V 证据链 / 荷载组合 / 标定数据仓（深度版） ---------- */
@@ -1136,6 +1292,17 @@ const server = http.createServer(async (req, res) => {
       }
       const cv = caseValues.load();
       const dv = Object.assign({ tower_height_mm: cv.envelope.tower_height_mm }, cv.design_values);
+      /* 旧模板 preset 通道的悬挑从「横担高处塔身表面」起算，与 towerGen 顶面边缘口径差
+         (bodyHalf − topHalf)。这里显式换算：225 − 50 + 25 = 200，避免挂点 550。模板仅作历史对照。 */
+      if (dv.arm_overhang_mm != null) {
+        dv.arm_overhang_mm = presetOverhangFromTopEdge({
+          armTop: dv.arm_overhang_mm,
+          topWidth: (cv.envelope.top_mm || [])[0],
+          baseWidth: (cv.envelope.base_mm || [])[0],
+          taper: dv.taper_ratio,
+          armZ: cv.envelope.arm_bottom_mm,
+        });
+      }
       return {
         schema_version: '1.0', case_id: 'CB-' + caseId, solver: 'formula',
         load_case: caseId, material: bi.material, criteria_config: bi.criteria_config,

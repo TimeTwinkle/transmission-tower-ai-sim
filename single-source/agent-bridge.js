@@ -223,13 +223,33 @@
       ' · 图片解析 ' + esc((r.capabilities && r.capabilities.vision && r.capabilities.vision.binding) || '—') +
       ' · 模型声明被复算纠正 ' + esc((c.claim_verification && c.claim_verification.corrected && c.claim_verification.corrected.length) || 0) + ' 项' +
       (function () {
+        var av = r.anchor_verification;
+        if (!av || !av.summary) return '';
+        var s = av.summary;
+        return ' · 源锚定校验 命中 ' + s.anchored + '/' + s.total + '（对不上 ' + s.rejected + ' · 未找到 ' + s.not_found + ' · 裸填拒 ' + s.orphan + '）';
+      })() +
+      (function () {
         var rl = r.analysis && r.analysis.cloud_analysis && r.analysis.cloud_analysis.repair_loop;
         if (!rl) return ' · 单轮核对（闭环未启用）';
         return ' · 验证驱动闭环 ' + esc(rl.final_round) + ' 轮'
           + (rl.converged ? '（已收敛）' : '（未收敛，差异如实保留，以实算为准）')
           + ' · 逐轮纠正 ' + esc((rl.rounds || []).map(function (q) { return q.corrected; }).join('/')) + ' 项';
       })() +
-      ' · ' + esc((r.agent && r.agent.trace || []).map(function (t) { return t.tool; }).join(' → '));
+      ' · ' + esc((r.agent && r.agent.trace || []).map(function (t) { return t.tool; }).join(' → ')) +
+      '<br><b>LLM 编排：</b>' +
+      (function () {
+        var p = r.paradigm || {};
+        var mode = { deterministic_baseline: 'Node 冻结真源自动归纳', model_unavailable_deterministic_baseline: '模型未接入 · Node 自动归纳', llm_induced_verified: 'AI 归纳 · 已与 Node 骨架对齐', model_failed_deterministic_baseline: '模型调用失败 · Node 自动归纳', llm_replanned: 'LLM 执行中重规划', llm_planned: 'LLM 规划' }[p.induction_mode] || p.induction_mode || '—';
+        var plan = (r.agent && r.agent.plan) || {};
+        var repl = plan.replanned ? ' · 执行中重规划（' + esc(plan.model || 'LLM') + '）' : '';
+        return '范式归纳 ' + esc(mode) + repl + ' · ' + esc((r.agent && r.agent.orchestration) || '计划 → 工具 → 观察 → 复算 → 收敛');
+      })() +
+      (function () {
+        var g = c.anchor_gate;
+        if (!g) return '';
+        var n = (g.not_trusted || []).length;
+        return ' · 源锚定门 ' + (n ? n + ' 条 not_trusted 已剔除出结论' : '全部主张带锚点，无剔除');
+      })();
     var m = document.getElementById('agMode');
     if (m && r.capabilities && r.capabilities.cloud_model) {
       m.textContent = r.capabilities.cloud_model.configured ? '模型在 Supabase 后端' : '模型暂不可用 · NODE 自动归纳';

@@ -275,7 +275,9 @@ function valueNear(text, aliases, maxGap) {
   for (const a of list) {
     const re = new RegExp(escRe(a) + gap + '(-?\\d+(?:\\.\\d+)?)', 'i');
     const m = t.match(re);
-    if (m) { const v = Number(m[1]); if (Number.isFinite(v)) return { value: v, alias: a }; }
+    /* snippet = 命中的原文片段（名称项名 + 紧邻数值，正则命中保证逐字来自原文），
+     * 供 source-anchor 层做确定性锚点记录；alias = 命中的名称项名。 */
+    if (m) { const v = Number(m[1]); if (Number.isFinite(v)) return { value: v, alias: a, snippet: m[0] }; }
   }
   return null;
 }
@@ -308,7 +310,7 @@ function matchText(text, extracted, shape, structured) {
     /* 枚举 / 验算判据 / 荷载分级数不采信纯数字文本线索，避免把「2kg」「1/250」抓成名称项取值 */
     if (!hit && s.dimension !== '枚举' && s.role !== '验算判据' && s.id !== 'load_levels') {
       const h = valueNear(t, s.aliases, 10);
-      if (h) { hit = { value: h.value, alias: h.alias + '（文本线索）' }; value_source = 'text_match'; }
+      if (h) { hit = { value: h.value, alias: h.alias + '（文本线索）', snippet: h.snippet }; value_source = 'text_match'; }
     }
     let deviation = 'missing';
     if (hit) {
@@ -319,10 +321,12 @@ function matchText(text, extracted, shape, structured) {
         deviation = Math.abs(a - b) < 1e-6 ? 'same' : 'changed';
       } else deviation = 'present_value_recorded';
     }
+    /* text_match：带上命中的原文片段（evidence_text），供 source-anchor 层做确定性锚点记录 */
     slots.push({
       id: s.id, group: g.label, label: s.label, dimension: s.dimension, unit: s.unit, role: s.role,
       shape_value: s.observed, input_value: hit ? hit.value : null,
       matched_via: hit ? hit.alias : null, value_source, deviation,
+      evidence_text: (value_source === 'text_match' && hit && hit.snippet) ? hit.snippet : null,
       note: deviation === 'missing' ? '未在本文件中找到对应名称项'
         : (value_source === 'text_match' ? '文本匹配线索，仅作比对，须经 NODE 复算'
           : (deviation === 'changed' ? '与内置示例取值不同（赛题可变）' : '与内置示例一致')),

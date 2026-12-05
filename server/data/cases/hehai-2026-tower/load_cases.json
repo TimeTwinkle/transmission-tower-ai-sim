@@ -1,0 +1,11 @@
+{
+  "schema": "case_load_cases",
+  "case_id": "hehai-2026-tower",
+  "note": "三级赛题荷载工况参考值（L1 抽取上下文注入用；确定性核对基线）。kg_left/kg_right 为挂点单侧砝码 kg，左右顺序与赛题挂点定义一致；hold_s 为每级保持时长（秒）。",
+  "source_evidence": "single-source/design.html L1160-1163 · LOAD_KG 常量（双端同形，另见 L4127-4131）；赛题原文 word_15 三级加载（L1 对称 4kg / L2 不对称 6kg（左 4 右 2）/ L3 对称 12kg）",
+  "load_cases": [
+    { "level": 1, "case_id": "level1_4kg_sym", "label": "L1 · 4kg 对称", "symmetric": true, "kg_total": 4, "kg_left": 2, "kg_right": 2, "hold_s": 10 },
+    { "level": 2, "case_id": "level2_6kg_asym", "label": "L2 · 6kg 不对称", "symmetric": false, "kg_total": 6, "kg_left": 4, "kg_right": 2, "hold_s": 10 },
+    { "level": 3, "case_id": "level3_12kg_sym", "label": "L3 · 12kg 对称", "symmetric": true, "kg_total": 12, "kg_left": 6, "kg_right": 6, "hold_s": 10 }
+  ]
+}

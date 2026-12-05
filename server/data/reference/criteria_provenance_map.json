@@ -1,0 +1,225 @@
+{
+  "schema": "criteria_provenance_map",
+  "version": "1.0",
+  "generated_at": "2026-12-05",
+  "purpose": "把每条判据、每类字段追到出处（国标章节 / 赛题原文 / 建模假定），用于证明约束 schema 的合理性。条文号未逐字核对的条目一律标 STANDARD_TOPIC，不冒充 STANDARD_CITED。",
+  "evidence_levels": {
+    "STANDARD_CITED": "已逐字核对到国标条文号",
+    "STANDARD_TOPIC": "已对应到国标章节，条文号未逐字核对",
+    "CONTEST_DECLARED": "赛题明文（原件可查）",
+    "MATERIAL_REFERENCE": "同类材料参考值，未标定",
+    "MODELLING_ASSUMPTION": "建模假定，无规范出处"
+  },
+  "standards": [
+    {
+      "id": "DL/T 5154-2012",
+      "title": "架空输电线路杆塔结构设计技术规定",
+      "scope": "110kV~750kV 杆塔结构设计（钢结构）",
+      "url": "http://www.sxqndl.com/public/uploads/file/202308/1692778072671230.pdf",
+      "fetched": "封面/前言/目录/符号表",
+      "body_status": "正文待补（镜像 404 / 403 防盗链）；已取前言+目录，长细比 200、稳定折减依据已确认",
+      "key_from_foreword": [
+        "受压构件最大允许长细比由 220 修订为 200",
+        "压杆稳定强度折减系数按 GB 50017 + ASCE 10-97 修订",
+        "交叉斜材拉杆内力 < 20% 压杆内力时按同时受压计算",
+        "螺栓等级 4.8/5.8/6.8/8.8/10.9 级热浸镀锌",
+        "受力材夹角 < 25° 时辅助材承载力应提高或试验确定"
+      ]
+    },
+    {
+      "id": "GB 50545-2010",
+      "title": "110kV~750kV 架空输电线路设计规范",
+      "scope": "架空线路整体设计（含杆塔荷载与结构）",
+      "url": "http://lingshi.gov.cn/Upload/main/InfoPublicity/PublicInformation/File/2023/12/27/110kV-750kV%E6%9E%B6%E7%A9%BA%E8%BE%93%E7%94%B5%E7%BA%BF%E8%B7%AF%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83(GB50545-2010)(1).pdf",
+      "fetched": "正文全文（OCR 抽取 166469 字，可读率 0.996）",
+      "body_status": "正文已取；§11.1/§11.2 已核对（OCR 错字多，条文号准，个别字需人工校）",
+      "relevant_chapters": [
+        "10 杆塔荷载及材料（10.1 荷载 / 10.2 结构材料）",
+        "11 杆塔结构（11.1 基本计算规定 / 11.2 承载能力与正常使用极限状态 / 11.3 杆塔结构基本规定）",
+        "12 基础"
+      ],
+      "confirmed_clauses": [
+        "11.1.1 采用以概率理论为基础的极限状态设计法，可靠度用可靠指标度量",
+        "11.1.2 极限状态分承载能力极限状态与正常使用极限状态",
+        "11.1.3 强度、稳定、连接强度按承载能力极限状态（荷载设计值+材料强度设计值）；变形、裂缝按正常使用极限状态（荷载标准值+规定限值）",
+        "11.2.1 承载能力极限状态表达式 γ0(γG·SGk + γQ1·SQ1k + ΣγQi·ψci·SQik) ≤ R(...)"
+      ]
+    },
+    {
+      "id": "GB 50061-2010",
+      "title": "66kV及以下架空电力线路设计标准（2025 局部修订）",
+      "scope": "66kV 及以下",
+      "url": "https://img.antpedia.com/standard/files/pdfs_ora/20250926/gdw/GB%2050061-2010(2025).pdf",
+      "fetched": "未取",
+      "body_status": "待下载"
+    },
+    {
+      "id": "GB 50665-2011",
+      "title": "1000kV 架空输电线路设计规范",
+      "scope": "1000kV",
+      "url": "https://www.spc.org.cn/online/ca7ae2a99a0c9f20d20174981aec9366.html",
+      "fetched": "未取",
+      "body_status": "待下载"
+    },
+    {
+      "id": "GB 50005-2017",
+      "title": "木结构设计标准",
+      "scope": "木/竹材强度与构件计算（C-2 强度 / C-5 挠度 / C-6 胶接）",
+      "url": "http://m.jianbiaoku.com/webarbs/book/197/4507230.shtml",
+      "fetched": "§4.3 强度设计指标和变形值（条文全文，表格为图片）",
+      "body_status": "§4.3.1~4.3.20 已核对；强度/挠度/长细比数值表为图片，待人工录入",
+      "confirmed_clauses": [
+        "4.3.1 木材强度设计值与弹性模量按表 4.3.1-3",
+        "4.3.2 原木未切削 +15%；短边≥150mm +10%；湿材 -10%",
+        "4.3.6-4 胶合木构件顺纹抗剪强度设计值",
+        "4.3.15 受弯构件挠度限值（l 为计算跨度）",
+        "4.3.17 受压构件长细比限值"
+      ]
+    },
+    {
+      "id": "GB 50017-2017",
+      "title": "钢结构设计标准",
+      "scope": "钢构件稳定与长细比（C-3 稳定系数 φ 的直接来源）",
+      "url": "http://m.jianbiaoku.com/webarbs/book/198/3733734.shtml",
+      "fetched": "§7.2 轴心受压构件的稳定性计算（条文全文）",
+      "body_status": "§7.2.1~7.2.9 已核对；稳定系数表为图片，本地 stability_curves.json 已录入 a/b/c/d 曲线",
+      "confirmed_clauses": [
+        "7.2.1 轴心受压稳定计算；φ 按长细比、屈服强度、截面分类取附录 D",
+        "7.2.3 格构式轴心受压构件：对虚轴取换算长细比",
+        "7.2.4 缀条柱分肢长细比 λ1 ≤ 0.7λmax；缀条与轴线夹角 40°~70°",
+        "7.2.5 缀板柱分肢长细比 λ1 ≤ 40εk 且 ≤ 0.5λmax"
+      ]
+    },
+    {
+      "id": "CECS 竹结构轻型框架建筑技术规程",
+      "title": "竹结构轻型框架建筑技术规程（报批稿）",
+      "scope": "工程竹材强度标准值、荷载持续效应系数 KDOL",
+      "url": "http://www.cecs.org.cn/uploads/soft/230613/1-230613111045.pdf",
+      "fetched": "未取",
+      "body_status": "待下载"
+    }
+  ],
+  "contest_cases": [
+    {
+      "id": "hehai-2026-tower",
+      "title": "河海大学第十九届奇思妙想结构竞赛 · 输电塔模型设计与加载",
+      "local": ["single-source/original.docx", "single-source/original.pdf", "single-source/pages/page-01~12.png"],
+      "material": "竹条 / 竹皮 + 502 胶",
+      "evidence": "CONTEST_DECLARED"
+    },
+    {
+      "id": "nscs-2019-mountain",
+      "title": "第十三届全国大学生结构设计竞赛《山地输电塔模型设计与制作》",
+      "url": "https://civil.seu.edu.cn/_upload/article/files/a0/76/edeaaed34fa0bf070544a73b3cd7/0a96c615-2959-457b-bc6f-64ac80258aa7.pdf",
+      "evidence": "CONTEST_DECLARED（外部）"
+    },
+    {
+      "id": "jilin-2019-mountain",
+      "title": "第十届吉林省大学生结构设计竞赛《山地输电塔模型设计与制作》",
+      "url": "https://tmxy.jlju.edu.cn/__local/D/56/93/9C71C3550ADF91FD2F9052F2AF7_235CED7A_46E229.pdf",
+      "evidence": "CONTEST_DECLARED（外部）"
+    },
+    {
+      "id": "zhongnan-5th-hv",
+      "title": "第五届中南地区大学生结构设计竞赛《高压输电塔结构设计》",
+      "url": "https://www5.zzu.edu.cn/__local/3/EE/48/B8970F24C819202F8EB3A511501_1E33F1A4_77D93.pdf",
+      "evidence": "CONTEST_DECLARED（外部）"
+    }
+  ],
+  "criteria_map": [
+    {
+      "id": "C-1",
+      "name": "柱脚脱开",
+      "current_value_policy": "L1_REQUIRED（单颗抗拔力/螺钉数由材料表或约束声明驱动）",
+      "standard_ref": [
+        { "doc": "DL/T 5154-2012", "section": "7.5 塔脚板", "evidence": "STANDARD_TOPIC" },
+        { "doc": "DL/T 5154-2012", "section": "8.2 连接构造", "evidence": "STANDARD_TOPIC" },
+        { "doc": "GB 50545-2010", "section": "11.3 杆塔结构基本规定", "evidence": "STANDARD_TOPIC" }
+      ],
+      "contest_ref": "hehai-2026：柱脚螺钉 ≤8 颗、直径 4mm",
+      "gap": "塔脚板上拔承载力公式条文未逐字核对；赛题只给数量与直径，未给单颗抗拔力设计值"
+    },
+    {
+      "id": "C-2",
+      "name": "强度超限",
+      "current_value_policy": "L1_REQUIRED（材料设计值由 L1 驱动；标准值需除 γ_R）",
+      "standard_ref": [
+        { "doc": "DL/T 5154-2012", "section": "4 材料", "evidence": "STANDARD_TOPIC" },
+        { "doc": "DL/T 5154-2012", "section": "6.1 铁塔构件计算及断面选择", "evidence": "STANDARD_TOPIC" },
+        { "doc": "GB 50545-2010", "section": "10.2 结构材料", "evidence": "STANDARD_TOPIC" },
+        { "doc": "GB 50545-2010", "section": "11.1.3 强度按承载能力极限状态（材料强度设计值）", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50005-2017", "section": "4.3.1 木材强度设计值 + 4.3.2 调整系数", "evidence": "STANDARD_CITED" }
+      ],
+      "contest_ref": "hehai-2026：顺纹抗拉 60 MPa、抗压 30 MPa、E 6 GPa、ρ 0.8 g/cm³（竹材）",
+      "gap": "DL/T 5154 是钢结构规范，竹材强度设计值需走 GB 50005 / CECS 竹结构；赛题值属参考值，未标定"
+    },
+    {
+      "id": "C-3",
+      "name": "压杆失稳",
+      "current_value_policy": "双控：曲线法 R=σ/(φ·f_cd) + Euler 回落；长细比 150 已剔除",
+      "standard_ref": [
+        { "doc": "DL/T 5154-2012", "section": "6.1 铁塔构件计算及断面选择", "evidence": "STANDARD_TOPIC" },
+        { "doc": "DL/T 5154-2012", "section": "附录 C 杆塔轴心受压构件稳定系数 φ", "evidence": "STANDARD_TOPIC" },
+        { "doc": "DL/T 5154-2012", "section": "前言第 11 条：受压构件最大允许长细比 200", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50017-2017", "section": "7.2.1 轴心受压稳定（φ 取附录 D 曲线）", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50017-2017", "section": "7.2.3 格构式轴心受压（虚轴取换算长细比）", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50017-2017", "section": "7.2.4 缀条柱分肢长细比 λ1 ≤ 0.7λmax", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50005-2017", "section": "4.3.17 受压构件长细比限值", "evidence": "STANDARD_CITED" }
+      ],
+      "contest_ref": "无（赛题未给稳定判据，需按规范）",
+      "gap": "稳定曲线库已有钢结构 a/b/c/d；木结构/竹材 φ 曲线待录入；长细比限值 200 是钢结构值，竹材需另定"
+    },
+    {
+      "id": "C-4",
+      "name": "整体倾覆",
+      "current_value_policy": "L1_REQUIRED（抗倾覆稳定系数按规范工况取值，内置 1.5 已不作兜底）",
+      "standard_ref": [
+        { "doc": "DL/T 5154-2012", "section": "5.1 计算的基本规定", "evidence": "STANDARD_TOPIC" },
+        { "doc": "GB 50545-2010", "section": "12 基础", "evidence": "STANDARD_TOPIC" }
+      ],
+      "contest_ref": "hehai-2026：柱脚固定于底板，三级加载",
+      "gap": "FS 限值条文未核对；赛题为固定底板，整体倾覆可能不是控制项，需按实际支座复核"
+    },
+    {
+      "id": "C-5",
+      "name": "横担挠度",
+      "current_value_policy": "限值由 L1 声明（L/n 或直接 mm）；内置 250 已不作兜底",
+      "standard_ref": [
+        { "doc": "DL/T 5154-2012", "section": "6.1 铁件构件计算（变形）", "evidence": "STANDARD_TOPIC" },
+        { "doc": "GB 50545-2010", "section": "11.1.3/11.2 变形按正常使用极限状态（荷载标准值+规定限值）", "evidence": "STANDARD_CITED" },
+        { "doc": "GB 50005-2017", "section": "4.3.15 受弯构件挠度限值", "evidence": "STANDARD_CITED" }
+      ],
+      "contest_ref": "hehai-2026：横担总长 500mm、离地 400mm、高 85mm",
+      "gap": "挠度限值分母 n 按构件类别取值，条文未核对；L/250 是赛题口径还是规范口径需分清"
+    },
+    {
+      "id": "C-6",
+      "name": "胶接不足",
+      "current_value_policy": "L1_REQUIRED（胶接抗剪强度/面积由材料表或节点声明驱动；内置 2MPa/400mm² 已不作兜底）",
+      "standard_ref": [
+        { "doc": "GB 50005-2017", "section": "4.3.6-4 胶合木顺纹抗剪强度设计值", "evidence": "STANDARD_CITED" },
+        { "doc": "CECS 竹结构轻型框架建筑技术规程", "section": "工程竹材强度标准值", "evidence": "STANDARD_TOPIC" }
+      ],
+      "contest_ref": "hehai-2026：502 胶水，4 瓶（20g/瓶）、30g 配额",
+      "gap": "钢结构国标无胶接条文；胶接强度必须走竹/木规范或试验标定，当前为建模假定"
+    }
+  ],
+  "field_source_summary": {
+    "total_unique_fields": 35,
+    "dims": { "geometry": 12, "loads": 12, "material": 4, "connection": 7 },
+    "source": "全部来自 hehai-2026 赛题 LLM 解读（server/data/evidence/llm_requirement_sample.json）",
+    "evidence": "CONTEST_DECLARED",
+    "needs_standard_check": [
+      "material 4 项（E/ρ/抗拉/抗压）：赛题为参考值，需对 GB 50005 / CECS 竹结构",
+      "connection 7 项（螺钉/胶水/竹材配额）：螺钉抗拔需对 DL/T 5154 §7.5；胶接需对竹结构规范"
+    ]
+  },
+  "key_finding": "DL/T 5154 与 GB 50545 都是钢结构杆塔规范，能覆盖 C-1~C-5 的机制与章节；C-6 胶接和竹材强度必须另引 GB 50005 / CECS 竹结构。所以『国标 + 赛题』必须合用，单靠国标无法证明竹结构赛题的判据。",
+  "todo": [
+    "下载 DL/T 5154-2012 正文，核对 §6.1 稳定折减公式与附录 C φ 曲线",
+    "下载 GB 50545-2010 正文，核对 §11.2 挠度限值与 §11.3 杆塔结构基本规定",
+    "下载 GB 50005-2017，取木/竹材强度设计值与胶合连接条文",
+    "把 nscs-2019 / jilin-2019 / zhongnan-5th 三份赛题入库，作为相关性识别正样本",
+    "条文核对完成后，把 STANDARD_TOPIC 升级为 STANDARD_CITED，并回填 criteria.json 的 threshold"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema": "field_normalize_report",
   "version": "1.0",
-  "generated_at": "2026-11-30T08:43:19.842Z",
+  "generated_at": "2026-12-05T11:39:12.238Z",
   "source": "server/data/param/field_registry_v1.json",
   "library": {
     "total": 116,
