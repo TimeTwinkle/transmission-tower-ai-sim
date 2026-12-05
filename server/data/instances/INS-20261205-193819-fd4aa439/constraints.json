@@ -1,0 +1,79 @@
+{
+  "schema": "constraint_instance",
+  "schema_version": "2.0",
+  "instance_id": "INS-20261205-193819-fd4aa439",
+  "created_at": "2026-12-05T11:38:19.742Z",
+  "classification": {
+    "is_constraint_doc": true,
+    "score": 0,
+    "hits": [],
+    "missing": [
+      "输电塔",
+      "杆塔",
+      "格构",
+      "横担",
+      "塔身",
+      "塔腿",
+      "挂点",
+      "荷载",
+      "截面",
+      "竹条",
+      "竹皮",
+      "模型",
+      "加载",
+      "柱脚",
+      "螺钉",
+      "挠度",
+      "稳定",
+      "强度",
+      "底座",
+      "砝码"
+    ],
+    "total_keywords": 20,
+    "threshold": 0.25,
+    "note": "命中 0/20（0），阈值 0.25；已抽字段 5 项，补判为约束文档",
+    "fact_override": 5
+  },
+  "facts": {
+    "hang_distance_range_mm": {
+      "present": true,
+      "sources": [
+        "吉林"
+      ]
+    },
+    "hang_point_levels_mm": {
+      "present": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    "touch_rod_mm": {
+      "present": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    "base_platform_mm": {
+      "present": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    "rotation_platform_mm": {
+      "present": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    }
+  },
+  "unresolved": [],
+  "provenance": {
+    "source_file": "source.json",
+    "meta_schema": "server/data/reference/constraint-schema.json",
+    "criteria_provenance": "server/data/reference/criteria_provenance_map.json"
+  }
+}

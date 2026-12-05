@@ -1,0 +1,33 @@
+{
+  "name": "tower-v05-web",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "description": "输电塔 AI 辅助设计与仿真 · V0.5 前端（Vite + React + TS + Tailwind）",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/three": "^0.187.0",
+    "docx": "^9.16.2",
+    "jszip": "^3.10.2",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "puppeteer-core": "^26.0.0",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

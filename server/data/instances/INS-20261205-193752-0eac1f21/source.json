@@ -1,0 +1,23 @@
+{
+  "instance_id": "INS-20261205-193752-0eac1f21",
+  "original_filename": "nscs-2019.pdf",
+  "bytes": 1057379,
+  "sha256": "0eac1f21d1c5aed634468ce8438f826a2dffde5301e312ab41cd7b67cd07e5ba",
+  "created_at": "2026-12-05T11:37:52.412Z",
+  "read_method": "text",
+  "read_quality": {
+    "total": 0,
+    "cjk": 0,
+    "cjkRatio": 0,
+    "usable": false
+  },
+  "evidence": [
+    {
+      "method": "text",
+      "chars": 0,
+      "text_layer": false,
+      "readable_ratio": 0,
+      "pages": null
+    }
+  ]
+}
