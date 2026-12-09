@@ -1,0 +1,234 @@
+{
+  "frozen_group": "v1-frozen",
+  "computed_on": "server",
+  "computed_at_utc": "2026-11-26T16:49:19.075Z",
+  "case_id": "C2",
+  "load_case": "level2_6kg_asym",
+  "load_desc": "二级 6kg 不对称 4+2",
+  "responses": {
+    "deflection_mm": 1.80546,
+    "member_stress_MPa": 7.7537,
+    "support_reaction_N": {
+      "FX": -5.6292,
+      "FY": 1.6646,
+      "FZ": 0.2391
+    },
+    "lift_off_margin": 600,
+    "top_sway_mm": 1.15461,
+    "min_foot_FZ_N": 0.2391,
+    "pullout_capacity_N": 600,
+    "uplift_N": 0
+  },
+  "criteria": [
+    {
+      "id": "C-1",
+      "name": "柱脚锚固抗拔",
+      "mechanism": "水平荷载在柱脚产生上拔力，超过自攻螺钉锚固承载力则柱脚脱开，结构失效。",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold": "screw_pullout_N = 100 N / 颗",
+      "formula": "R_c1 = max(-FZ_foot) / (n_screws_per_foot * N_pullout)",
+      "inputs": "FZ_foot = 四角底盘极端垂直反力，取远最小值（抽动为负）",
+      "pass": true,
+      "margin": 1,
+      "ratio": 0,
+      "ratio_raw": 0,
+      "threshold_source": "螺钉 ≤8 颗、每颗计 1g、直径 4mm 依据 word_19；单颗抗拔力 100N 为建模假定（待抽样标定）",
+      "inputs_trace": {
+        "uplift_N": 0,
+        "cap_per_foot": 600,
+        "screws_per_foot": 6,
+        "pullout_per_screw": 100
+      },
+      "threshold_overridden": true
+    },
+    {
+      "id": "C-2",
+      "name": "杆件强度",
+      "mechanism": "杆件轴向应力超过材料顺纹抗拉/抗压设计强度，发生强度破坏。竹结构通常由刚度与稳定控制，此项多为储备校核。",
+      "source_kind": "MATERIAL_REFERENCE",
+      "threshold": "sigma_tensile_design = 60 / 1.5 = 40 MPa ; sigma_comp_design = 30 / 1.5 = 20 MPa ; gamma_m = 1.5 为自设分项系数",
+      "formula": "R_c2 = max(|sigma_i|) / sigma_design ; sigma = N/A",
+      "inputs": "sigma_i = 每根杆的轴向应力，取绝对值最大",
+      "pass": true,
+      "margin": 0.6123,
+      "ratio": 0.3877,
+      "ratio_raw": 0.387685,
+      "threshold_source": "顺纹抗拉 60MPa / 抗压 30MPa 为 word_19 类同赛题竹材参考值；本计算已按 gamma_m=1.5 折减为设计值；实测定值待材料级试验标定",
+      "inputs_trace": {
+        "sig_max": 7.7537,
+        "tensile_ref": 60,
+        "compressive_ref": 30,
+        "tensile_design": 40,
+        "compressive_design": 20,
+        "gamma_m": 1.5
+      },
+      "threshold_overridden": true
+    },
+    {
+      "id": "C-3",
+      "name": "压杆整体稳定",
+      "mechanism": "受压杆长细比过大时，在远低于强度极限的应力下发生弹性屈曲。薄竹条抗压稳定承载力差，是本结构控制性失效模式。",
+      "source_kind": "SPEC_MANDATORY",
+      "threshold": "sigma_cr = pi^2 * E / (mu * L / r)^2 ; r = sqrt(I_min / A) ; E = 6000 MPa ; mu = 1.0（竖架端夹持/平钧，按面束刚度假定）",
+      "formula": "R_c3 = max_i( |N_i| / (pi^2 * E * I_min_i / (mu * L_i)^2) )",
+      "inputs": "N_i = 第 i 根杆轴向力； L_i = 计算长度； I_min_i = 小骢穿形心剩（对称矩形节面取 min(Ix, Iy)）",
+      "pass": false,
+      "margin": 0,
+      "ratio": 35.5553,
+      "ratio_raw": 35.55528313197581,
+      "threshold_source": "基于 Euler 柱理论，将压杆弹性失稳作为控制性失效模式（薄竹条抗压稳定承载力差）。不再使用简化长细比限值 150 作为判据；长细比仅作为参数供控制国定仿真封收。",
+      "inputs_trace": {
+        "id": "b055",
+        "L_mm": 305.4505,
+        "section_id": "2x2",
+        "I_min": 1.333333,
+        "A": 4,
+        "lambda": 529.0558513293028,
+        "sigma_cr_MPa": 0.21156701163307495,
+        "N_N": 30.0893,
+        "stress_MPa": 7.522325,
+        "bars_checked": 56,
+        "E_MPa": 6000,
+        "mu": 1
+      },
+      "threshold_overridden": true
+    },
+    {
+      "id": "C-4",
+      "name": "整体抗倾覆",
+      "mechanism": "不对称荷载产生倾覆力矩，抗倾覆安全系数不足则整体倾覆。二级6kg不对称加载为控制工况。",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold": "FS_req = 1.5 ; M_resist = W_total * b_base / 2 ; M_overturn = |M_z_asym|",
+      "formula": "R_c4 = M_overturn / (M_resist / FS_req)",
+      "inputs": "W_total = 结构自重 + 内容垂直反力合计； b_base = 底盘对角线远； M_overturn = 测左右加载不对称在底盘产生的续向力矩差",
+      "pass": true,
+      "margin": 0.9848,
+      "ratio": 0.0152,
+      "ratio_raw": 0.015151515151515152,
+      "threshold_source": "抗倾覆安全系数 1.5 为建模假定（参照铁路/矿隨所需，待标定）",
+      "inputs_trace": {
+        "down_N": 29.1812,
+        "uplift_N": 0,
+        "fs_actual": 99,
+        "FS_req": 1.5
+      },
+      "threshold_overridden": true
+    },
+    {
+      "id": "C-5",
+      "name": "横担挠度",
+      "mechanism": "挂点加载后横担悬臂端竖向位移超限，影响导线间距与受力。按 L/250 变形限值校核。",
+      "source_kind": "SPEC_MANDATORY",
+      "threshold": "delta_allow = H / 250 ; H = FIXED_ENVELOPE.tower_height_mm = 600 mm ; 即 delta_allow = 2.4 mm",
+      "formula": "R_c5 = delta_hang / delta_allow",
+      "inputs": "delta_hang = 挂点节点最大垂直位移（给空态方偏移，取绝对值）",
+      "pass": true,
+      "margin": 0.2477,
+      "ratio": 0.7523,
+      "ratio_raw": 0.752275,
+      "threshold_source": "口径全部赛类异起轷在加载下位移比不得超过 1/250 ； H 定义为塔总高 600mm，实际校核使用常态加载下挂点处影视折直；所已多次出现超限记录",
+      "inputs_trace": {
+        "H_mm": 600,
+        "delta_allow_mm": 2.4,
+        "delta_max_mm": 1.80546
+      },
+      "threshold_overridden": true
+    },
+    {
+      "id": "C-6",
+      "name": "胶接节点承载力",
+      "mechanism": "横担与柱身连接依赖胶接，胶缝剪应力超过抗剪强度则节点失效。",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "threshold": "tau_allow = 2 MPa ; glue_area = 400 mm^2 ; 即 V_allow = 800 N",
+      "formula": "R_c6 = max_joint(V_joint) / V_allow",
+      "inputs": "V_joint = 节点处珀体力役（求自轲向力与剪力的合力剩）",
+      "pass": true,
+      "margin": 0.9624,
+      "ratio": 0.0376,
+      "ratio_raw": 0.037611625,
+      "threshold_source": "胶接抗剪强度 2MPa、节点胶接面积 400mm² 为建模假定（待节点级胶接试验标定）",
+      "inputs_trace": {
+        "glue_tau": 2,
+        "glue_area": 400,
+        "glue_cap_N": 800,
+        "demand_N": 30.0893
+      },
+      "threshold_overridden": true
+    }
+  ],
+  "meta": {
+    "solver": "formula",
+    "source": "declared",
+    "dataset_version": "1.0.0-baseline",
+    "baseline_notice": "用户声明参数驱动",
+    "verified_by": "",
+    "model": {
+      "n_nodes": 18,
+      "n_bars": 56,
+      "total_length_mm": 11645.34,
+      "mass_g": 43.265,
+      "hang_center_distance_mm": 580,
+      "envelope_hang_ok": false,
+      "envelope_top_ok": true,
+      "top_half_mm": 10,
+      "section_area_mm2": 4,
+      "form_note": "横担四棱锥/柱身四棱台口径（markdown_17）；v1.0 96杆/36节点/139g 待按新形式复核"
+    },
+    "assumptions": "全部建模假定见 /api/schema 的 assumptions，均待标定",
+    "failure_sequence": [
+      "C-3",
+      "C-5",
+      "C-2",
+      "C-6",
+      "C-4",
+      "C-1"
+    ],
+    "dimension_compare": [
+      {
+        "部位": "挂点挠度",
+        "量": "deflection_mm",
+        "简化模型": 1.80677,
+        "有限元": 1.80546,
+        "实测": "",
+        "相对误差": 0.00073,
+        "误差分类（形式/标定/离散）": "模型形式（连接刚度/弯曲自由度）",
+        "误差定位结论": "两维度一致，误差在熟悉工况 5% 内",
+        "是否过阈（5%/10%）": "通过"
+      },
+      {
+        "部位": "杆件应力",
+        "量": "member_stress_MPa",
+        "简化模型": 7.5165,
+        "有限元": 7.7537,
+        "实测": "",
+        "相对误差": 0.03059,
+        "误差分类（形式/标定/离散）": "模型形式（连接刚度/弯曲自由度）",
+        "误差定位结论": "两维度一致，误差在熟悉工况 5% 内",
+        "是否过阈（5%/10%）": "通过"
+      },
+      {
+        "部位": "柱脚反力",
+        "量": "support_reaction_N",
+        "简化模型": 0.1867,
+        "有限元": 0.2391,
+        "实测": "",
+        "相对误差": 0.21916,
+        "误差分类（形式/标定/离散）": "模型形式（连接刚度/弯曲自由度）",
+        "误差定位结论": "上拔力差异源于刚架柱脚固结弯矩重分布",
+        "是否过阈（5%/10%）": "过阈"
+      },
+      {
+        "部位": "塔顶侧移",
+        "量": "top_sway_mm",
+        "简化模型": 1.17767,
+        "有限元": 1.15461,
+        "实测": "",
+        "相对误差": 0.01997,
+        "误差分类（形式/标定/离散）": "模型形式（连接刚度/弯曲自由度）",
+        "误差定位结论": "两维度一致，误差在熟悉工况 5% 内",
+        "是否过阈（5%/10%）": "通过"
+      }
+    ],
+    "threshold_overridden": true
+  }
+}

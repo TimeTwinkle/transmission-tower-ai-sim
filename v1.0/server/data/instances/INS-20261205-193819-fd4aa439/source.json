@@ -1,0 +1,23 @@
+{
+  "instance_id": "INS-20261205-193819-fd4aa439",
+  "original_filename": "jilin-2019.pdf",
+  "bytes": 4645417,
+  "sha256": "fd4aa439cfbe0b8192f646d43c56fa3357e7fd8235f06b9eac06a91c91738016",
+  "created_at": "2026-12-05T11:38:19.742Z",
+  "read_method": "text",
+  "read_quality": {
+    "total": 8181,
+    "cjk": 0,
+    "cjkRatio": 0,
+    "usable": false
+  },
+  "evidence": [
+    {
+      "method": "text",
+      "chars": 9834,
+      "text_layer": true,
+      "readable_ratio": 0.696,
+      "pages": 15
+    }
+  ]
+}

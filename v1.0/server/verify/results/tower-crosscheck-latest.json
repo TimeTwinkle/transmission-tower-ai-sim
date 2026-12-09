@@ -1,0 +1,557 @@
+{
+  "suite": "tower_dual_solver_crosscheck",
+  "generated_at": "2026-11-26T15:41:38.204Z",
+  "node": "v24.18.1",
+  "model": {
+    "preset": "transmission_tower",
+    "design_variables": {
+      "taper_ratio": 0.15,
+      "arm_overhang_mm": 200,
+      "arm_height_mm": 85,
+      "section_id": "3x3",
+      "screw_count": 4
+    },
+    "section": {
+      "id": "3x3",
+      "A_mm2": 9
+    },
+    "E_MPa": 6000,
+    "n_nodes": 18,
+    "n_bars": 56,
+    "load_case": "level2_6kg_asym",
+    "applied_N": 58.8399
+  },
+  "assumptions": {
+    "frame": "6DOF Euler-Bernoulli 空间梁，节点刚接，支座 6 自由度全固定；N_N 约定受压为正",
+    "truss": "3DOF 铰接二力杆，无弯曲刚度，支座 3 平移固定；N_N 约定受拉为正",
+    "sign_normalization": "对照前内核轴力取负号统一为拉正压负；两套约定差异经 B1/B4 封闭解基准核实",
+    "divergence_note": "ring 环梁在刚接模型中可传递弯矩，铰接模型中仅余轴力，属预期建模差异，单列统计不纳入 5% 硬门"
+  },
+  "input_hash": "f40ed01fc7a22bc3",
+  "evidence_level": "SECOND_SOLVER_INDEP_CODE",
+  "gates": [
+    {
+      "id": "G1_equilibrium",
+      "name": "桁架整体平衡 ΣFZ（反力和=外荷载）",
+      "tol": 1e-9,
+      "actual": 0,
+      "rationale": "任何线弹性求解器都必须满足的弱平衡条件",
+      "pass": true
+    },
+    {
+      "id": "G2_axial_5pct_coverage",
+      "name": "显著受力构件（>0.267N，峰值 1%）≥90% 数量在 5% 偏差内",
+      "tol": 0.9,
+      "actual": 1,
+      "compare": "coverage",
+      "rationale": "柱/斜撑/横担以二力杆受力为主，刚接弯矩重分布影响应局限于少数构件；近零力杆不参与相对误差统计",
+      "pass": true
+    },
+    {
+      "id": "G3_no_sign_flip",
+      "name": "显著受力构件轴力符号（拉/压）无翻转",
+      "tol": 0,
+      "actual": 0,
+      "compare": "zero",
+      "rationale": "显著构件符号翻转意味着传力路径定性不同，属于建模级分歧而非数值误差；近零力杆过零不计",
+      "pass": true
+    },
+    {
+      "id": "G4_hang_displacement",
+      "name": "挂点位移量级一致（中位相对偏差 ≤10%）",
+      "tol": 0.1,
+      "actual": 0.003015886949791664,
+      "rationale": "刚接/铰接整体刚度不同，位移差异预期大于内力差异；10% 为假定差异的工程容限",
+      "pass": true
+    }
+  ],
+  "stats": {
+    "peak_abs_N": 26.7057,
+    "noise_band_N": 0.267057,
+    "axial_member_force": {
+      "significant_count": 28,
+      "near_zero_count": 12,
+      "near_zero_max_abs_N_frame": 0.2472,
+      "within_5pct": 28,
+      "median_rel_err": 0.004987548730490552,
+      "p95_rel_err": 0.016656154119949078,
+      "max_rel_err": 0.023212395527724056
+    },
+    "ring_member_force": {
+      "count": 16,
+      "median_abs_N_frame": 0.496,
+      "median_abs_N_truss": 0.50275442984816,
+      "note": "铰接环梁轴力普遍趋零，差异不纳入硬门，仅作建模假定证据留存"
+    },
+    "displacement_mm": {
+      "max_frame": 0.6253526429943348,
+      "max_truss": 0.6264140366374087,
+      "median_rel_err": 0.003015886949791664
+    }
+  },
+  "hang_displacement": [
+    {
+      "hang": "hang_right",
+      "frame_mm": 0.3005355975587584,
+      "truss_mm": 0.3014419789453837,
+      "abs_rel_err": 0.003015886949791664
+    },
+    {
+      "hang": "hang_left",
+      "frame_mm": 0.6253526429943348,
+      "truss_mm": 0.6264140366374087,
+      "abs_rel_err": 0.0016972721790887335
+    }
+  ],
+  "member_rows": [
+    {
+      "id": "b000",
+      "group": "column",
+      "N_frame_N_tension_pos": 3.0054,
+      "N_truss_N_tension_pos": 3.055458405592095,
+      "abs_rel_err": 0.016656154119949078,
+      "sign_flip": false
+    },
+    {
+      "id": "b001",
+      "group": "column",
+      "N_frame_N_tension_pos": 3.0901,
+      "N_truss_N_tension_pos": 3.0527002689597587,
+      "abs_rel_err": 0.012103081143083205,
+      "sign_flip": false
+    },
+    {
+      "id": "b002",
+      "group": "column",
+      "N_frame_N_tension_pos": -17.5527,
+      "N_truss_N_tension_pos": -17.509773737331766,
+      "abs_rel_err": 0.0024455646520612317,
+      "sign_flip": false
+    },
+    {
+      "id": "b003",
+      "group": "column",
+      "N_frame_N_tension_pos": -18.3752,
+      "N_truss_N_tension_pos": -18.4260214710812,
+      "abs_rel_err": 0.0027657642409987283,
+      "sign_flip": false
+    },
+    {
+      "id": "b004",
+      "group": "column",
+      "N_frame_N_tension_pos": 12.2247,
+      "N_truss_N_tension_pos": 12.375297058849636,
+      "abs_rel_err": 0.012319080128725915,
+      "sign_flip": false
+    },
+    {
+      "id": "b005",
+      "group": "column",
+      "N_frame_N_tension_pos": 0.2472,
+      "N_truss_N_tension_pos": 0.011725973564346613,
+      "abs_rel_err": 0.9525648318594392,
+      "sign_flip": false
+    },
+    {
+      "id": "b006",
+      "group": "column",
+      "N_frame_N_tension_pos": -12.052,
+      "N_truss_N_tension_pos": -11.970819794961262,
+      "abs_rel_err": 0.006735828496410371,
+      "sign_flip": false
+    },
+    {
+      "id": "b007",
+      "group": "column",
+      "N_frame_N_tension_pos": 0.1768,
+      "N_truss_N_tension_pos": 0.022004618095725053,
+      "abs_rel_err": 0.875539490408795,
+      "sign_flip": false
+    },
+    {
+      "id": "b008",
+      "group": "column",
+      "N_frame_N_tension_pos": -0.0947,
+      "N_truss_N_tension_pos": 1.392866388154823e-13,
+      "abs_rel_err": 1.0000000000014708,
+      "sign_flip": true
+    },
+    {
+      "id": "b009",
+      "group": "column",
+      "N_frame_N_tension_pos": 0.1017,
+      "N_truss_N_tension_pos": 4.031981649921856e-13,
+      "abs_rel_err": 0.9999999999960355,
+      "sign_flip": false
+    },
+    {
+      "id": "b010",
+      "group": "column",
+      "N_frame_N_tension_pos": -0.1366,
+      "N_truss_N_tension_pos": 1.387368231359475e-12,
+      "abs_rel_err": 1.0000000000101563,
+      "sign_flip": true
+    },
+    {
+      "id": "b011",
+      "group": "column",
+      "N_frame_N_tension_pos": 0.1328,
+      "N_truss_N_tension_pos": 1.4271940728341115e-13,
+      "abs_rel_err": 0.9999999999989253,
+      "sign_flip": false
+    },
+    {
+      "id": "b012",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0,
+      "N_truss_N_tension_pos": 0,
+      "abs_rel_err": 0,
+      "sign_flip": false
+    },
+    {
+      "id": "b013",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0,
+      "N_truss_N_tension_pos": 0,
+      "abs_rel_err": 0,
+      "sign_flip": false
+    },
+    {
+      "id": "b014",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0,
+      "N_truss_N_tension_pos": 0,
+      "abs_rel_err": 0,
+      "sign_flip": false
+    },
+    {
+      "id": "b015",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0,
+      "N_truss_N_tension_pos": 0,
+      "abs_rel_err": 0,
+      "sign_flip": false
+    },
+    {
+      "id": "b016",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0.496,
+      "N_truss_N_tension_pos": 0.50275442984816,
+      "abs_rel_err": 0.013617802113225792,
+      "sign_flip": false
+    },
+    {
+      "id": "b017",
+      "group": "ring",
+      "N_frame_N_tension_pos": -11.9167,
+      "N_truss_N_tension_pos": -11.954841328032773,
+      "abs_rel_err": 0.003200661930968476,
+      "sign_flip": false
+    },
+    {
+      "id": "b018",
+      "group": "ring",
+      "N_frame_N_tension_pos": 10.4725,
+      "N_truss_N_tension_pos": 10.481105364831949,
+      "abs_rel_err": 0.0008217106547575887,
+      "sign_flip": false
+    },
+    {
+      "id": "b019",
+      "group": "ring",
+      "N_frame_N_tension_pos": -7.6329,
+      "N_truss_N_tension_pos": -7.64846859364542,
+      "abs_rel_err": 0.0020396695417757285,
+      "sign_flip": false
+    },
+    {
+      "id": "b020",
+      "group": "ring",
+      "N_frame_N_tension_pos": -1.9592,
+      "N_truss_N_tension_pos": -1.953764698726023,
+      "abs_rel_err": 0.002774245239882072,
+      "sign_flip": false
+    },
+    {
+      "id": "b021",
+      "group": "ring",
+      "N_frame_N_tension_pos": -1.6908,
+      "N_truss_N_tension_pos": -1.7327362285606092,
+      "abs_rel_err": 0.024802595552761462,
+      "sign_flip": false
+    },
+    {
+      "id": "b022",
+      "group": "ring",
+      "N_frame_N_tension_pos": -2.4054,
+      "N_truss_N_tension_pos": -2.40249298873096,
+      "abs_rel_err": 0.001208535490579679,
+      "sign_flip": false
+    },
+    {
+      "id": "b023",
+      "group": "ring",
+      "N_frame_N_tension_pos": 4.7122,
+      "N_truss_N_tension_pos": 4.702700903010222,
+      "abs_rel_err": 0.002015851829247042,
+      "sign_flip": false
+    },
+    {
+      "id": "b024",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0.0235,
+      "N_truss_N_tension_pos": 0,
+      "abs_rel_err": 1,
+      "sign_flip": true
+    },
+    {
+      "id": "b025",
+      "group": "ring",
+      "N_frame_N_tension_pos": -0.0275,
+      "N_truss_N_tension_pos": 2.9976021664879227e-13,
+      "abs_rel_err": 1.0000000000109004,
+      "sign_flip": true
+    },
+    {
+      "id": "b026",
+      "group": "ring",
+      "N_frame_N_tension_pos": 0.0214,
+      "N_truss_N_tension_pos": -3.7470027081099033e-14,
+      "abs_rel_err": 1.000000000001751,
+      "sign_flip": true
+    },
+    {
+      "id": "b027",
+      "group": "ring",
+      "N_frame_N_tension_pos": -0.0165,
+      "N_truss_N_tension_pos": 4.496403249731884e-13,
+      "abs_rel_err": 1.0000000000272509,
+      "sign_flip": true
+    },
+    {
+      "id": "b028",
+      "group": "brace",
+      "N_frame_N_tension_pos": 1.9406,
+      "N_truss_N_tension_pos": 1.9348652067556196,
+      "abs_rel_err": 0.002955165023384794,
+      "sign_flip": false
+    },
+    {
+      "id": "b029",
+      "group": "brace_x",
+      "N_frame_N_tension_pos": 1.9087,
+      "N_truss_N_tension_pos": 1.9247072378291379,
+      "abs_rel_err": 0.008386460852484843,
+      "sign_flip": false
+    },
+    {
+      "id": "b030",
+      "group": "brace",
+      "N_frame_N_tension_pos": -10.0575,
+      "N_truss_N_tension_pos": -10.06287512315765,
+      "abs_rel_err": 0.0005344392898483926,
+      "sign_flip": false
+    },
+    {
+      "id": "b031",
+      "group": "brace_x",
+      "N_frame_N_tension_pos": -3.3838,
+      "N_truss_N_tension_pos": -3.3904376012387387,
+      "abs_rel_err": 0.0019615820198412436,
+      "sign_flip": false
+    },
+    {
+      "id": "b032",
+      "group": "brace",
+      "N_frame_N_tension_pos": -8.6394,
+      "N_truss_N_tension_pos": -8.652838562072333,
+      "abs_rel_err": 0.0015554971493775627,
+      "sign_flip": false
+    },
+    {
+      "id": "b033",
+      "group": "brace_x",
+      "N_frame_N_tension_pos": -8.6751,
+      "N_truss_N_tension_pos": -8.66299653099884,
+      "abs_rel_err": 0.0013951964820187912,
+      "sign_flip": false
+    },
+    {
+      "id": "b034",
+      "group": "brace",
+      "N_frame_N_tension_pos": -2.83,
+      "N_truss_N_tension_pos": -2.8103765773045946,
+      "abs_rel_err": 0.006934071623818202,
+      "sign_flip": false
+    },
+    {
+      "id": "b035",
+      "group": "brace_x",
+      "N_frame_N_tension_pos": -9.4361,
+      "N_truss_N_tension_pos": -9.462498161370426,
+      "abs_rel_err": 0.002797571175636833,
+      "sign_flip": false
+    },
+    {
+      "id": "b036",
+      "group": "brace",
+      "N_frame_N_tension_pos": 0.0458,
+      "N_truss_N_tension_pos": -0.013203792925856236,
+      "abs_rel_err": 1.2882924219619265,
+      "sign_flip": true
+    },
+    {
+      "id": "b037",
+      "group": "brace",
+      "N_frame_N_tension_pos": 13.2753,
+      "N_truss_N_tension_pos": 13.479497019586642,
+      "abs_rel_err": 0.015381725428927578,
+      "sign_flip": false
+    },
+    {
+      "id": "b038",
+      "group": "brace",
+      "N_frame_N_tension_pos": -0.0092,
+      "N_truss_N_tension_pos": -0.024777850566519134,
+      "abs_rel_err": 1.693244626795558,
+      "sign_flip": false
+    },
+    {
+      "id": "b039",
+      "group": "brace",
+      "N_frame_N_tension_pos": -14.0048,
+      "N_truss_N_tension_pos": -13.934950377539225,
+      "abs_rel_err": 0.004987548730490552,
+      "sign_flip": false
+    },
+    {
+      "id": "b040",
+      "group": "brace",
+      "N_frame_N_tension_pos": -0.132,
+      "N_truss_N_tension_pos": -4.1548095587854724e-13,
+      "abs_rel_err": 0.9999999999968525,
+      "sign_flip": false
+    },
+    {
+      "id": "b041",
+      "group": "brace",
+      "N_frame_N_tension_pos": 0.1495,
+      "N_truss_N_tension_pos": -1.4143889033722622e-12,
+      "abs_rel_err": 1.0000000000094609,
+      "sign_flip": true
+    },
+    {
+      "id": "b042",
+      "group": "brace",
+      "N_frame_N_tension_pos": -0.1044,
+      "N_truss_N_tension_pos": -1.4928536509921826e-13,
+      "abs_rel_err": 0.99999999999857,
+      "sign_flip": false
+    },
+    {
+      "id": "b043",
+      "group": "brace",
+      "N_frame_N_tension_pos": 0.084,
+      "N_truss_N_tension_pos": -1.4793640095675546e-13,
+      "abs_rel_err": 1.0000000000017613,
+      "sign_flip": true
+    },
+    {
+      "id": "b044",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 4.2336,
+      "N_truss_N_tension_pos": 4.208779948811256,
+      "abs_rel_err": 0.005862634917976184,
+      "sign_flip": false
+    },
+    {
+      "id": "b045",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 5.066,
+      "N_truss_N_tension_pos": 5.098944388783914,
+      "abs_rel_err": 0.006503037659675096,
+      "sign_flip": false
+    },
+    {
+      "id": "b046",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 3.3469,
+      "N_truss_N_tension_pos": 3.2692104334082606,
+      "abs_rel_err": 0.023212395527724056,
+      "sign_flip": false
+    },
+    {
+      "id": "b047",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 4.2827,
+      "N_truss_N_tension_pos": 4.351714096786334,
+      "abs_rel_err": 0.01611462320179647,
+      "sign_flip": false
+    },
+    {
+      "id": "b048",
+      "group": "arm_tie",
+      "N_frame_N_tension_pos": -13.2584,
+      "N_truss_N_tension_pos": -13.278755694334375,
+      "abs_rel_err": 0.001535305491942861,
+      "sign_flip": false
+    },
+    {
+      "id": "b049",
+      "group": "arm_tie",
+      "N_frame_N_tension_pos": -13.3795,
+      "N_truss_N_tension_pos": -13.362142105140187,
+      "abs_rel_err": 0.001297350039972602,
+      "sign_flip": false
+    },
+    {
+      "id": "b050",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 8.0487,
+      "N_truss_N_tension_pos": 7.978675014434896,
+      "abs_rel_err": 0.008700160965758976,
+      "sign_flip": false
+    },
+    {
+      "id": "b051",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 6.7322,
+      "N_truss_N_tension_pos": 6.801016219247006,
+      "abs_rel_err": 0.010221951107662624,
+      "sign_flip": false
+    },
+    {
+      "id": "b052",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 9.9053,
+      "N_truss_N_tension_pos": 9.89289746122203,
+      "abs_rel_err": 0.0012521113724944823,
+      "sign_flip": false
+    },
+    {
+      "id": "b053",
+      "group": "arm_cone",
+      "N_frame_N_tension_pos": 9.1586,
+      "N_truss_N_tension_pos": 9.189124661602307,
+      "abs_rel_err": 0.0033328960323965383,
+      "sign_flip": false
+    },
+    {
+      "id": "b054",
+      "group": "arm_tie",
+      "N_frame_N_tension_pos": -26.5536,
+      "N_truss_N_tension_pos": -26.585546946965074,
+      "abs_rel_err": 0.0012031117048187376,
+      "sign_flip": false
+    },
+    {
+      "id": "b055",
+      "group": "arm_tie",
+      "N_frame_N_tension_pos": -26.7057,
+      "N_truss_N_tension_pos": -26.696248651984153,
+      "abs_rel_err": 0.00035390751846413207,
+      "sign_flip": false
+    }
+  ],
+  "all_pass": true
+}

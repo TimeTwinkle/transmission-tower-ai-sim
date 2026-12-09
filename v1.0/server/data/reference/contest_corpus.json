@@ -1,0 +1,66 @@
+{
+  "schema": "contest_corpus",
+  "version": "1.0",
+  "generated_at": "2026-12-05",
+  "purpose": "历届输电塔赛题语料库，作为约束文档相关性识别（是/否 + 相似度）的正样本。keyword_seed 是可扩展的种子词组，命中比例作为相似度初值。",
+  "keyword_seed": [
+    "输电塔", "杆塔", "格构", "横担", "塔身", "塔腿", "挂点", "荷载", "截面",
+    "竹条", "竹皮", "模型", "加载", "柱脚", "螺钉", "挠度", "稳定", "强度", "底座", "砝码"
+  ],
+  "cases": [
+    {
+      "id": "hehai-2026-tower",
+      "title": "河海大学第十九届奇思妙想结构竞赛 · 输电塔模型设计与加载",
+      "local": "single-source/original.docx",
+      "text_layer": true,
+      "chars": 3419,
+      "status": "可用（DOCX 正文）",
+      "role": "内置基准案例"
+    },
+    {
+      "id": "zhongnan-5th",
+      "title": "第五届中南地区大学生结构设计竞赛 · 高压输电塔结构设计",
+      "local": "server/data/cases/_external-contests/zhongnan-5th.pdf",
+      "text_layer": true,
+      "chars": 2587,
+      "cjk": 1666,
+      "keyword_hit": "6/20",
+      "hits": ["输电塔", "格构", "荷载", "竹皮", "模型", "加载"],
+      "status": "可用",
+      "role": "正样本（跨校同题）"
+    },
+    {
+      "id": "nscs-2019",
+      "title": "第十三届全国大学生结构设计竞赛 · 山地输电塔模型设计与制作",
+      "local": "server/data/cases/_external-contests/nscs-2019.pdf",
+      "text_layer": false,
+      "chars": 0,
+      "extracted": "server/data/cases/_external-contests/nscs-2019.extracted.txt",
+      "extracted_chars": 1737,
+      "keyword_hit": "3/20",
+      "hits": ["挂点", "模型", "加载"],
+      "status": "OCR+VLM 已处理：图纸标注已提取（挂点/加载/尺寸），正文条款页缺失",
+      "role": "正样本（多模态）"
+    },
+    {
+      "id": "jilin-2019",
+      "title": "第十届吉林省大学生结构设计竞赛 · 山地输电塔模型设计与制作",
+      "local": "server/data/cases/_external-contests/jilin-2019.pdf",
+      "text_layer": true,
+      "chars": 9815,
+      "cjk": 0,
+      "extracted": "server/data/cases/_external-contests/jilin-2019.extracted.txt",
+      "extracted_chars": 2149,
+      "keyword_hit": "3/20",
+      "hits": ["挂点", "模型", "加载"],
+      "status": "OCR 第1页正文 + VLM 图纸标注已提取；字体乱码页需换可解析版",
+      "role": "正样本（OCR+VLM）"
+    }
+  ],
+  "finding": "4 份赛题中仅 2 份文本可用；2 份经 OCR+VLM 处理后可提取图纸标注（挂点/加载/尺寸），但正文条款页在部分 PDF 中缺失。直接证明：约束文档识别不能只做语言分析，必须有图像通道。",
+  "next": [
+    "用 keyword_seed 对 4 份语料统一打分，形成相关性识别的阈值初值",
+    "补 nscs-2019 / jilin-2019 缺失的正文条款页（换完整版 PDF 或逐页 VLM）",
+    "把图纸标注（挂点 1600/1400/600/800、加载 1000~1100/1200~1400）补进 35 字段的来源映射"
+  ]
+}

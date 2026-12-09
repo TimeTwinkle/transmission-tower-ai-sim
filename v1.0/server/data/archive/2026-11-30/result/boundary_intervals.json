@@ -1,0 +1,104 @@
+{
+  "frozen": "v1-frozen",
+  "mu_interval": [
+    {
+      "mu": 0.6,
+      "c3_ratio": 12.7999,
+      "c3_pass": false,
+      "lambda": 317.4335107975817,
+      "sigma_cr_MPa": 0.5876861434252081,
+      "bar_id": "b055"
+    },
+    {
+      "mu": 0.7,
+      "c3_ratio": 17.4221,
+      "c3_pass": false,
+      "lambda": 370.3390959305119,
+      "sigma_cr_MPa": 0.43176941149607134,
+      "bar_id": "b055"
+    },
+    {
+      "mu": 0.8,
+      "c3_ratio": 22.7554,
+      "c3_pass": false,
+      "lambda": 423.2446810634423,
+      "sigma_cr_MPa": 0.33057345567667945,
+      "bar_id": "b055"
+    },
+    {
+      "mu": 1,
+      "c3_ratio": 35.5553,
+      "c3_pass": false,
+      "lambda": 529.0558513293028,
+      "sigma_cr_MPa": 0.21156701163307495,
+      "bar_id": "b055"
+    },
+    {
+      "mu": 1.2,
+      "c3_ratio": 51.1996,
+      "c3_pass": false,
+      "lambda": 634.8670215951634,
+      "sigma_cr_MPa": 0.14692153585630202,
+      "bar_id": "b055"
+    },
+    {
+      "mu": 1.4,
+      "c3_ratio": 69.6884,
+      "c3_pass": false,
+      "lambda": 740.6781918610238,
+      "sigma_cr_MPa": 0.10794235287401784,
+      "bar_id": "b055"
+    }
+  ],
+  "section_interval": [
+    {
+      "sec": "2x2",
+      "c3_ratio": 35.5553,
+      "c3_pass": false,
+      "deflection_mm": 1.80546,
+      "stress_MPa": 7.7537
+    },
+    {
+      "sec": "3x3",
+      "c3_ratio": 7.0221,
+      "c3_pass": false,
+      "deflection_mm": 0.80175,
+      "stress_MPa": 3.4968
+    },
+    {
+      "sec": "6x1",
+      "c3_ratio": 94.8125,
+      "c3_pass": false,
+      "deflection_mm": 1.20427,
+      "stress_MPa": 5.4779
+    },
+    {
+      "sec": "bark_single",
+      "c3_ratio": 3553.3357,
+      "c3_pass": false,
+      "deflection_mm": 1.80675,
+      "stress_MPa": 31.1564
+    },
+    {
+      "sec": "bark_double",
+      "c3_ratio": 663.1253,
+      "c3_pass": false,
+      "deflection_mm": 1.0324,
+      "stress_MPa": 13.8392
+    }
+  ],
+  "c3_control_bar": {
+    "id": "b055",
+    "L_mm": 305.4505,
+    "section_id": "2x2",
+    "I_min": 1.333333,
+    "A": 4,
+    "lambda": 529.0558513293028,
+    "sigma_cr_MPa": 0.21156701163307495,
+    "N_N": 30.0893,
+    "stress_MPa": 7.522325,
+    "bars_checked": 56,
+    "E_MPa": 6000,
+    "mu": 1
+  }
+}

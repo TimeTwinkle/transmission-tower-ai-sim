@@ -1,0 +1,334 @@
+{
+  "version": "v3-mat-frozen",
+  "generated_at_utc": "2026-11-27T03:37:47.055Z",
+  "kernel_sha256": "9a597d22ee6ff4ce667373c30050b1a8e687fefdd344cbfbab12ecb5bc6fa09c",
+  "topology": "v3",
+  "counts": {
+    "nodes": 44,
+    "bars": 173,
+    "levels": 9,
+    "feet": 4
+  },
+  "section_map": {
+    "1": "6x1",
+    "2": "6x1",
+    "3": "6x1",
+    "4": "6x1",
+    "5": "6x1",
+    "6": "3x3",
+    "9": "3x3",
+    "12": "3x3",
+    "15": "3x3",
+    "18": "6x1",
+    "19": "6x1",
+    "20": "6x1",
+    "21": "6x1",
+    "22": "6x1",
+    "23": "3x3",
+    "24": "3x3",
+    "26": "3x3",
+    "28": "3x3",
+    "29": "3x3",
+    "32": "3x3",
+    "34": "3x3",
+    "35": "6x1",
+    "36": "6x1",
+    "37": "6x1",
+    "38": "6x1",
+    "39": "6x1",
+    "40": "3x3",
+    "43": "3x3",
+    "46": "3x3",
+    "49": "3x3",
+    "52": "6x1",
+    "53": "6x1",
+    "54": "6x1",
+    "55": "6x1",
+    "56": "6x1",
+    "57": "3x3",
+    "60": "3x3",
+    "63": "3x3",
+    "66": "3x3",
+    "69": "6x1",
+    "70": "6x1",
+    "71": "6x1",
+    "72": "6x1",
+    "73": "6x1",
+    "74": "3x3",
+    "77": "3x3",
+    "80": "3x3",
+    "83": "3x3",
+    "86": "6x1",
+    "87": "6x1",
+    "88": "6x1",
+    "89": "6x1",
+    "90": "6x1",
+    "91": "3x3",
+    "94": "3x3",
+    "96": "3x3",
+    "97": "3x3",
+    "100": "3x3",
+    "103": "6x1",
+    "104": "6x1",
+    "105": "6x1",
+    "106": "6x1",
+    "107": "6x1",
+    "108": "3x3",
+    "109": "3x3",
+    "111": "3x3",
+    "114": "3x3",
+    "116": "3x3",
+    "117": "3x3",
+    "120": "6x1",
+    "121": "3x3",
+    "122": "6x1",
+    "123": "6x1",
+    "124": "6x1",
+    "125": "3x3",
+    "126": "3x3",
+    "127": "3x3",
+    "131": "3x3",
+    "132": "3x3",
+    "133": "3x3",
+    "134": "3x3",
+    "138": "6x1",
+    "140": "6x1",
+    "141": "6x1",
+    "143": "3x3",
+    "146": "3x3",
+    "147": "3x3",
+    "150": "3x3",
+    "152": "3x3",
+    "153": "3x3",
+    "154": "6x1",
+    "155": "3x3",
+    "156": "6x1",
+    "157": "3x3",
+    "158": "6x1",
+    "159": "6x1",
+    "160": "6x1",
+    "161": "3x3",
+    "162": "6x1",
+    "163": "6x1",
+    "164": "3x3",
+    "165": "3x3",
+    "166": "3x3",
+    "167": "3x3",
+    "168": "3x3",
+    "169": "3x3",
+    "170": "6x1",
+    "171": "6x1",
+    "172": "6x1",
+    "173": "6x1"
+  },
+  "section_counts": [
+    {
+      "section": "6x1",
+      "count": 53,
+      "length_mm": 7075.47,
+      "roots": 8,
+      "limit": 10,
+      "mass_g": 33.96,
+      "pass": true
+    },
+    {
+      "section": "3x3",
+      "count": 57,
+      "length_mm": 4775.96,
+      "roots": 6,
+      "limit": 10,
+      "mass_g": 34.39,
+      "pass": true
+    },
+    {
+      "section": "2x2",
+      "count": 63,
+      "length_mm": 8954.47,
+      "roots": 10,
+      "limit": 10,
+      "mass_g": 28.65,
+      "pass": true
+    }
+  ],
+  "material": {
+    "source": "original.docx 表1 竹材规格及用量上限",
+    "note": "用量上限是\"每类材料的根数/张数\"，不是总质量上限；质量按密度 0.8 g/cm³ 折算，螺丝另计 1 g/颗。",
+    "rows": [
+      {
+        "section": "6x1",
+        "label": "竹杆 930×6×1.0",
+        "allowed": true,
+        "count": 53,
+        "total_length_mm": 7075.47,
+        "max_piece_mm": 282.84,
+        "limit_mm": 9300,
+        "roots_needed": 8,
+        "roots_limit": 10,
+        "capacity_mm": 7440,
+        "waste_mm": 364.53,
+        "mass_g": 33.96,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 8 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "3x3",
+        "label": "竹杆 930×3×3.0",
+        "allowed": true,
+        "count": 57,
+        "total_length_mm": 4775.96,
+        "max_piece_mm": 187.45,
+        "limit_mm": 9300,
+        "roots_needed": 6,
+        "roots_limit": 10,
+        "capacity_mm": 5580,
+        "waste_mm": 804.04,
+        "mass_g": 34.39,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 6 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "2x2",
+        "label": "竹杆 930×2×2.0",
+        "allowed": true,
+        "count": 63,
+        "total_length_mm": 8954.47,
+        "max_piece_mm": 203.1,
+        "limit_mm": 9300,
+        "roots_needed": 10,
+        "roots_limit": 10,
+        "capacity_mm": 9300,
+        "waste_mm": 345.53,
+        "mass_g": 28.65,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 10 根（锯口按 2 mm/刀计）。"
+      }
+    ],
+    "used_sections": [
+      "6x1",
+      "3x3",
+      "2x2"
+    ],
+    "not_provided": [],
+    "over_sections": [],
+    "total_mass_g": 97,
+    "screw_count": 6,
+    "pass": true
+  },
+  "screw_count": 6,
+  "total_mass_with_screws_g": 103,
+  "upgrades": 48,
+  "cases": {
+    "level1_4kg_sym": {
+      "deflection_mm": 0.28283,
+      "member_stress_MPa": 3.4113,
+      "criteria": {
+        "C-1": {
+          "ratio": 0,
+          "pass": true
+        },
+        "C-2": {
+          "ratio": 0.1706,
+          "pass": true
+        },
+        "C-3": {
+          "ratio": 0.3011,
+          "pass": true
+        },
+        "C-4": {
+          "ratio": 0.0152,
+          "pass": true
+        },
+        "C-5": {
+          "ratio": 0.1178,
+          "pass": true
+        },
+        "C-6": {
+          "ratio": 0.023,
+          "pass": true
+        }
+      },
+      "all_pass": true
+    },
+    "level2_6kg_asym": {
+      "deflection_mm": 0.81573,
+      "member_stress_MPa": 6.9819,
+      "criteria": {
+        "C-1": {
+          "ratio": 0,
+          "pass": true
+        },
+        "C-2": {
+          "ratio": 0.3491,
+          "pass": true
+        },
+        "C-3": {
+          "ratio": 0.7427,
+          "pass": true
+        },
+        "C-4": {
+          "ratio": 0.0152,
+          "pass": true
+        },
+        "C-5": {
+          "ratio": 0.3399,
+          "pass": true
+        },
+        "C-6": {
+          "ratio": 0.0458,
+          "pass": true
+        }
+      },
+      "all_pass": true
+    },
+    "level3_12kg_sym": {
+      "deflection_mm": 0.8485,
+      "member_stress_MPa": 10.2339,
+      "criteria": {
+        "C-1": {
+          "ratio": 0,
+          "pass": true
+        },
+        "C-2": {
+          "ratio": 0.5117,
+          "pass": true
+        },
+        "C-3": {
+          "ratio": 0.9033,
+          "pass": true
+        },
+        "C-4": {
+          "ratio": 0.0152,
+          "pass": true
+        },
+        "C-5": {
+          "ratio": 0.3535,
+          "pass": true
+        },
+        "C-6": {
+          "ratio": 0.0689,
+          "pass": true
+        }
+      },
+      "all_pass": true
+    }
+  },
+  "uniform_3x3_reference": {
+    "total_length_mm": 20805.9,
+    "roots_needed": 23,
+    "roots_limit": 10,
+    "mass_g": 149.8,
+    "over": true,
+    "note": "全塔统一 3x3 需要 23 根 930 原材，超赛题 10 根上限；本方案只把 3x3 用在 C-3 控制压杆上。"
+  },
+  "frozen_file": "server/data/param/criteria_frozen_genmesh_v3_mat.json",
+  "model_file": "server/data/model/generated_mesh_v3_mat.json"
+}

@@ -1,0 +1,722 @@
+{
+  "suite": "geometric_nonlinear_gnia",
+  "generated_at": "2026-11-26T15:41:39.523Z",
+  "node": "v24.18.1",
+  "method": {
+    "element": "2 节点 corotational 桁架，工程应变 N=EA(L−L0)/L0",
+    "tangent": "k = (EA/L0)·b bᵀ + (N/L)·(G − b bᵀ)，b=[−c;c]；已由数值 Jacobian 独立验证（G0）",
+    "equilibrium": "F_int(u)=λF_ext，Newton-Raphson + 回溯线搜索",
+    "path_following": "位移控制（过极值点全曲线）；荷载控制 + 二分求极限荷载",
+    "imperfection": "沿 LBA 一阶振型扰动初始构形，杆件原长取自扰动后几何（无应力装配）"
+  },
+  "constants": {
+    "E_MPA": 6000,
+    "A_mm2": 9,
+    "g": 9.80665,
+    "tower_height_mm": 600
+  },
+  "gates": [
+    {
+      "id": "G0_tangent_vs_jacobian",
+      "name": "corotational 切线 vs F_int 数值 Jacobian（中心差分）",
+      "tol": 0.000001,
+      "actual": 1.9970134162762337e-9,
+      "pass": true,
+      "rationale": "切线公式 (EA/L0)bbᵀ+(N/L)(G−bbᵀ) 由力向量有限差分独立复核，排除推导循环",
+      "evidence_level": "TANGENT_FINITE_DIFF"
+    },
+    {
+      "id": "G1_linear_consistency",
+      "name": "V1 小荷载下 GNIA 退化为线性解（vs solveTruss3D）",
+      "tol": 1e-9,
+      "actual": 0,
+      "pass": true,
+      "rationale": "零应变切线=线性刚度，NR 第一步应精确等于线性解（数值精度内）",
+      "evidence_level": "SECOND_SOLVER_INDEP_CODE"
+    },
+    {
+      "id": "G2_twobar_curve",
+      "name": "V2 两杆浅拱全曲线（含 snap-through）= 一维平衡封闭解",
+      "tol": 1e-7,
+      "actual": 1.9257545513098542e-16,
+      "pass": true,
+      "rationale": "封闭解由总势能一维驻值条件独立导出，验证 NR 全路径（过极值点）正确性",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G2p_twobar_peak",
+      "name": "V2 离散追踪峰值 ≈ 封闭解峰值（≤1%）",
+      "tol": 0.01,
+      "actual": 0.000009181095781931967,
+      "pass": true,
+      "rationale": "离散步长下峰值不低于真实峰值，允许 ≤1% 的离散化误差",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G3_tripod_curve",
+      "name": "V3 三脚架全曲线（完美结构）= 一维平衡封闭解",
+      "tol": 1e-7,
+      "actual": 1.9163573322127653e-14,
+      "pass": true,
+      "rationale": "轴对称路径封闭解独立于矩阵组装，验证大变形 corotational 公式",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G3p_tripod_peak",
+      "name": "V3 完美结构极限荷载 ≈ 封闭解峰值（≤1%）",
+      "tol": 0.01,
+      "actual": 0.0000012251061361741533,
+      "pass": true,
+      "rationale": "GNIA 极限荷载（位移控制追踪峰值）与封闭解峰值一致",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G4_imperfection_monotone",
+      "name": "V4 极限荷载随缺陷幅值严格单调下降",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "初始缺陷削弱极限承载力是 GNIA 的核心物理结论，必须随幅值单调",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G4cf_imperfection_closedform",
+      "name": "V4 各缺陷幅值曲线与峰值均与封闭解一致（曲线≤1e-7，峰值≤1%）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "扰动后无应力装配的封闭解独立可算，逐档核对",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G5_tower_limit_finite_below_lba",
+      "name": "C3 整塔 H/200 缺陷极限荷载因子有限且 < λ_LBA（155.59）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "冻结几何 LBA 是上界估计；缺陷+大变形极限不得高于特征值，且必须收敛于有限值",
+      "evidence_level": "UNCALIBRATED_ASSUMPTION"
+    },
+    {
+      "id": "G6_tower_imperfection_sensitivity",
+      "name": "C3 整塔最不利方向缺陷极限荷载单调不增（完美 ≥ H/500 ≥ H/200）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "缺陷敏感性方向必须符合物理（最不利方向下缺陷越大承载越低）；LBA 振型符号任意，取 ± 双向最小值",
+      "evidence_level": "UNCALIBRATED_ASSUMPTION"
+    }
+  ],
+  "cases": [
+    {
+      "id": "G0",
+      "name": "切线 Jacobian 校验",
+      "max_abs_diff": 6.206668672348314e-7,
+      "max_abs_K": 310.7975450621503,
+      "rel_err": 1.9970134162762337e-9,
+      "state": "三脚架顶点下压 20mm"
+    },
+    {
+      "id": "V1",
+      "name": "小荷载线性一致性",
+      "load_N": 0.001,
+      "gnia_uz": -0.000004938271604938272,
+      "linear_uz": -0.000004938271604938272,
+      "rel_err": 0
+    },
+    {
+      "id": "V2",
+      "name": "两杆浅拱位移控制全曲线",
+      "input_hash": "15b998601928af9b",
+      "geometry": {
+        "a_mm": 100,
+        "h_mm": 20,
+        "L0_mm": 101.9803902718557
+      },
+      "n_points": 61,
+      "max_rel_err": 1.9257545513098542e-16,
+      "peak_gnia_N": 159.86648267818563,
+      "peak_gnia_zc": 11.5,
+      "peak_cf_N": 159.8679504411511,
+      "peak_cf_zc": 11.47145,
+      "peak_rel_err": 0.000009181095781931967,
+      "curve": [
+        {
+          "zc": 20,
+          "P_gnia_N": 0,
+          "P_cf_N": 0,
+          "rel_err": 0
+        },
+        {
+          "zc": 17,
+          "P_gnia_N": 96.85213917255528,
+          "P_cf_N": 96.8521391725553,
+          "rel_err": 1.4672731894835516e-16
+        },
+        {
+          "zc": 14,
+          "P_gnia_N": 147.58739326915887,
+          "P_cf_N": 147.5873932691589,
+          "rel_err": 1.9257545513098542e-16
+        },
+        {
+          "zc": 11,
+          "P_gnia_N": 159.4733213048109,
+          "P_cf_N": 159.4733213048109,
+          "rel_err": 0
+        },
+        {
+          "zc": 8,
+          "P_gnia_N": 140.26696858256926,
+          "P_cf_N": 140.26696858256926,
+          "rel_err": 0
+        },
+        {
+          "zc": 5,
+          "P_gnia_N": 98.12698120939248,
+          "P_cf_N": 98.12698120939248,
+          "rel_err": 0
+        },
+        {
+          "zc": 2,
+          "P_gnia_N": 41.51387006442769,
+          "P_cf_N": 41.51387006442769,
+          "rel_err": 0
+        },
+        {
+          "zc": -1,
+          "P_gnia_N": -20.918874303468925,
+          "P_cf_N": -20.918874303468925,
+          "rel_err": 0
+        },
+        {
+          "zc": -4,
+          "P_gnia_N": -80.43962269335454,
+          "P_cf_N": -80.43962269335454,
+          "rel_err": 0
+        },
+        {
+          "zc": -7,
+          "P_gnia_N": -128.35588336734133,
+          "P_cf_N": -128.35588336734133,
+          "rel_err": 0
+        },
+        {
+          "zc": -10,
+          "P_gnia_N": -156.13035680594533,
+          "P_cf_N": -156.13035680594533,
+          "rel_err": 0
+        }
+      ]
+    },
+    {
+      "id": "V3",
+      "name": "三脚架完美结构全曲线与极限点（θ=30°）",
+      "input_hash": "f286ab1323909e92",
+      "geometry": {
+        "r_mm": 173.20508075688775,
+        "h_mm": 100,
+        "L0_mm": 200.00000000000003,
+        "theta_deg": 30
+      },
+      "n_points": 71,
+      "max_rel_err": 1.9163573322127653e-14,
+      "peak_gnia_N": 4479.3675222986985,
+      "peak_gnia_zc": 55,
+      "peak_cf_N": 4479.373010006059,
+      "peak_cf_zc": 54.948,
+      "peak_rel_err": 0.0000012251061361741533,
+      "curve": [
+        {
+          "zc": 100,
+          "P_gnia_N": 0,
+          "P_cf_N": 0,
+          "rel_err": 0
+        },
+        {
+          "zc": 93,
+          "P_gnia_N": 1305.294792800963,
+          "P_cf_N": 1305.2947928009705,
+          "rel_err": 5.7483806194657475e-15
+        },
+        {
+          "zc": 86,
+          "P_gnia_N": 2384.509720702191,
+          "P_cf_N": 2384.5097207021977,
+          "rel_err": 2.860634286400909e-15
+        },
+        {
+          "zc": 79,
+          "P_gnia_N": 3236.735015398086,
+          "P_cf_N": 3236.7350153980856,
+          "rel_err": 1.404956997477703e-16
+        },
+        {
+          "zc": 72,
+          "P_gnia_N": 3863.46310088917,
+          "P_cf_N": 3863.4631008891733,
+          "rel_err": 8.239321492348744e-16
+        },
+        {
+          "zc": 65,
+          "P_gnia_N": 4268.918918918918,
+          "P_cf_N": 4268.918918918917,
+          "rel_err": 2.1305035749033464e-16
+        },
+        {
+          "zc": 58,
+          "P_gnia_N": 4460.354380058007,
+          "P_cf_N": 4460.354380058009,
+          "rel_err": 4.078127539996496e-16
+        },
+        {
+          "zc": 51,
+          "P_gnia_N": 4448.284033075428,
+          "P_cf_N": 4448.284033075425,
+          "rel_err": 6.133790209957397e-16
+        },
+        {
+          "zc": 44,
+          "P_gnia_N": 4246.637960293805,
+          "P_cf_N": 4246.637960293808,
+          "rel_err": 6.425045249513127e-16
+        },
+        {
+          "zc": 37,
+          "P_gnia_N": 3872.808890554597,
+          "P_cf_N": 3872.8088905545983,
+          "rel_err": 3.522616507069701e-16
+        },
+        {
+          "zc": 30,
+          "P_gnia_N": 3347.57402584471,
+          "P_cf_N": 3347.5740258447104,
+          "rel_err": 1.3584385210771116e-16
+        }
+      ]
+    },
+    {
+      "id": "V4",
+      "name": "三脚架初始缺陷敏感性（顶点预降低，无应力装配）",
+      "peaks": [
+        {
+          "delta_mm": 0,
+          "L0_mm": 200.00000000000003,
+          "peak_gnia_N": 4479.3675222986985,
+          "peak_cf_N": 4479.373010006059,
+          "peak_rel_err": 0.0000012251061361741533,
+          "curve_max_rel_err": 1.9163573322127653e-14
+        },
+        {
+          "delta_mm": 0.2,
+          "L0_mm": 199.9000750375047,
+          "peak_gnia_N": 4457.140367415969,
+          "peak_cf_N": 4457.144968183642,
+          "peak_rel_err": 0.0000010322230274529047,
+          "curve_max_rel_err": 7.517309300937508e-15
+        },
+        {
+          "delta_mm": 0.5,
+          "L0_mm": 199.7504693361195,
+          "peak_gnia_N": 4423.821515978247,
+          "peak_cf_N": 4423.900031997161,
+          "peak_rel_err": 0.0000177481449278809,
+          "curve_max_rel_err": 3.8286171270736446e-14
+        },
+        {
+          "delta_mm": 2,
+          "L0_mm": 199.007537545692,
+          "peak_gnia_N": 4259.428007103328,
+          "peak_cf_N": 4259.434301202252,
+          "peak_rel_err": 0.0000014776842365994787,
+          "curve_max_rel_err": 3.874731807751768e-14
+        }
+      ],
+      "perfect_peak_N": 4479.3675222986985,
+      "note": "缺陷幅值为演示用几何扰动；实物缺陷分布未经试验标定"
+    },
+    {
+      "id": "C3",
+      "name": "整塔 GNIA 极限荷载（level2 非对称 6kg 比例加载）",
+      "input_hash": "ab9aff19545b9970",
+      "reference": {
+        "applied_N": 58.8399,
+        "lba_lambda_cr": 155.59095235136664,
+        "lba_critical_load_N": 9154.956077259178,
+        "lba_iterations": 54
+      },
+      "imperfection_basis": "LBA 一阶振型，最大节点偏差 600/500 与 600/200 mm（幅值为工程常用假定，未经实测标定）",
+      "runs": [
+        {
+          "imperfection_mm": 0,
+          "imperfection_ratio": "完美",
+          "lambda_limit": 106.75035982554397,
+          "worst_sign": 0,
+          "censored": false,
+          "limit_load_N": 6281.180497099024,
+          "limit_max_disp_mm": 111.10901746336567,
+          "bisections": 10,
+          "bracket": [
+            106.75035982554397,
+            106.75605773639667
+          ],
+          "variants": [
+            {
+              "sign": 0,
+              "lambda_limit": 106.75035982554397,
+              "censored": false
+            }
+          ],
+          "path": [
+            {
+              "lambda": 5.834660713176249,
+              "converged": true,
+              "max_disp_mm": 3.162546722505518
+            },
+            {
+              "lambda": 11.669321426352498,
+              "converged": true,
+              "max_disp_mm": 6.465979956125044
+            },
+            {
+              "lambda": 17.50398213952875,
+              "converged": true,
+              "max_disp_mm": 9.924839180999717
+            },
+            {
+              "lambda": 23.338642852704996,
+              "converged": true,
+              "max_disp_mm": 13.555705594941564
+            },
+            {
+              "lambda": 29.17330356588125,
+              "converged": true,
+              "max_disp_mm": 17.377577196672352
+            },
+            {
+              "lambda": 35.0079642790575,
+              "converged": true,
+              "max_disp_mm": 21.412332445912032
+            },
+            {
+              "lambda": 40.842624992233745,
+              "converged": true,
+              "max_disp_mm": 25.68530922571755
+            },
+            {
+              "lambda": 46.67728570540999,
+              "converged": true,
+              "max_disp_mm": 30.226036175431044
+            },
+            {
+              "lambda": 52.51194641858624,
+              "converged": true,
+              "max_disp_mm": 35.06916903736153
+            },
+            {
+              "lambda": 58.3466071317625,
+              "converged": true,
+              "max_disp_mm": 40.25570906211416
+            },
+            {
+              "lambda": 64.18126784493873,
+              "converged": true,
+              "max_disp_mm": 45.834620866062366
+            },
+            {
+              "lambda": 70.015928558115,
+              "converged": true,
+              "max_disp_mm": 51.865039132114205
+            },
+            {
+              "lambda": 75.85058927129123,
+              "converged": true,
+              "max_disp_mm": 58.41939719924307
+            },
+            {
+              "lambda": 81.68524998446749,
+              "converged": true,
+              "max_disp_mm": 65.58814807700432
+            },
+            {
+              "lambda": 87.51991069764372,
+              "converged": true,
+              "max_disp_mm": 73.4877509747612
+            },
+            {
+              "lambda": 93.35457141081999,
+              "converged": true,
+              "max_disp_mm": 82.2777192634115
+            },
+            {
+              "lambda": 99.18923212399623,
+              "converged": true,
+              "max_disp_mm": 92.21965324946214
+            },
+            {
+              "lambda": 105.02389283717248,
+              "converged": true,
+              "max_disp_mm": 104.27711903850515
+            },
+            {
+              "lambda": 110.85855355034873,
+              "converged": false,
+              "max_disp_mm": null
+            }
+          ]
+        },
+        {
+          "imperfection_mm": 1.2,
+          "imperfection_ratio": "1/500",
+          "lambda_limit": 104.36863308911069,
+          "worst_sign": -1,
+          "censored": false,
+          "limit_load_N": 6141.039934099964,
+          "limit_max_disp_mm": 108.6246620760845,
+          "bisections": 10,
+          "bracket": [
+            104.36863308911069,
+            104.3743309999634
+          ],
+          "variants": [
+            {
+              "sign": 1,
+              "lambda_limit": 110.2830645542249,
+              "censored": false
+            },
+            {
+              "sign": -1,
+              "lambda_limit": 104.36863308911069,
+              "censored": false
+            }
+          ],
+          "path": [
+            {
+              "lambda": 5.834660713176249,
+              "converged": true,
+              "max_disp_mm": 3.163636939141156
+            },
+            {
+              "lambda": 11.669321426352498,
+              "converged": true,
+              "max_disp_mm": 6.468273545565706
+            },
+            {
+              "lambda": 17.50398213952875,
+              "converged": true,
+              "max_disp_mm": 9.928480704178552
+            },
+            {
+              "lambda": 23.338642852704996,
+              "converged": true,
+              "max_disp_mm": 13.560884241696476
+            },
+            {
+              "lambda": 29.17330356588125,
+              "converged": true,
+              "max_disp_mm": 17.384546672677445
+            },
+            {
+              "lambda": 35.0079642790575,
+              "converged": true,
+              "max_disp_mm": 21.421441474811633
+            },
+            {
+              "lambda": 40.842624992233745,
+              "converged": true,
+              "max_disp_mm": 25.697049425010498
+            },
+            {
+              "lambda": 46.67728570540999,
+              "converged": true,
+              "max_disp_mm": 30.241119284349757
+            },
+            {
+              "lambda": 52.51194641858624,
+              "converged": true,
+              "max_disp_mm": 35.08865563950524
+            },
+            {
+              "lambda": 58.3466071317625,
+              "converged": true,
+              "max_disp_mm": 40.28123183972119
+            },
+            {
+              "lambda": 64.18126784493873,
+              "converged": true,
+              "max_disp_mm": 45.868791248288744
+            },
+            {
+              "lambda": 70.015928558115,
+              "converged": true,
+              "max_disp_mm": 51.912234975744944
+            },
+            {
+              "lambda": 75.85058927129123,
+              "converged": true,
+              "max_disp_mm": 58.487414216141715
+            },
+            {
+              "lambda": 81.68524998446749,
+              "converged": true,
+              "max_disp_mm": 65.69204712465398
+            },
+            {
+              "lambda": 87.51991069764372,
+              "converged": true,
+              "max_disp_mm": 73.66024933324502
+            },
+            {
+              "lambda": 93.35457141081999,
+              "converged": true,
+              "max_disp_mm": 82.60439197657342
+            },
+            {
+              "lambda": 99.18923212399623,
+              "converged": true,
+              "max_disp_mm": 93.02045219917754
+            },
+            {
+              "lambda": 105.02389283717248,
+              "converged": false,
+              "max_disp_mm": null
+            }
+          ]
+        },
+        {
+          "imperfection_mm": 3,
+          "imperfection_ratio": "1/200",
+          "lambda_limit": 101.38862571314274,
+          "worst_sign": -1,
+          "censored": false,
+          "limit_load_N": 5965.696598098748,
+          "limit_max_disp_mm": 105.58481479400402,
+          "bisections": 10,
+          "bracket": [
+            101.38862571314274,
+            101.39432362399546
+          ],
+          "variants": [
+            {
+              "sign": 1,
+              "lambda_limit": 104.40851846507968,
+              "censored": false
+            },
+            {
+              "sign": -1,
+              "lambda_limit": 101.38862571314274,
+              "censored": false
+            }
+          ],
+          "path": [
+            {
+              "lambda": 5.834660713176249,
+              "converged": true,
+              "max_disp_mm": 3.1667491520418296
+            },
+            {
+              "lambda": 11.669321426352498,
+              "converged": true,
+              "max_disp_mm": 6.47491145398948
+            },
+            {
+              "lambda": 17.50398213952875,
+              "converged": true,
+              "max_disp_mm": 9.939165205331161
+            },
+            {
+              "lambda": 23.338642852704996,
+              "converged": true,
+              "max_disp_mm": 13.576283751685926
+            },
+            {
+              "lambda": 29.17330356588125,
+              "converged": true,
+              "max_disp_mm": 17.405536082342916
+            },
+            {
+              "lambda": 35.0079642790575,
+              "converged": true,
+              "max_disp_mm": 21.449190791322764
+            },
+            {
+              "lambda": 40.842624992233745,
+              "converged": true,
+              "max_disp_mm": 25.733160535285844
+            },
+            {
+              "lambda": 46.67728570540999,
+              "converged": true,
+              "max_disp_mm": 30.287843405503335
+            },
+            {
+              "lambda": 52.51194641858624,
+              "converged": true,
+              "max_disp_mm": 35.14925155537848
+            },
+            {
+              "lambda": 58.3466071317625,
+              "converged": true,
+              "max_disp_mm": 40.36058177035244
+            },
+            {
+              "lambda": 64.18126784493873,
+              "converged": true,
+              "max_disp_mm": 45.97451632833498
+            },
+            {
+              "lambda": 70.015928558115,
+              "converged": true,
+              "max_disp_mm": 52.0568521968883
+            },
+            {
+              "lambda": 75.85058927129123,
+              "converged": true,
+              "max_disp_mm": 58.69287585232267
+            },
+            {
+              "lambda": 81.68524998446749,
+              "converged": true,
+              "max_disp_mm": 66.000457563901
+            },
+            {
+              "lambda": 87.51991069764372,
+              "converged": true,
+              "max_disp_mm": 74.16379105485984
+            },
+            {
+              "lambda": 93.35457141081999,
+              "converged": true,
+              "max_disp_mm": 83.55608354469496
+            },
+            {
+              "lambda": 99.18923212399623,
+              "converged": true,
+              "max_disp_mm": 95.64415609214466
+            },
+            {
+              "lambda": 105.02389283717248,
+              "converged": false,
+              "max_disp_mm": null
+            }
+          ]
+        }
+      ],
+      "gnia_over_lba_ratio": [
+        {
+          "imperfection_ratio": "完美",
+          "ratio": 0.68609619140625
+        },
+        {
+          "imperfection_ratio": "1/500",
+          "ratio": 0.6707885742187499
+        },
+        {
+          "imperfection_ratio": "1/200",
+          "ratio": 0.6516357421875
+        }
+      ]
+    }
+  ],
+  "all_pass": true
+}

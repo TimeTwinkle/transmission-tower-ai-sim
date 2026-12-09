@@ -1,0 +1,1887 @@
+{
+  "schema": "field_normalize_report",
+  "version": "1.0",
+  "generated_at": "2026-12-05T11:39:12.238Z",
+  "source": "server/data/param/field_registry_v1.json",
+  "library": {
+    "total": 116,
+    "by_dim": {
+      "geometry": 38,
+      "loads": 20,
+      "material": 15,
+      "connection": 14,
+      "sequence": 12,
+      "criteria": 11,
+      "boundary": 6
+    },
+    "by_class": {
+      "core": 27,
+      "conditional": 70,
+      "document": 19,
+      "na": 0
+    },
+    "required": 30
+  },
+  "thresholds": {
+    "active": 0.62,
+    "candidate": 0.35
+  },
+  "totals": {
+    "rows": 35,
+    "active": 31,
+    "candidate": 3,
+    "pending": 1,
+    "rejected": 0,
+    "coverage": 0.971,
+    "active_coverage": 0.886
+  },
+  "rows": [
+    {
+      "dim": "geometry",
+      "key": "（1）塔身的高度",
+      "cleaned": "塔身的高度",
+      "unit": "mm",
+      "samples": [
+        "600"
+      ],
+      "status": "active",
+      "field_id": "geom.tower_height",
+      "field_name": "塔身高度",
+      "score": 1,
+      "kw": 1,
+      "unit_ok": 1,
+      "value": 600,
+      "text": "600",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "mm，底面为200×",
+      "cleaned": "mm底面为200×",
+      "unit": "mm",
+      "samples": [
+        "200"
+      ],
+      "status": "active",
+      "field_id": "geom.base_width",
+      "field_name": "底面宽度",
+      "score": 0.85,
+      "kw": 0.733,
+      "unit_ok": 1,
+      "value": 200,
+      "text": "200",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "正方形，顶面为50×",
+      "cleaned": "正方形顶面为50×",
+      "unit": "mm",
+      "samples": [
+        "50"
+      ],
+      "status": "active",
+      "field_id": "geom.top_width",
+      "field_name": "顶面宽度",
+      "score": 0.85,
+      "kw": 0.733,
+      "unit_ok": 1,
+      "value": 50,
+      "text": "50",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "geom.base_shape",
+          "field_name": "底面形状",
+          "score": 0.783
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "区域（可略微压线，超",
+      "cleaned": "区域（可略微压线超",
+      "unit": "mm",
+      "samples": [
+        "10"
+      ],
+      "status": "active",
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "score": 0.904,
+      "kw": 0.872,
+      "unit_ok": 1,
+      "value": 10,
+      "text": "10",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "横担水平方向总长为",
+      "cleaned": "横担水平方向总长为",
+      "unit": "mm",
+      "samples": [
+        "500"
+      ],
+      "status": "active",
+      "field_id": "geom.cross_arm_length",
+      "field_name": "横担水平总长",
+      "score": 1,
+      "kw": 0.956,
+      "unit_ok": 1,
+      "value": 500,
+      "text": "500",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "m，横担底部距离地面",
+      "cleaned": "m横担底部距离地面",
+      "unit": "mm",
+      "samples": [
+        "400"
+      ],
+      "status": "active",
+      "field_id": "geom.cross_arm_elevation",
+      "field_name": "横担距地高度",
+      "score": 1,
+      "kw": 0.956,
+      "unit_ok": 1,
+      "value": 400,
+      "text": "400",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "400mm，横担高度",
+      "cleaned": "400mm横担高度",
+      "unit": "mm",
+      "samples": [
+        "85"
+      ],
+      "status": "active",
+      "field_id": "geom.cross_arm_height",
+      "field_name": "横担高度",
+      "score": 0.883,
+      "kw": 0.778,
+      "unit_ok": 1,
+      "value": 85,
+      "text": "85",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "底板（图10）尺寸",
+      "cleaned": "底板（图10）尺寸",
+      "unit": "mm",
+      "samples": [
+        "300"
+      ],
+      "status": "active",
+      "field_id": "geom.base_plate_size",
+      "field_name": "底板尺寸",
+      "score": 0.883,
+      "kw": 0.778,
+      "unit_ok": 1,
+      "value": 300,
+      "text": "300",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "0）尺寸300mm×",
+      "cleaned": "尺寸300mm×",
+      "unit": "mm",
+      "samples": [
+        "300"
+      ],
+      "status": "pending",
+      "reason": "no_alias",
+      "score": 0,
+      "suggest": [
+        {
+          "field_id": "geom.base_width",
+          "field_name": "底面宽度",
+          "sim": 0.33
+        },
+        {
+          "field_id": "geom.top_width",
+          "field_name": "顶面宽度",
+          "sim": 0.33
+        },
+        {
+          "field_id": "geom.base_plate_size",
+          "field_name": "底板尺寸",
+          "sim": 0.33
+        }
+      ]
+    },
+    {
+      "dim": "geometry",
+      "key": "罚分：\n\n（1）超出",
+      "cleaned": "罚分超出",
+      "unit": "mm",
+      "samples": [
+        "10"
+      ],
+      "status": "active",
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "score": 0.85,
+      "kw": 0.8,
+      "unit_ok": 1,
+      "value": 10,
+      "text": "10",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "crit.penalty_rule",
+          "field_name": "罚分规则",
+          "score": 0.6
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "行罚分；\n（2）超出",
+      "cleaned": "行罚分超出",
+      "unit": "mm",
+      "samples": [
+        "10"
+      ],
+      "status": "active",
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "score": 0.82,
+      "kw": 0.76,
+      "unit_ok": 1,
+      "value": 10,
+      "text": "10",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "crit.penalty_rule",
+          "field_name": "罚分规则",
+          "score": 0.57
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "geometry",
+      "key": "个挂载点实测距离应为",
+      "cleaned": "个挂载点实测距离应为",
+      "unit": "mm",
+      "samples": [
+        "500"
+      ],
+      "status": "active",
+      "field_id": "geom.hanging_point_spacing",
+      "field_name": "挂载点间距",
+      "score": 0.998,
+      "kw": 0.93,
+      "unit_ok": 1,
+      "value": 500,
+      "text": "500",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "9所示，每个砝码重量",
+      "cleaned": "9所示每个砝码重量",
+      "unit": "kg",
+      "samples": [
+        "2"
+      ],
+      "status": "active",
+      "field_id": "load.weight_per_unit",
+      "field_name": "单个荷载重量",
+      "score": 1,
+      "kw": 0.967,
+      "unit_ok": 1,
+      "value": 2,
+      "text": "2",
+      "unit_in": "kg",
+      "unit_out": "kg",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "砝码重量2kg，直径",
+      "cleaned": "砝码重量2kg直径",
+      "unit": "mm",
+      "samples": [
+        "100"
+      ],
+      "status": "candidate",
+      "field_id": "load.disc_diameter",
+      "field_name": "砝码直径",
+      "score": 0.817,
+      "kw": 0.689,
+      "unit_ok": 1,
+      "value": 100,
+      "text": "100",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [
+        "multi_quantity"
+      ],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.weight_per_unit",
+          "field_name": "单个荷载重量",
+          "score": 0.633
+        }
+      ],
+      "reason": "multi_quantity"
+    },
+    {
+      "dim": "loads",
+      "key": "直径100mm，厚度",
+      "cleaned": "直径100mm厚度",
+      "unit": "mm",
+      "samples": [
+        "40"
+      ],
+      "status": "candidate",
+      "field_id": "load.disc_diameter",
+      "field_name": "砝码直径",
+      "score": 0.817,
+      "kw": 0.689,
+      "unit_ok": 1,
+      "value": 40,
+      "text": "40",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [
+        "multi_quantity"
+      ],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.disc_thickness",
+          "field_name": "砝码厚度",
+          "score": 0.817
+        }
+      ],
+      "reason": "multi_quantity"
+    },
+    {
+      "dim": "loads",
+      "key": "罚系数；\n（3）超出",
+      "cleaned": "罚系数超出",
+      "unit": "mm",
+      "samples": [
+        "20"
+      ],
+      "status": "active",
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "score": 0.82,
+      "kw": 0.76,
+      "unit_ok": 1,
+      "value": 20,
+      "text": "20",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "crit.penalty_rule",
+          "field_name": "罚分规则",
+          "score": 0.63
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "加载：对称挂载（每边",
+      "cleaned": "加载对称挂载（每边",
+      "unit": "kg",
+      "samples": [
+        "2"
+      ],
+      "status": "active",
+      "field_id": "load.symmetric_pattern",
+      "field_name": "对称加载方式",
+      "score": 0.828,
+      "kw": 0.778,
+      "unit_ok": null,
+      "value": null,
+      "text": "2",
+      "unit_in": "kg",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "每个横担端部分别挂载",
+      "cleaned": "每个横担端部分别挂载",
+      "unit": "kg",
+      "samples": [
+        "2"
+      ],
+      "status": "active",
+      "field_id": "load.weight_per_unit",
+      "field_name": "单个荷载重量",
+      "score": 0.93,
+      "kw": 0.84,
+      "unit_ok": 1,
+      "value": 2,
+      "text": "2",
+      "unit_in": "kg",
+      "unit_out": "kg",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "的砝码，一级荷载总重",
+      "cleaned": "的砝码一级荷载总重",
+      "unit": "kg",
+      "samples": [
+        "4"
+      ],
+      "status": "active",
+      "field_id": "load.total_weight",
+      "field_name": "荷载总重",
+      "score": 1,
+      "kw": 0.967,
+      "unit_ok": 1,
+      "value": 4,
+      "text": "4",
+      "unit_in": "kg",
+      "unit_out": "kg",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.load_stage_count",
+          "field_name": "荷载级数",
+          "score": 0.633
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "，砝码放置完毕后持荷",
+      "cleaned": "砝码放置完毕后持荷",
+      "unit": "s",
+      "samples": [
+        "10"
+      ],
+      "status": "active",
+      "field_id": "load.hold_time",
+      "field_name": "持荷时间",
+      "score": 0.817,
+      "kw": 0.689,
+      "unit_ok": 1,
+      "value": 10,
+      "text": "10",
+      "unit_in": "s",
+      "unit_out": "s",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "载：不对称挂载（一边",
+      "cleaned": "载不对称挂载（一边",
+      "unit": "kg",
+      "samples": [
+        "4"
+      ],
+      "status": "active",
+      "field_id": "load.asymmetric_ratio",
+      "field_name": "不对称加载比例",
+      "score": 0.922,
+      "kw": 0.872,
+      "unit_ok": null,
+      "value": null,
+      "text": "4",
+      "unit_in": "kg",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.symmetric_pattern",
+          "field_name": "对称加载方式",
+          "score": 0.828
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "（一边4kg，另一边",
+      "cleaned": "（一边4kg另一边",
+      "unit": "kg",
+      "samples": [
+        "2"
+      ],
+      "status": "active",
+      "field_id": "load.asymmetric_ratio",
+      "field_name": "不对称加载比例",
+      "score": 0.739,
+      "kw": 0.689,
+      "unit_ok": null,
+      "value": null,
+      "text": "2",
+      "unit_in": "kg",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "其中一侧额外再挂1个",
+      "cleaned": "其中一侧额外再挂1个",
+      "unit": "kg",
+      "samples": [
+        "2"
+      ],
+      "status": "active",
+      "field_id": "load.extra_weight",
+      "field_name": "额外附加重量",
+      "score": 0.87,
+      "kw": 0.76,
+      "unit_ok": 1,
+      "value": 2,
+      "text": "2",
+      "unit_in": "kg",
+      "unit_out": "kg",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.asymmetric_ratio",
+          "field_name": "不对称加载比例",
+          "score": 0.81
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "loads",
+      "key": "的砝码，二级荷载总重",
+      "cleaned": "的砝码二级荷载总重",
+      "unit": "kg",
+      "samples": [
+        "6"
+      ],
+      "status": "active",
+      "field_id": "load.total_weight",
+      "field_name": "荷载总重",
+      "score": 1,
+      "kw": 0.967,
+      "unit_ok": 1,
+      "value": 6,
+      "text": "6",
+      "unit_in": "kg",
+      "unit_out": "kg",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.load_stage_count",
+          "field_name": "荷载级数",
+          "score": 0.633
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "material",
+      "key": "考力学性能指标\n密度",
+      "cleaned": "考力学性能指标密度",
+      "unit": "g",
+      "samples": [
+        "0.8"
+      ],
+      "status": "candidate",
+      "field_id": "mat.density",
+      "field_name": "密度",
+      "score": 0.567,
+      "kw": 0.689,
+      "unit_ok": 0,
+      "value": 0.8,
+      "text": "0.8",
+      "unit_in": "g",
+      "unit_out": "g/cm³",
+      "range_ok": true,
+      "flags": [
+        "unit_type_mismatch"
+      ],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "material",
+      "key": "cm³；顺纹抗拉强度",
+      "cleaned": "cm³顺纹抗拉强度",
+      "unit": "mpa",
+      "samples": [
+        "60"
+      ],
+      "status": "active",
+      "field_id": "mat.tensile_strength",
+      "field_name": "抗拉强度",
+      "score": 0.988,
+      "kw": 0.917,
+      "unit_ok": 1,
+      "value": 60,
+      "text": "60",
+      "unit_in": "mpa",
+      "unit_out": "MPa",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "material",
+      "key": "MPa；抗压强度",
+      "cleaned": "MPa抗压强度",
+      "unit": "mpa",
+      "samples": [
+        "30"
+      ],
+      "status": "active",
+      "field_id": "mat.compressive_strength",
+      "field_name": "抗压强度",
+      "score": 0.921,
+      "kw": 0.829,
+      "unit_ok": 1,
+      "value": 30,
+      "text": "30",
+      "unit_in": "mpa",
+      "unit_out": "MPa",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "material",
+      "key": "MPa；弹性模量",
+      "cleaned": "MPa弹性模量",
+      "unit": "gpa",
+      "samples": [
+        "6"
+      ],
+      "status": "active",
+      "field_id": "mat.elastic_modulus",
+      "field_name": "弹性模量",
+      "score": 0.921,
+      "kw": 0.829,
+      "unit_ok": 1,
+      "value": 6,
+      "text": "6",
+      "unit_in": "gpa",
+      "unit_out": "GPa",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "塔身的柱脚需通过直径",
+      "cleaned": "塔身的柱脚需通过直径",
+      "unit": "mm",
+      "samples": [
+        "4"
+      ],
+      "status": "active",
+      "field_id": "conn.screw_diameter",
+      "field_name": "自攻螺丝直径",
+      "score": 0.998,
+      "kw": 0.93,
+      "unit_ok": 1,
+      "value": 4,
+      "text": "4",
+      "unit_in": "mm",
+      "unit_out": "mm",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.disc_diameter",
+          "field_name": "砝码直径",
+          "score": 0.76
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "自攻螺丝数量不得大于",
+      "cleaned": "自攻螺丝数量不得大于",
+      "unit": "个",
+      "samples": [
+        "8"
+      ],
+      "status": "active",
+      "field_id": "conn.screw_count",
+      "field_name": "自攻螺丝数量",
+      "score": 1,
+      "kw": 0.94,
+      "unit_ok": 1,
+      "value": 8,
+      "text": "8",
+      "unit_in": "个",
+      "unit_out": "个",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "不得大于8个。每使用",
+      "cleaned": "不得大于8个每使用",
+      "unit": "个",
+      "samples": [
+        "1"
+      ],
+      "status": "active",
+      "field_id": "conn.screw_count",
+      "field_name": "自攻螺丝数量",
+      "score": 0.883,
+      "kw": 0.778,
+      "unit_ok": 1,
+      "value": 1,
+      "text": "1",
+      "unit_in": "个",
+      "unit_out": "个",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "每队提供502胶水（",
+      "cleaned": "每队提供502胶水（",
+      "unit": "g",
+      "samples": [
+        "30"
+      ],
+      "status": "active",
+      "field_id": "conn.glue_type",
+      "field_name": "胶水类型",
+      "score": 0.9,
+      "kw": 0.85,
+      "unit_ok": null,
+      "value": null,
+      "text": "30",
+      "unit_in": "g",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "seq.crew_count",
+          "field_name": "队伍人数",
+          "score": 0.51
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "+0.5) 集成竹材",
+      "cleaned": "+0.5)集成竹材",
+      "unit": "根",
+      "samples": [
+        "10"
+      ],
+      "status": "active",
+      "field_id": "conn.bamboo_strip_count",
+      "field_name": "竹条数量",
+      "score": 0.883,
+      "kw": 0.778,
+      "unit_ok": 1,
+      "value": 10,
+      "text": "10",
+      "unit_in": "根",
+      "unit_out": "根",
+      "range_ok": true,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "mat.material_type",
+          "field_name": "材料类型",
+          "score": 0.828
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "502胶水4瓶（规格",
+      "cleaned": "502胶水4瓶（规格",
+      "unit": "g",
+      "samples": [
+        "20"
+      ],
+      "status": "active",
+      "field_id": "conn.glue_type",
+      "field_name": "胶水类型",
+      "score": 0.9,
+      "kw": 0.85,
+      "unit_ok": null,
+      "value": null,
+      "text": "20",
+      "unit_in": "g",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "conn.glue_weight",
+          "field_name": "胶水重量",
+          "score": 0.87
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "dim": "connection",
+      "key": "，在其中一侧额外再挂",
+      "cleaned": "在其中一侧额外再挂",
+      "unit": "个",
+      "samples": [
+        "1"
+      ],
+      "status": "active",
+      "field_id": "load.asymmetric_ratio",
+      "field_name": "不对称加载比例",
+      "score": 0.778,
+      "kw": 0.778,
+      "unit_ok": null,
+      "value": null,
+      "text": "1",
+      "unit_in": "个",
+      "unit_out": "",
+      "range_ok": null,
+      "flags": [],
+      "evidence": [
+        "DECLARED",
+        "SPEC"
+      ],
+      "alts": [
+        {
+          "field_id": "load.extra_weight",
+          "field_name": "额外附加重量",
+          "score": 0.583
+        }
+      ],
+      "reason": ""
+    }
+  ],
+  "by_field": {
+    "geom.tower_height": {
+      "field_id": "geom.tower_height",
+      "field_name": "塔身高度",
+      "values": [
+        {
+          "value": 600,
+          "unit": "mm",
+          "quote": "（1）塔身的高度",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.base_width": {
+      "field_id": "geom.base_width",
+      "field_name": "底面宽度",
+      "values": [
+        {
+          "value": 200,
+          "unit": "mm",
+          "quote": "mm，底面为200×",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.top_width": {
+      "field_id": "geom.top_width",
+      "field_name": "顶面宽度",
+      "values": [
+        {
+          "value": 50,
+          "unit": "mm",
+          "quote": "正方形，顶面为50×",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "crit.tolerance": {
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "values": [
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "区域（可略微压线，超",
+          "dim": "geometry"
+        },
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "罚分：\n\n（1）超出",
+          "dim": "geometry"
+        },
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "行罚分；\n（2）超出",
+          "dim": "geometry"
+        },
+        {
+          "value": 20,
+          "unit": "mm",
+          "quote": "罚系数；\n（3）超出",
+          "dim": "loads"
+        }
+      ],
+      "rows": 4
+    },
+    "geom.cross_arm_length": {
+      "field_id": "geom.cross_arm_length",
+      "field_name": "横担水平总长",
+      "values": [
+        {
+          "value": 500,
+          "unit": "mm",
+          "quote": "横担水平方向总长为",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.cross_arm_elevation": {
+      "field_id": "geom.cross_arm_elevation",
+      "field_name": "横担距地高度",
+      "values": [
+        {
+          "value": 400,
+          "unit": "mm",
+          "quote": "m，横担底部距离地面",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.cross_arm_height": {
+      "field_id": "geom.cross_arm_height",
+      "field_name": "横担高度",
+      "values": [
+        {
+          "value": 85,
+          "unit": "mm",
+          "quote": "400mm，横担高度",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.base_plate_size": {
+      "field_id": "geom.base_plate_size",
+      "field_name": "底板尺寸",
+      "values": [
+        {
+          "value": 300,
+          "unit": "mm",
+          "quote": "底板（图10）尺寸",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "geom.hanging_point_spacing": {
+      "field_id": "geom.hanging_point_spacing",
+      "field_name": "挂载点间距",
+      "values": [
+        {
+          "value": 500,
+          "unit": "mm",
+          "quote": "个挂载点实测距离应为",
+          "dim": "geometry"
+        }
+      ],
+      "rows": 1
+    },
+    "load.weight_per_unit": {
+      "field_id": "load.weight_per_unit",
+      "field_name": "单个荷载重量",
+      "values": [
+        {
+          "value": 2,
+          "unit": "kg",
+          "quote": "9所示，每个砝码重量",
+          "dim": "loads"
+        },
+        {
+          "value": 2,
+          "unit": "kg",
+          "quote": "每个横担端部分别挂载",
+          "dim": "loads"
+        }
+      ],
+      "rows": 2
+    },
+    "load.disc_diameter": {
+      "field_id": "load.disc_diameter",
+      "field_name": "砝码直径",
+      "values": [
+        {
+          "value": 100,
+          "unit": "mm",
+          "quote": "砝码重量2kg，直径",
+          "dim": "loads"
+        },
+        {
+          "value": 40,
+          "unit": "mm",
+          "quote": "直径100mm，厚度",
+          "dim": "loads"
+        }
+      ],
+      "rows": 2
+    },
+    "load.symmetric_pattern": {
+      "field_id": "load.symmetric_pattern",
+      "field_name": "对称加载方式",
+      "values": [
+        {
+          "value": null,
+          "unit": "",
+          "quote": "加载：对称挂载（每边",
+          "dim": "loads"
+        }
+      ],
+      "rows": 1
+    },
+    "load.total_weight": {
+      "field_id": "load.total_weight",
+      "field_name": "荷载总重",
+      "values": [
+        {
+          "value": 4,
+          "unit": "kg",
+          "quote": "的砝码，一级荷载总重",
+          "dim": "loads"
+        },
+        {
+          "value": 6,
+          "unit": "kg",
+          "quote": "的砝码，二级荷载总重",
+          "dim": "loads"
+        }
+      ],
+      "rows": 2
+    },
+    "load.hold_time": {
+      "field_id": "load.hold_time",
+      "field_name": "持荷时间",
+      "values": [
+        {
+          "value": 10,
+          "unit": "s",
+          "quote": "，砝码放置完毕后持荷",
+          "dim": "loads"
+        }
+      ],
+      "rows": 1
+    },
+    "load.asymmetric_ratio": {
+      "field_id": "load.asymmetric_ratio",
+      "field_name": "不对称加载比例",
+      "values": [
+        {
+          "value": null,
+          "unit": "",
+          "quote": "载：不对称挂载（一边",
+          "dim": "loads"
+        },
+        {
+          "value": null,
+          "unit": "",
+          "quote": "（一边4kg，另一边",
+          "dim": "loads"
+        },
+        {
+          "value": null,
+          "unit": "",
+          "quote": "，在其中一侧额外再挂",
+          "dim": "connection"
+        }
+      ],
+      "rows": 3
+    },
+    "load.extra_weight": {
+      "field_id": "load.extra_weight",
+      "field_name": "额外附加重量",
+      "values": [
+        {
+          "value": 2,
+          "unit": "kg",
+          "quote": "其中一侧额外再挂1个",
+          "dim": "loads"
+        }
+      ],
+      "rows": 1
+    },
+    "mat.density": {
+      "field_id": "mat.density",
+      "field_name": "密度",
+      "values": [
+        {
+          "value": 0.8,
+          "unit": "g/cm³",
+          "quote": "考力学性能指标\n密度",
+          "dim": "material"
+        }
+      ],
+      "rows": 1
+    },
+    "mat.tensile_strength": {
+      "field_id": "mat.tensile_strength",
+      "field_name": "抗拉强度",
+      "values": [
+        {
+          "value": 60,
+          "unit": "MPa",
+          "quote": "cm³；顺纹抗拉强度",
+          "dim": "material"
+        }
+      ],
+      "rows": 1
+    },
+    "mat.compressive_strength": {
+      "field_id": "mat.compressive_strength",
+      "field_name": "抗压强度",
+      "values": [
+        {
+          "value": 30,
+          "unit": "MPa",
+          "quote": "MPa；抗压强度",
+          "dim": "material"
+        }
+      ],
+      "rows": 1
+    },
+    "mat.elastic_modulus": {
+      "field_id": "mat.elastic_modulus",
+      "field_name": "弹性模量",
+      "values": [
+        {
+          "value": 6,
+          "unit": "GPa",
+          "quote": "MPa；弹性模量",
+          "dim": "material"
+        }
+      ],
+      "rows": 1
+    },
+    "conn.screw_diameter": {
+      "field_id": "conn.screw_diameter",
+      "field_name": "自攻螺丝直径",
+      "values": [
+        {
+          "value": 4,
+          "unit": "mm",
+          "quote": "塔身的柱脚需通过直径",
+          "dim": "connection"
+        }
+      ],
+      "rows": 1
+    },
+    "conn.screw_count": {
+      "field_id": "conn.screw_count",
+      "field_name": "自攻螺丝数量",
+      "values": [
+        {
+          "value": 8,
+          "unit": "个",
+          "quote": "自攻螺丝数量不得大于",
+          "dim": "connection"
+        },
+        {
+          "value": 1,
+          "unit": "个",
+          "quote": "不得大于8个。每使用",
+          "dim": "connection"
+        }
+      ],
+      "rows": 2
+    },
+    "conn.glue_type": {
+      "field_id": "conn.glue_type",
+      "field_name": "胶水类型",
+      "values": [
+        {
+          "value": null,
+          "unit": "",
+          "quote": "每队提供502胶水（",
+          "dim": "connection"
+        },
+        {
+          "value": null,
+          "unit": "",
+          "quote": "502胶水4瓶（规格",
+          "dim": "connection"
+        }
+      ],
+      "rows": 2
+    },
+    "conn.bamboo_strip_count": {
+      "field_id": "conn.bamboo_strip_count",
+      "field_name": "竹条数量",
+      "values": [
+        {
+          "value": 10,
+          "unit": "根",
+          "quote": "+0.5) 集成竹材",
+          "dim": "connection"
+        }
+      ],
+      "rows": 1
+    }
+  },
+  "constraints": [
+    {
+      "key": "geom.tower_height",
+      "op": null,
+      "value": 600,
+      "unit": "mm",
+      "tol": null,
+      "quote": "（1）塔身的高度",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.base_width",
+      "op": null,
+      "value": 200,
+      "unit": "mm",
+      "tol": null,
+      "quote": "mm，底面为200×",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.top_width",
+      "op": null,
+      "value": 50,
+      "unit": "mm",
+      "tol": null,
+      "quote": "正方形，顶面为50×",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "crit.tolerance",
+      "op": null,
+      "value": 10,
+      "unit": "mm",
+      "tol": null,
+      "quote": "区域（可略微压线，超",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.cross_arm_length",
+      "op": null,
+      "value": 500,
+      "unit": "mm",
+      "tol": null,
+      "quote": "横担水平方向总长为",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.cross_arm_elevation",
+      "op": null,
+      "value": 400,
+      "unit": "mm",
+      "tol": null,
+      "quote": "m，横担底部距离地面",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.cross_arm_height",
+      "op": null,
+      "value": 85,
+      "unit": "mm",
+      "tol": null,
+      "quote": "400mm，横担高度",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.base_plate_size",
+      "op": null,
+      "value": 300,
+      "unit": "mm",
+      "tol": null,
+      "quote": "底板（图10）尺寸",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "crit.tolerance",
+      "op": null,
+      "value": 10,
+      "unit": "mm",
+      "tol": null,
+      "quote": "罚分：\n\n（1）超出",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "crit.tolerance",
+      "op": null,
+      "value": 10,
+      "unit": "mm",
+      "tol": null,
+      "quote": "行罚分；\n（2）超出",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "geom.hanging_point_spacing",
+      "op": null,
+      "value": 500,
+      "unit": "mm",
+      "tol": null,
+      "quote": "个挂载点实测距离应为",
+      "evidence": "DECLARED",
+      "source": "normalize:geometry"
+    },
+    {
+      "key": "load.weight_per_unit",
+      "op": null,
+      "value": 2,
+      "unit": "kg",
+      "tol": null,
+      "quote": "9所示，每个砝码重量",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "crit.tolerance",
+      "op": null,
+      "value": 20,
+      "unit": "mm",
+      "tol": null,
+      "quote": "罚系数；\n（3）超出",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.symmetric_pattern",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "加载：对称挂载（每边",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.weight_per_unit",
+      "op": null,
+      "value": 2,
+      "unit": "kg",
+      "tol": null,
+      "quote": "每个横担端部分别挂载",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.total_weight",
+      "op": null,
+      "value": 4,
+      "unit": "kg",
+      "tol": null,
+      "quote": "的砝码，一级荷载总重",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.hold_time",
+      "op": null,
+      "value": 10,
+      "unit": "s",
+      "tol": null,
+      "quote": "，砝码放置完毕后持荷",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.asymmetric_ratio",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "载：不对称挂载（一边",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.asymmetric_ratio",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "（一边4kg，另一边",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.extra_weight",
+      "op": null,
+      "value": 2,
+      "unit": "kg",
+      "tol": null,
+      "quote": "其中一侧额外再挂1个",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "load.total_weight",
+      "op": null,
+      "value": 6,
+      "unit": "kg",
+      "tol": null,
+      "quote": "的砝码，二级荷载总重",
+      "evidence": "DECLARED",
+      "source": "normalize:loads"
+    },
+    {
+      "key": "mat.tensile_strength",
+      "op": null,
+      "value": 60,
+      "unit": "MPa",
+      "tol": null,
+      "quote": "cm³；顺纹抗拉强度",
+      "evidence": "DECLARED",
+      "source": "normalize:material"
+    },
+    {
+      "key": "mat.compressive_strength",
+      "op": null,
+      "value": 30,
+      "unit": "MPa",
+      "tol": null,
+      "quote": "MPa；抗压强度",
+      "evidence": "DECLARED",
+      "source": "normalize:material"
+    },
+    {
+      "key": "mat.elastic_modulus",
+      "op": null,
+      "value": 6,
+      "unit": "GPa",
+      "tol": null,
+      "quote": "MPa；弹性模量",
+      "evidence": "DECLARED",
+      "source": "normalize:material"
+    },
+    {
+      "key": "conn.screw_diameter",
+      "op": null,
+      "value": 4,
+      "unit": "mm",
+      "tol": null,
+      "quote": "塔身的柱脚需通过直径",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "conn.screw_count",
+      "op": null,
+      "value": 8,
+      "unit": "个",
+      "tol": null,
+      "quote": "自攻螺丝数量不得大于",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "conn.screw_count",
+      "op": null,
+      "value": 1,
+      "unit": "个",
+      "tol": null,
+      "quote": "不得大于8个。每使用",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "conn.glue_type",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "每队提供502胶水（",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "conn.bamboo_strip_count",
+      "op": null,
+      "value": 10,
+      "unit": "根",
+      "tol": null,
+      "quote": "+0.5) 集成竹材",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "conn.glue_type",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "502胶水4瓶（规格",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    },
+    {
+      "key": "load.asymmetric_ratio",
+      "op": null,
+      "value": null,
+      "unit": null,
+      "tol": null,
+      "quote": "，在其中一侧额外再挂",
+      "evidence": "DECLARED",
+      "source": "normalize:connection"
+    }
+  ],
+  "conflicts": [
+    {
+      "field_id": "crit.tolerance",
+      "field_name": "尺寸容差",
+      "values": [
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "区域（可略微压线，超",
+          "dim": "geometry"
+        },
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "罚分：\n\n（1）超出",
+          "dim": "geometry"
+        },
+        {
+          "value": 10,
+          "unit": "mm",
+          "quote": "行罚分；\n（2）超出",
+          "dim": "geometry"
+        },
+        {
+          "value": 20,
+          "unit": "mm",
+          "quote": "罚系数；\n（3）超出",
+          "dim": "loads"
+        }
+      ]
+    },
+    {
+      "field_id": "load.disc_diameter",
+      "field_name": "砝码直径",
+      "values": [
+        {
+          "value": 100,
+          "unit": "mm",
+          "quote": "砝码重量2kg，直径",
+          "dim": "loads"
+        },
+        {
+          "value": 40,
+          "unit": "mm",
+          "quote": "直径100mm，厚度",
+          "dim": "loads"
+        }
+      ]
+    },
+    {
+      "field_id": "load.total_weight",
+      "field_name": "荷载总重",
+      "values": [
+        {
+          "value": 4,
+          "unit": "kg",
+          "quote": "的砝码，一级荷载总重",
+          "dim": "loads"
+        },
+        {
+          "value": 6,
+          "unit": "kg",
+          "quote": "的砝码，二级荷载总重",
+          "dim": "loads"
+        }
+      ]
+    },
+    {
+      "field_id": "conn.screw_count",
+      "field_name": "自攻螺丝数量",
+      "values": [
+        {
+          "value": 8,
+          "unit": "个",
+          "quote": "自攻螺丝数量不得大于",
+          "dim": "connection"
+        },
+        {
+          "value": 1,
+          "unit": "个",
+          "quote": "不得大于8个。每使用",
+          "dim": "connection"
+        }
+      ]
+    }
+  ],
+  "composites": [
+    {
+      "a": "0）尺寸300mm×",
+      "b": "底板（图10）尺寸",
+      "hint": "疑似复合尺寸对（宽×高），需合并为一个尺寸"
+    }
+  ],
+  "pending": [
+    {
+      "key": "0）尺寸300mm×",
+      "status": "pending",
+      "reason": "no_alias",
+      "suggest": [
+        {
+          "field_id": "geom.base_width",
+          "field_name": "底面宽度",
+          "sim": 0.33
+        },
+        {
+          "field_id": "geom.top_width",
+          "field_name": "顶面宽度",
+          "sim": 0.33
+        },
+        {
+          "field_id": "geom.base_plate_size",
+          "field_name": "底板尺寸",
+          "sim": 0.33
+        }
+      ],
+      "alts": null
+    }
+  ]
+}

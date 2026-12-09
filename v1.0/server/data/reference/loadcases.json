@@ -1,0 +1,51 @@
+{
+  "schema": "reference_loadcases",
+  "version": "ref-1.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "source_of_truth": [
+    "server/core/schema.js#LOAD_CASES"
+  ],
+  "g_ms2": 9.80665,
+  "cases": {
+    "level1_4kg_sym": {
+      "kg_left": 2,
+      "kg_right": 2,
+      "hold_s": 10,
+      "label": "一级 4kg 对称"
+    },
+    "level2_6kg_asym": {
+      "kg_left": 4,
+      "kg_right": 2,
+      "hold_s": 10,
+      "label": "二级 6kg 不对称"
+    },
+    "level3_12kg_sym": {
+      "kg_left": 6,
+      "kg_right": 6,
+      "hold_s": 10,
+      "label": "三级 12kg 对称"
+    }
+  },
+  "envelope": {
+    "tower_height_mm": 600,
+    "base_mm": [
+      200,
+      200
+    ],
+    "top_mm": [
+      50,
+      50
+    ],
+    "arm_total_mm": 500,
+    "arm_bottom_mm": 400,
+    "arm_high_mm": 85,
+    "base_plate_mm": [
+      300,
+      300
+    ],
+    "hang_distance_mm": 500,
+    "hang_tol_mm": 10,
+    "screw_d_mm": 4,
+    "screw_max": 8
+  }
+}

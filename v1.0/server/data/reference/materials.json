@@ -1,0 +1,23 @@
+{
+  "schema": "reference_materials",
+  "version": "ref-1.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "source_of_truth": [
+    "server/core/schema.js#MATERIAL_REFERENCE"
+  ],
+  "reference": {
+    "density_g_cm3": 0.8,
+    "tensile_MPa": 60,
+    "compressive_MPa": 30,
+    "E_GPa": 6,
+    "system": "bamboo_custom",
+    "value_kind": "reference",
+    "note": "L3 示例值（word_19 竹材参考值）· 非判据 · 判据数值须由 material 传入"
+  },
+  "derived_allowables": {
+    "poisson_ratio": 0.3,
+    "note": "泊松比与胶接参数为建模假定，待试验标定"
+  },
+  "value_kind": "reference",
+  "note": "参考值不是设计值；使用前须按标定流程确认。"
+}

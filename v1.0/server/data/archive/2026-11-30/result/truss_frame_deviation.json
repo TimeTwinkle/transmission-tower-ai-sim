@@ -1,0 +1,50 @@
+{
+  "frozen": "v1-frozen",
+  "rows": [
+    {
+      "case_id": "C1",
+      "load_case": "level1_4kg_sym",
+      "truss_deflection_mm": 0.43984,
+      "frame_deflection_mm": 0.43994,
+      "rel_err_deflection": 0.00022735540196432562,
+      "truss_stress_MPa": 3.8153,
+      "frame_stress_MPa": 3.7555,
+      "rel_err_stress": 0.015673734699761507,
+      "truss_FZ_N": 9.6404,
+      "frame_FZ_N": 9.6042,
+      "rel_err_reaction": 0.0037550309115803415
+    },
+    {
+      "case_id": "C2",
+      "load_case": "level2_6kg_asym",
+      "truss_deflection_mm": 1.80546,
+      "frame_deflection_mm": 1.80677,
+      "rel_err_deflection": 0.0007255768612984626,
+      "truss_stress_MPa": 7.7537,
+      "frame_stress_MPa": 7.5165,
+      "rel_err_stress": 0.030591846473296685,
+      "truss_FZ_N": 0.2391,
+      "frame_FZ_N": 0.1867,
+      "rel_err_reaction": 0.219155165202844
+    },
+    {
+      "case_id": "C3",
+      "load_case": "level3_12kg_sym",
+      "truss_deflection_mm": 1.31953,
+      "frame_deflection_mm": 1.31983,
+      "rel_err_deflection": 0.00022735367896142334,
+      "truss_stress_MPa": 11.4458,
+      "frame_stress_MPa": 11.2665,
+      "rel_err_stress": 0.01566513480927498,
+      "truss_FZ_N": 28.9211,
+      "frame_FZ_N": 28.8126,
+      "rel_err_reaction": 0.00375158621214267
+    }
+  ],
+  "thresholds": {
+    "rel_err_accept_5pct": 0.05,
+    "rel_err_accept_10pct": 0.1
+  },
+  "pass_5pct": false,
+  "pass_10pct": false
+}

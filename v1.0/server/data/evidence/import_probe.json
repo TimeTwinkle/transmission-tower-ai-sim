@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-11-26T16:55:49.046Z",
+  "gap_vs_preset": [
+    {
+      "file": "original.pdf",
+      "gap": "无文字层（扫描件），OCR 未接入",
+      "needs": "OCR 引擎 tesseract.js / 云端 OCR"
+    },
+    {
+      "file": "original.docx",
+      "gap": "抽出 3419 字但 params=null；数值型实体识别未命中塔高底宽横担长度材料参数",
+      "needs": "regex/NER 参数抽取"
+    },
+    {
+      "file": "requirement/read",
+      "gap": "输出 constraints/verdicts/relations 但无 criteria_list/load_cases 显式字段",
+      "needs": "requirement/read 输出字段对齐"
+    },
+    {
+      "file": "crossing",
+      "gap": "解析器输出字段未映射到内核 design_variables + material + load_case",
+      "needs": "映射层 extractor_params -> engine"
+    }
+  ],
+  "pdf": {
+    "status": "text_layer_absent",
+    "readable_ratio": 0.877,
+    "pages": 12
+  },
+  "docx": {
+    "status": "text_extracted_but_no_params",
+    "text_len": 3419,
+    "head": "河海大学部门文件\n\n河海土木〔2026〕26 号\n\n关于开展河海大学第十九届“奇思妙想”结构竞赛设计的通知\n为营造浓厚的校园文化氛围，培养学生的创造能力和实践能力，增强学生对桥梁美学与设计原理的认知。河海大学土木与交通学院决定举办第十九届“奇思妙想”结构设计竞赛。本次竞赛将评选出特等奖、一等奖、二等奖、三等奖以及最佳心意奖，用来表彰表现突出的团队。\n现将有关注意事项通知如下：\n一、参赛对象\n河海大学全体在校本科生。\n二、参赛说明\n每支参赛队伍由四名同学组成，鼓励跨学院、跨年级的混合队伍，并推荐一名同学担任队长。赛前会组织各参赛队伍领取模型材料及工具，模型制作时间为一到两周。\n三、赛题说明\n本届竞赛赛题详见附件一，请各个参赛队伍仔细阅读赛题内容和评分标准，积极参加备赛。\n四、报名方式\n请有意参赛的同学于2026年11月1日17:00前填写在线报名表格完成报名。为便于赛事沟通及相关信息的发布，"
+  },
+  "requirement_read": {
+    "keys": [
+      "ok",
+      "name",
+      "text_len",
+      "brief",
+      "constraints",
+      "verdicts",
+      "relations",
+      "gate",
+      "boundary",
+      "computed_on",
+      "elapsed_ms"
+    ],
+    "verdicts": 14,
+    "relations": 12
+  },
+  "template": {
+    "nodes": 18,
+    "edges": 56,
+    "metric": {
+      "n_nodes": 18,
+      "n_bars": 56,
+      "total_length_mm": 11527.25,
+      "mass_g": 86.996,
+      "hang_center_distance_mm": 500,
+      "envelope_hang_ok": true,
+      "envelope_top_ok": true,
+      "top_half_mm": 25,
+      "section_area_mm2": 9,
+      "form_note": "横担四棱锥/柱身四棱台口径（markdown_17）；v1.0 96杆/36节点/139g 待按新形式复核"
+    }
+  },
+  "preset_needs": {
+    "material": [
+      "E_GPa",
+      "tensile_MPa",
+      "compressive_MPa",
+      "density_g_cm3"
+    ],
+    "structure": [
+      "preset",
+      "tower_height_mm",
+      "base_width_mm",
+      "top_width_mm",
+      "arm_overhang_mm",
+      "taper_ratio",
+      "section_id"
+    ],
+    "load": [
+      "load_case",
+      "kg_left",
+      "kg_right"
+    ]
+  },
+  "mct": {
+    "sample": "2 nodes 1 bar sample at server/parse/sample.mct",
+    "adapter_status": "MIDAS adapter requires endpoint auth (supports=false)",
+    "needs": "MIDAS adapter auth"
+  }
+}

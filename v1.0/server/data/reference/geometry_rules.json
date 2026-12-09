@@ -1,0 +1,123 @@
+{
+  "schema": "reference_geometry_rules",
+  "version": "ref-1.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "source_of_truth": [
+    "server/design/towerGen.js"
+  ],
+  "envelope": {
+    "tower_height_mm": 600,
+    "base_mm": [
+      200,
+      200
+    ],
+    "top_mm": [
+      50,
+      50
+    ],
+    "arm_total_mm": 500,
+    "arm_bottom_mm": 400,
+    "arm_high_mm": 85,
+    "base_plate_mm": [
+      300,
+      300
+    ],
+    "hang_distance_mm": 500,
+    "hang_tol_mm": 10,
+    "screw_d_mm": 4,
+    "screw_max": 8
+  },
+  "formulas": {
+    "level_z": "z_i = H · i / n，n = layers × bay",
+    "half_width": "b_i = b0 + (b1 − b0) · i / n",
+    "arm_elevation": "横担固定在倒数第二层：z_arm = H · (n−1)/n",
+    "arm_tip": "端部 x = ±(top/2 + arm)，即横担总长 = top + 2·arm"
+  },
+  "derived": {
+    "arm_overhang_mm": 225,
+    "levels": 3,
+    "bay": 1,
+    "layers": 3,
+    "rule": "n = 塔高 / (塔高 − 横担距地)，横担固定在第 n−1 个标高"
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "title": "分层与标高",
+      "code": "design.html L993-L995",
+      "text": "总层数 = 塔层数 L × 每面分格 bay；第 i 层标高 z_i = H·i/(L·bay)，共 L·bay+1 个标高。"
+    },
+    {
+      "id": "R2",
+      "title": "收分与四角点",
+      "code": "design.html L993-L997",
+      "text": "第 i 层半宽 b_i = 底半宽 + (顶半宽−底半宽)·i/层数；每层 4 个角点 (−b,−b)、(b,−b)、(b,b)、(−b,b)。"
+    },
+    {
+      "id": "R3",
+      "title": "节点编号",
+      "code": "design.html L996",
+      "text": "按“层序 → 角点顺时针”顺序编号：底层 4 个为 1–4，每上升一层追加 4 个；横担 4 个节点最后追加。"
+    },
+    {
+      "id": "R4",
+      "title": "主材（柱）",
+      "code": "design.html L1007-L1008",
+      "text": "相邻两层同角点相连，每个分区 4 根主材。"
+    },
+    {
+      "id": "R5",
+      "title": "斜材（X 撑）",
+      "code": "design.html L1009-L1011",
+      "text": "每个分区、每个面同时连两根对角（X 形），即每分区 8 根斜材；旧代码没有单斜/跨层选项。"
+    },
+    {
+      "id": "R6",
+      "title": "横隔（环）",
+      "code": "design.html L1002-L1004",
+      "text": "每个标高层沿 4 个角点闭合一圈，共 4 根横杆。"
+    },
+    {
+      "id": "R7",
+      "title": "横担与挂点",
+      "code": "design.html L1015-L1028",
+      "text": "横担固定在倒数第二层（z_{层数−1}）：左右各一个中点与一个端部挂点，端部 x=±(顶半宽+悬挑)，共 4 个节点、7 根杆。"
+    },
+    {
+      "id": "R8",
+      "title": "支座",
+      "code": "design.html L997",
+      "text": "仅底层 4 个角点设为固定支座；其余节点自由。"
+    },
+    {
+      "id": "R9",
+      "title": "截面分配与求解接口",
+      "code": "towerGen v1.3 / solver",
+      "text": "每根杆显式写 section_id（默认 2x2 竹条）；输出 preset=generic 的节点表、杆件表、fixed_nodes、load_nodes（右挂点、左挂点顺序），求解内核直接吃这张表。"
+    },
+    {
+      "id": "R10",
+      "title": "横担锥杆（v2 起）",
+      "code": "towerGen v1.3 arm_cone",
+      "text": "每个端部连到同层同侧的两个塔身角点（左端→N_ar0/N_ar3，右端→N_ar1/N_ar2），与两根根杆组成平面三角形。锥杆是水平杆，只承水平力与扭矩，不承担竖向荷载，作用是锁住横担平面内的转动。"
+    },
+    {
+      "id": "R11",
+      "title": "横担拉杆（v2 起）",
+      "code": "towerGen v1.3 arm_tie",
+      "text": "每个端部斜拉到上方顶层同侧的两个角点。挂点下压时端部下沉、拉杆变长，杆内为轴拉；横担根杆由“悬臂受弯”变成“吊点受拉”，这是 C-2/C-5 能收敛的关键。若把拉杆改连到下方，杆就变成受压斜撑，细长压杆会先屈曲——这正是按受力重新设计、不照抄模板的理由。"
+    },
+    {
+      "id": "R12",
+      "title": "横隔斜杆（v3 起）",
+      "code": "towerGen v1.3 ring_brace",
+      "text": "每个标高层追加 1 根水平斜杆：偶数层连角点 0–2，奇数层连 1–3。闭合横隔由四边形变成两个三角形，隔板自身可传剪力，提高整体抗扭与抗侧。"
+    },
+    {
+      "id": "R13",
+      "title": "材料用量上限（赛题表1）",
+      "code": "original.docx 表1",
+      "text": "竹杆 930×2×2.0 / 930×3×3.0 / 930×6×1.0 各 10 根；竹皮 1250×430×0.20 / 0.35 各 1 张；502 胶 4 瓶；自攻螺钉 ≤8 颗。原文：参赛队使用的材料仅限于组委会提供的材料——箱形/圆管不在表内，不能当可行方案。"
+    }
+  ]
+}

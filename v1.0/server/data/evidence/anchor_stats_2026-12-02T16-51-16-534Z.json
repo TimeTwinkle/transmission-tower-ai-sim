@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-12-02T16-51-16-534Z",
+  "sample_count": 1,
+  "sample_files": [
+    "_sample_builtin.txt"
+  ],
+  "per_sample": [
+    {
+      "file": "_sample_builtin.txt",
+      "chars": 2607,
+      "summary": {
+        "total": 7,
+        "anchored": 6,
+        "rejected": 1,
+        "not_found": 0,
+        "orphan": 0
+      },
+      "not_trusted": [
+        {
+          "id": "design_init.arm_height_mm",
+          "status": "rejected",
+          "value": 485
+        }
+      ],
+      "anchored_samples": [
+        {
+          "id": "design_init.tower_height_mm",
+          "value": 600,
+          "snippet": "塔身的高度600mm"
+        },
+        {
+          "id": "design_init.screw_count",
+          "value": 8,
+          "snippet": "每组使用的自攻螺丝数量不得大于8个"
+        },
+        {
+          "id": "material.E_GPa",
+          "value": 6,
+          "snippet": "弹性模量 6 GPa"
+        }
+      ],
+      "induction_mode": "llm_induced_verified"
+    }
+  ],
+  "totals": {
+    "total": 7,
+    "anchored": 6,
+    "rejected": 1,
+    "not_found": 0,
+    "orphan": 0
+  },
+  "rates": {
+    "anchored": "85.7%",
+    "rejected": "14.3%",
+    "not_found": "0.0%",
+    "orphan": "0.0%"
+  },
+  "note": "样本量 < 10 时仅记录，不下可信阈值结论；not_found 高 = LLM 编造片段；rejected 高 = 张冠李戴。"
+}

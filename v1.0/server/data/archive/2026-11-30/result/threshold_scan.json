@@ -1,0 +1,30 @@
+{
+  "frozen": "v1-frozen",
+  "scenarios": [
+    {
+      "slenderness_limit": 100,
+      "c3_ratio": 35.5553,
+      "pass_all": false
+    },
+    {
+      "slenderness_limit": 120,
+      "c3_ratio": 35.5553,
+      "pass_all": false
+    },
+    {
+      "slenderness_limit": 150,
+      "c3_ratio": 35.5553,
+      "pass_all": false
+    },
+    {
+      "slenderness_limit": 180,
+      "c3_ratio": 35.5553,
+      "pass_all": false
+    },
+    {
+      "slenderness_limit": 220,
+      "c3_ratio": 35.5553,
+      "pass_all": false
+    }
+  ]
+}

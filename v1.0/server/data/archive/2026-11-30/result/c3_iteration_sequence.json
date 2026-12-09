@@ -1,0 +1,182 @@
+{
+  "frozen_group": "v1-frozen",
+  "generated_at_utc": "2026-11-26T17:06:38.722Z",
+  "load_case": "level2_6kg_asym",
+  "gamma_m": 1.5,
+  "euler_mu": 1,
+  "theory": "C-3: R = σ/σ_cr, σ_cr = π²E/(μL/r)², r=√(I_min/A)；R≤1 通过",
+  "section_ladder": [
+    {
+      "section": "2x2",
+      "ratio": 35.5553,
+      "pass": false,
+      "lambda": 529.1,
+      "A": 4,
+      "I_min": 1.333333,
+      "sigma_cr_MPa": 0.2116,
+      "stress_MPa": 7.5223,
+      "deflection_mm": 1.8055
+    },
+    {
+      "section": "3x3",
+      "ratio": 7.0221,
+      "pass": false,
+      "lambda": 352.7,
+      "A": 9,
+      "I_min": 6.75,
+      "sigma_cr_MPa": 0.476,
+      "stress_MPa": 3.3427,
+      "deflection_mm": 0.8017
+    },
+    {
+      "section": "6x1",
+      "ratio": 94.8125,
+      "pass": false,
+      "lambda": 1058.1,
+      "A": 6,
+      "I_min": 0.5,
+      "sigma_cr_MPa": 0.0529,
+      "stress_MPa": 5.0148,
+      "deflection_mm": 1.2043
+    },
+    {
+      "section": "bark_single",
+      "ratio": 3553.3357,
+      "pass": false,
+      "lambda": 5290.6,
+      "A": 4,
+      "I_min": 0.013333,
+      "sigma_cr_MPa": 0.0021,
+      "stress_MPa": 7.5175,
+      "deflection_mm": 1.8068
+    },
+    {
+      "section": "bark_double",
+      "ratio": 663.1253,
+      "pass": false,
+      "lambda": 3023.2,
+      "A": 7,
+      "I_min": 0.071458,
+      "sigma_cr_MPa": 0.0065,
+      "stress_MPa": 4.2965,
+      "deflection_mm": 1.0324
+    },
+    {
+      "section": "box_5x5x0.4",
+      "ratio": 1.81,
+      "pass": false,
+      "lambda": 162,
+      "A": 7.36,
+      "I_min": 26.1525,
+      "sigma_cr_MPa": 2.2553,
+      "stress_MPa": 4.0821,
+      "deflection_mm": 0.9749
+    },
+    {
+      "section": "box_6x6x0.5",
+      "ratio": 0.8459,
+      "pass": true,
+      "lambda": 135.5,
+      "A": 11,
+      "I_min": 55.9167,
+      "sigma_cr_MPa": 3.2264,
+      "stress_MPa": 2.7293,
+      "deflection_mm": 0.6504
+    },
+    {
+      "section": "box_10x10x1",
+      "ratio": 0.0958,
+      "pass": true,
+      "lambda": 82.6,
+      "A": 36,
+      "I_min": 492,
+      "sigma_cr_MPa": 8.6742,
+      "stress_MPa": 0.8308,
+      "deflection_mm": 0.1956
+    },
+    {
+      "section": "tube_10x1",
+      "ratio": 0.1628,
+      "pass": true,
+      "lambda": 95.4,
+      "A": 28.2743,
+      "I_min": 289.8119,
+      "sigma_cr_MPa": 6.5057,
+      "stress_MPa": 1.0594,
+      "deflection_mm": 0.2506
+    }
+  ],
+  "iteration_path": [
+    {
+      "step": 1,
+      "section": "2x2",
+      "title": "原设计：长细比 150 一刀切判\"通过\"",
+      "note": "简化长细比限值判通过；Euler 复核 λ=529，C-3=35.6，实为假通过",
+      "ratio": 35.5553,
+      "pass": false,
+      "lambda": 529.1,
+      "A": 4,
+      "I_min": 1.333333,
+      "sigma_cr_MPa": 0.2116,
+      "stress_MPa": 7.5223,
+      "deflection_mm": 1.8055
+    },
+    {
+      "step": 2,
+      "section": "3x3",
+      "title": "换用 3x3 竹杆",
+      "note": "I 提升 5×，λ 降到 353，仍失稳（C-3=7.02）",
+      "ratio": 7.0221,
+      "pass": false,
+      "lambda": 352.7,
+      "A": 9,
+      "I_min": 6.75,
+      "sigma_cr_MPa": 0.476,
+      "stress_MPa": 3.3427,
+      "deflection_mm": 0.8017
+    },
+    {
+      "step": 3,
+      "section": "box_5x5x0.4",
+      "title": "改 5×5 箱形（壁厚 0.4mm）",
+      "note": "I 提升到 26.15mm⁴，λ=162，差一点（C-3=1.81）",
+      "ratio": 1.81,
+      "pass": false,
+      "lambda": 162,
+      "A": 7.36,
+      "I_min": 26.1525,
+      "sigma_cr_MPa": 2.2553,
+      "stress_MPa": 4.0821,
+      "deflection_mm": 0.9749
+    },
+    {
+      "step": 4,
+      "section": "box_6x6x0.5",
+      "title": "改 6×6 箱形（壁厚 0.5mm）",
+      "note": "I=55.92mm⁴，λ=135，首次越过临界（C-3=0.85，勉强通过）",
+      "ratio": 0.8459,
+      "pass": true,
+      "lambda": 135.5,
+      "A": 11,
+      "I_min": 55.9167,
+      "sigma_cr_MPa": 3.2264,
+      "stress_MPa": 2.7293,
+      "deflection_mm": 0.6504
+    },
+    {
+      "step": 5,
+      "section": "box_10x10x1",
+      "title": "改 10×10 箱形（壁厚 1.0mm）",
+      "note": "I=492mm⁴，λ=83，C-3=0.10，稳健通过并留富余",
+      "ratio": 0.0958,
+      "pass": true,
+      "lambda": 82.6,
+      "A": 36,
+      "I_min": 492,
+      "sigma_cr_MPa": 8.6742,
+      "stress_MPa": 0.8308,
+      "deflection_mm": 0.1956
+    }
+  ],
+  "conclusion": "同一根控制杆、同一工况，仅改截面：2x2(35.6)→3x3(7.0)→5×5箱(1.81)→6×6箱(0.85通过)→10×10箱(0.10富余)。临界点在 5×5 与 6×6 箱形之间，对应 λ≈150、I≈40mm⁴。"
+}

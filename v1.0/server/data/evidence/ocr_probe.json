@@ -1,0 +1,25 @@
+{
+  "generated_at_utc": "2026-11-27T00:00:00Z",
+  "engine": "tesseract.js",
+  "lang": "chi_sim+eng",
+  "lang_data": "server/intake/tessdata（仓库自带，离线可用，无需外部 API/密钥）",
+  "status": "engine_ok_but_source_resolution_insufficient",
+  "verification": {
+    "original_pdf_pages": 12,
+    "embedded_jpeg_count": 15,
+    "embedded_jpeg_width_px": [290, 299, 511, 480, 374, 480, 640, 345, 226, 169, 365, 430, 456, 471, 38],
+    "effective_dpi_estimate": "A4 页宽 210mm，图片宽约 300–640px → 约 40–70 DPI（OCR 需 ≥300 DPI）",
+    "ocr_elapsed_ms_12_pages": 6614,
+    "avg_confidence_pct": 30,
+    "recognized_chars": 260,
+    "per_page_chars": [31, 66, 62, 0, 1, 0, 18, 47, 3, 12, 19, 1]
+  },
+  "conclusion": "OCR 引擎已真实接入并跑通（tesseract.js + 本地 chi_sim/eng 训练数据，12 页 6.6s，无外部请求、无密钥）。但 original.pdf 内嵌扫描图分辨率仅约 40–70 DPI，识别平均置信度 30%、总字符 260，达不到可用质量。这不是引擎问题，是源文件分辨率问题——任何 OCR（本地或云端）都无法从 50 DPI 图像中还原文字。",
+  "alternatives": [
+    "① 向组委会/指导老师索取 ≥300 DPI 的高清扫描件或电子版原件，届时直接走 /api/intake/ocr（引擎已就绪）",
+    "② 直接使用 original.docx（同批赛题文件，已抽出 3419 字正文，走文字层解析 + 映射层，覆盖率 31%）",
+    "③ 人工录入关键参数（塔高/底宽/横担/材料/分级荷载），系统按 source=extracted 逐项标注"
+  ],
+  "api": "POST /api/intake/ocr {filename, base64, maxPages} → {engine, page_count, pages[], consolidated_text, total_chars, elapsed_ms, note}",
+  "honest_note": "OCR 输出属机器识别草稿，低置信度内容不得作为结论；本作品不会把 OCR 乱码当正文进入计算。"
+}

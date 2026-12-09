@@ -1,0 +1,229 @@
+{
+  "level": 3,
+  "load_case": "level3_12kg_sym",
+  "label": "三级 12kg 对称",
+  "mesh_kind": "generated",
+  "topology": "v3",
+  "model": {
+    "n_nodes": 44,
+    "n_bars": 173,
+    "sections": [
+      "6x1",
+      "3x3",
+      "2x2"
+    ],
+    "levels": 9,
+    "topology": "v3",
+    "load_nodes": [
+      {
+        "id": "42"
+      },
+      {
+        "id": "41"
+      }
+    ]
+  },
+  "responses": {
+    "deflection_mm": 0.8485,
+    "member_stress_MPa": 10.2339,
+    "top_sway_mm": 0.06695,
+    "min_foot_FZ_N": 29.1735,
+    "uplift_N": 0
+  },
+  "criteria": [
+    {
+      "id": "C-1",
+      "name": "柱脚锚固抗拔",
+      "pass": true,
+      "ratio": 0,
+      "ratio_raw": 0,
+      "formula": "R_c1 = max(-FZ_foot) / (n_screws_per_foot * N_pullout)",
+      "threshold": "screw_pullout_N = 100 N / 颗",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "uplift_N": 0,
+        "cap_per_foot": 600,
+        "screws_per_foot": 6,
+        "pullout_per_screw": 100
+      }
+    },
+    {
+      "id": "C-2",
+      "name": "杆件强度",
+      "pass": true,
+      "ratio": 0.5117,
+      "ratio_raw": 0.511695,
+      "formula": "R_c2 = max(|sigma_i|) / sigma_design ; sigma = N/A",
+      "threshold": "sigma_tensile_design = 60 / 1.5 = 40 MPa ; sigma_comp_design = 30 / 1.5 = 20 MPa ; gamma_m = 1.5 为自设分项系数",
+      "source_kind": "MATERIAL_REFERENCE",
+      "inputs_trace": {
+        "sig_max": 10.2339,
+        "tensile_ref": 60,
+        "compressive_ref": 30,
+        "tensile_design": 40,
+        "compressive_design": 20,
+        "gamma_m": 1.5
+      }
+    },
+    {
+      "id": "C-3",
+      "name": "压杆整体稳定",
+      "pass": true,
+      "ratio": 0.9033,
+      "ratio_raw": 0.903317094127412,
+      "formula": "R_c3 = max_i( |N_i| / (pi^2 * E * I_min_i / (mu * L_i)^2) )",
+      "threshold": "sigma_cr = pi^2 * E / (mu * L / r)^2 ; r = sqrt(I_min / A) ; E = 6000 MPa ; mu = 1.0（竖架端夹持/平钧，按面束刚度假定）",
+      "source_kind": "SPEC_MANDATORY",
+      "inputs_trace": {
+        "id": "128",
+        "L_mm": 67.7003,
+        "section_id": "2x2",
+        "I_min": 1.333333,
+        "A": 4,
+        "lambda": 117.2603739452029,
+        "sigma_cr_MPa": 4.306737938750078,
+        "N_N": 15.5614,
+        "stress_MPa": 3.89035,
+        "bars_checked": 119,
+        "E_MPa": 6000,
+        "mu": 1
+      }
+    },
+    {
+      "id": "C-4",
+      "name": "整体抗倾覆",
+      "pass": true,
+      "ratio": 0.0152,
+      "ratio_raw": 0.015151515151515152,
+      "formula": "R_c4 = M_overturn / (M_resist / FS_req)",
+      "threshold": "FS_req = 1.5 ; M_resist = W_total * b_base / 2 ; M_overturn = |M_z_asym|",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "down_N": 29.6664,
+        "uplift_N": 0,
+        "fs_actual": 99,
+        "FS_req": 1.5
+      }
+    },
+    {
+      "id": "C-5",
+      "name": "横担挠度",
+      "pass": true,
+      "ratio": 0.3535,
+      "ratio_raw": 0.3535416666666667,
+      "formula": "R_c5 = delta_hang / delta_allow",
+      "threshold": "delta_allow = H / 250 ; H = FIXED_ENVELOPE.tower_height_mm = 600 mm ; 即 delta_allow = 2.4 mm",
+      "source_kind": "SPEC_MANDATORY",
+      "inputs_trace": {
+        "H_mm": 600,
+        "delta_allow_mm": 2.4,
+        "delta_max_mm": 0.8485
+      }
+    },
+    {
+      "id": "C-6",
+      "name": "胶接节点承载力",
+      "pass": true,
+      "ratio": 0.0689,
+      "ratio_raw": 0.068884,
+      "formula": "R_c6 = max_joint(V_joint) / V_allow",
+      "threshold": "tau_allow = 2 MPa ; glue_area = 400 mm^2 ; 即 V_allow = 800 N",
+      "source_kind": "MODELLING_ASSUMPTION",
+      "inputs_trace": {
+        "glue_tau": 2,
+        "glue_area": 400,
+        "glue_cap_N": 800,
+        "demand_N": 55.1072
+      }
+    }
+  ],
+  "all_pass": true,
+  "focus": {
+    "id": "128",
+    "group": "column",
+    "section": "2x2",
+    "N_N": 15.5614,
+    "L_mm": 67.7,
+    "lambda": 117.2603739452029,
+    "sigma_cr_MPa": 4.306737938750078,
+    "sigma_MPa": 3.89035,
+    "A_mm2": 4,
+    "I_min_mm4": 1.333333,
+    "ratio": 0.9033
+  },
+  "material": {
+    "source": "original.docx 表1 竹材规格及用量上限",
+    "note": "用量上限是\"每类材料的根数/张数\"，不是总质量上限；质量按密度 0.8 g/cm³ 折算，螺丝另计 1 g/颗。",
+    "rows": [
+      {
+        "section": "6x1",
+        "label": "竹杆 930×6×1.0",
+        "allowed": true,
+        "count": 53,
+        "total_length_mm": 7075.47,
+        "max_piece_mm": 282.84,
+        "limit_mm": 9300,
+        "roots_needed": 8,
+        "roots_limit": 10,
+        "capacity_mm": 7440,
+        "waste_mm": 364.53,
+        "mass_g": 33.96,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 8 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "3x3",
+        "label": "竹杆 930×3×3.0",
+        "allowed": true,
+        "count": 57,
+        "total_length_mm": 4775.96,
+        "max_piece_mm": 187.45,
+        "limit_mm": 9300,
+        "roots_needed": 6,
+        "roots_limit": 10,
+        "capacity_mm": 5580,
+        "waste_mm": 804.04,
+        "mass_g": 34.39,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 6 根（锯口按 2 mm/刀计）。"
+      },
+      {
+        "section": "2x2",
+        "label": "竹杆 930×2×2.0",
+        "allowed": true,
+        "count": 63,
+        "total_length_mm": 8954.47,
+        "max_piece_mm": 203.1,
+        "limit_mm": 9300,
+        "roots_needed": 10,
+        "roots_limit": 10,
+        "capacity_mm": 9300,
+        "waste_mm": 345.53,
+        "mass_g": 28.65,
+        "over_piece": false,
+        "over_total": false,
+        "over_roots": false,
+        "pass": true,
+        "note": "10 根 × 930 mm = 9300 mm；实际排料 10 根（锯口按 2 mm/刀计）。"
+      }
+    ],
+    "used_sections": [
+      "6x1",
+      "3x3",
+      "2x2"
+    ],
+    "not_provided": [],
+    "over_sections": [],
+    "total_mass_g": 97,
+    "screw_count": 6,
+    "pass": true
+  },
+  "kernel_sha256": "9a597d22ee6ff4ce667373c30050b1a8e687fefdd344cbfbab12ecb5bc6fa09c",
+  "generated_at_utc": "2026-11-27T03:37:47.062Z"
+}

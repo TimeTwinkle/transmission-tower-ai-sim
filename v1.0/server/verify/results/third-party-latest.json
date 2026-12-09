@@ -1,0 +1,137 @@
+{
+  "suite": "third_party_cross_check",
+  "generated_at_utc": "2026-11-26T15:41:37.791770+00:00",
+  "solver": {
+    "name": "PyNiteFEA",
+    "version": "3.2.1",
+    "module_path": "D:\\hermes\\hermes-agent\\venv\\Lib\\site-packages\\Pynite",
+    "language": "Python 3.11.9",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "evidence_note": "独立第三方开源有限元库，与产品内核（Node/JS）无共享代码或线性代数栈"
+  },
+  "unit_system": "N-mm-MPa",
+  "shared_constants": {
+    "g_m_s2": 9.80665,
+    "E_MPa": 6000.0,
+    "A_mm2": 9.0,
+    "I_mm4": 6.75,
+    "nu": 0.3
+  },
+  "passed": 6,
+  "total": 6,
+  "all_pass": true,
+  "cases": [
+    {
+      "id": "T1",
+      "name": "PyNite 单杆轴向拉伸 δ=FL/(EA)",
+      "basis": "材料力学一维弹性精确解（第三方求解器独立复算）",
+      "formula": "F*L/(E*A)",
+      "expected": 0.054481388888888885,
+      "actual": 0.054481388888888885,
+      "rel_err": 0.0,
+      "tol": 1e-09,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "18fd61ff629984e8",
+      "input": {
+        "L_mm": 300.0,
+        "A_mm2": 9.0,
+        "E_MPa": 6000.0,
+        "F_N": 9.80665,
+        "fix": [
+          "n1:6DOF"
+        ]
+      }
+    },
+    {
+      "id": "T1b",
+      "name": "PyNite 单杆轴力 N=F",
+      "basis": "截面法平衡",
+      "formula": "N = F",
+      "expected": 9.80665,
+      "actual": 9.80665,
+      "rel_err": 0.0,
+      "tol": 1e-07,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "1811b385329ac14a",
+      "input": {
+        "F_N": 9.80665
+      }
+    },
+    {
+      "id": "T2",
+      "name": "PyNite 悬臂梁端部横向挠度 δ=PL³/(3EI)",
+      "basis": "Euler-Bernoulli 梁理论（三次形函数单元节点位移精确）",
+      "formula": "P*L^3/(3*E*I)",
+      "expected": 0.8071316872427984,
+      "actual": 0.8071316872427985,
+      "rel_err": 1.375516588151474e-16,
+      "tol": 1e-09,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "194a3ef875549b6f",
+      "input": {
+        "L_mm": 100.0,
+        "I_mm4": 6.75,
+        "E_MPa": 6000.0,
+        "P_N": 0.0980665
+      }
+    },
+    {
+      "id": "T3a",
+      "name": "PyNite 铰接桁架斜杆轴力 |N|=P/(2sinθ)（受压）",
+      "basis": "节点 C 竖向平衡（静定唯一解，梁单元端部铰释放）",
+      "formula": "|P/(2*sinθ)|；PyNite 约定拉力为正故输出 +7.071，Node 桁架求解器约定压力为负输出 -7.071，此处按绝对值核对",
+      "expected": 7.0710678118654755,
+      "actual": 7.0710678118654755,
+      "rel_err": 0.0,
+      "tol": 1e-07,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "fbfd9436097f46c7",
+      "input": {
+        "a_mm": 100.0,
+        "h_mm": 100.0,
+        "P_N": 10.0,
+        "releases": "Ry/Rz both ends (Rx retained)",
+        "signed_pynite_N": 7.0710678118654755,
+        "sign_convention": "tension +"
+      }
+    },
+    {
+      "id": "T3b",
+      "name": "PyNite 桁架顶点竖向位移（变形协调封闭解）",
+      "basis": "ΔL/sinθ",
+      "formula": "|N|*L/(E*A)/sinθ",
+      "expected": 0.02618914004394621,
+      "actual": 0.026189140043946204,
+      "rel_err": 2.6495310240288696e-16,
+      "tol": 1e-07,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "e4bdf638b393ce33",
+      "input": {
+        "a_mm": 100.0,
+        "h_mm": 100.0,
+        "P_N": 10.0
+      }
+    },
+    {
+      "id": "T3c",
+      "name": "PyNite 出平面稳定杆轴力为 0",
+      "basis": "面内对称荷载下 uy=0",
+      "formula": "N_DC = 0",
+      "expected": 0.0,
+      "actual": 0.0,
+      "rel_err": 0.0,
+      "tol": 1e-07,
+      "pass": true,
+      "evidence_level": "THIRD_PARTY_SOLVER",
+      "input_hash": "f63bf847167ba345",
+      "input": {
+        "geometry": "planar-plus-out-of-plane"
+      }
+    }
+  ]
+}
