@@ -1,0 +1,174 @@
+{
+  "schema": "constraint_schema",
+  "version": "2.1",
+  "kind": "META",
+  "generated_at": "2026-12-05",
+  "note": "本文件只定义『有哪些约束、长什么样、用什么卡片呈现』，不含任何具体值。值分两类来源：前置约束（Gate）与抽取后约束（Instance）。",
+  "generate_order": "先有本文件（元定义）→ 文档过 Gate → 按 facts_meta 抽取生成 instance → 按 instance 装配卡片 → 卡片可调 → 生成结构 → 加载 → 判据复算。",
+  "card_block": {
+    "note": "卡片由 facts_meta / design_meta 自动生成，不手写页面。",
+    "controls": {
+      "slider": "范围型数值，左右拖动",
+      "increment": "步进型数值，可增减",
+      "select": "枚举，下拉选择",
+      "input": "精确数值输入",
+      "toggle": "布尔开关"
+    },
+    "recommend_order": ["DECLARED", "STANDARD", "DERIVED", "ASSUMPTION"],
+    "recommend_note": "DECLARED=赛题明文；STANDARD=规范推荐；DERIVED=判据反推；ASSUMPTION=建模假定。按顺序取第一个可用值。",
+    "show_when": {
+      "facts": "二级实例有这个字段才显示卡片；没有则留库不显示",
+      "always": "始终显示（设计变量）"
+    }
+  },
+  "refs": {
+    "field_registry": "server/data/param/field_registry_v1.json",
+    "criteria": "server/data/reference/criteria.json",
+    "criteria_provenance": "server/data/reference/criteria_provenance_map.json",
+    "sections": "server/data/reference/sections.json",
+    "materials": "server/data/reference/materials.json",
+    "loadcases": "server/data/reference/loadcases.json",
+    "stability_curves": "server/data/reference/stability_curves.json",
+    "contest_corpus": "server/data/reference/contest_corpus.json"
+  },
+  "coverage": {
+    "note": "字段集不是固定值，而是随纳入文件增长的并集。当前 facts_meta 的 35 项只来自河海一份赛题，不是全集。",
+    "sampled_files": [
+      { "file": "河海 2026", "type": "赛题 DOCX", "field_count": 35, "status": "已抽取" },
+      { "file": "中南第 5 届", "type": "赛题 PDF", "field_count": 16, "status": "已抽取（16 字段）" },
+      { "file": "全国 2019", "type": "赛题扫描件", "field_count": 4, "status": "已抽取（4 字段 + 6 原始标注）" },
+      { "file": "吉林 2019", "type": "赛题 OCR", "field_count": 5, "status": "已抽取（归并后 5 字段）" },
+      { "file": "DL/T 5154-2012", "type": "国标", "field_count": null, "status": "判据章节已取" },
+      { "file": "GB 50545-2010", "type": "国标", "field_count": null, "status": "设计方法章节已取" },
+      { "file": "GB 50017-2017", "type": "国标", "field_count": null, "status": "稳定章节已取" },
+      { "file": "GB 50005-2017", "type": "国标", "field_count": null, "status": "材料章节已取" }
+    ],
+    "current_union_fields": 47,
+    "numeric_candidates_union": 47,
+    "union_report": "server/data/reference/field-union-cleaned.json",
+    "assembly_matrix": "server/data/reference/field-assembly-matrix.json",
+    "growth_rule": "新文件纳入 → L-C 抽取 → 与 facts_meta 去重合并 → 字段集增长。不同赛题只装配自己有的字段。"
+  },
+  "gate": {
+    "note": "前置约束：没拿到文档前就准备好。用途只有一个——判断这份文件是不是『输电塔约束文档』，决定放不放行。",
+    "keyword_seed_ref": "server/data/reference/contest_corpus.json#keyword_seed",
+    "threshold": 0.25,
+    "doc_features": [
+      "出现输电塔/杆塔/格构/横担/塔身等结构词",
+      "出现塔高/底宽/顶宽/截面/挂点/荷载等尺寸词",
+      "出现竹条/竹皮/砝码/柱脚/螺钉等赛题材料与加载词",
+      "存在 ≥/≤/范围 型约束表述"
+    ],
+    "output_contract": "{ is_constraint_doc, score, hits[], missing[], threshold }",
+    "rule": "score ≥ threshold → 放行进入抽取；否则拒绝并说明缺哪些特征。"
+  },
+  "facts_meta": {
+    "note": "抽取后约束的元定义 + 卡片定义。当前 35 项仅来自河海一份样本，不是全集；字段集随纳入文件增长（见 coverage）。",
+    "geometry": [
+      { "id": "tower_height_mm", "label": "塔身高度", "unit": "mm", "type": "number", "range": [100, 5000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "base_width_mm", "label": "底面边长", "unit": "mm", "type": "number", "range": [20, 2000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "top_width_mm", "label": "顶面边长", "unit": "mm", "type": "number", "range": [10, 2000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "arm_total_mm", "label": "横担水平总长", "unit": "mm", "type": "number", "range": [50, 3000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "arm_bottom_mm", "label": "横担底部离地", "unit": "mm", "type": "number", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "arm_height_mm", "label": "横担高度", "unit": "mm", "type": "number", "range": [0, 500], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "base_plate_mm", "label": "底板尺寸", "unit": "mm", "type": "range2", "range": [0, 2000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hang_distance_mm", "label": "挂点中心距", "unit": "mm", "type": "number", "range": [0, 3000], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hang_tolerance_mm", "label": "挂点距离容差", "unit": "mm", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "overrun_penalty_mm", "label": "超尺寸罚分阈值", "unit": "mm", "type": "number", "range": [0, 200], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "overrun_penalty2_mm", "label": "超尺寸罚分阈值(第二处)", "unit": "mm", "type": "number", "range": [0, 200], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "load_area_mm", "label": "加载区域尺寸", "unit": "mm", "type": "number", "range": [0, 2000], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "clearance_depth_mm", "label": "净空深度", "unit": "mm", "type": "number", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "slider", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "base_plate_thickness_mm", "label": "底板厚度", "unit": "mm", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hang_distance_range_mm", "label": "挂点距离范围", "unit": "mm", "type": "range2", "range": [0, 3000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hang_point_levels_mm", "label": "挂点标高组", "unit": "mm", "type": "array", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "touch_rod_mm", "label": "触碰杆尺寸", "unit": "mm", "type": "array", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "base_platform_mm", "label": "底板安置台", "unit": "mm", "type": "number", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "rotation_platform_mm", "label": "旋转台尺寸", "unit": "mm", "type": "array", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 10, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" }
+    ],
+    "loads": [
+      { "id": "weight_kg", "label": "单个砝码重量", "unit": "kg", "type": "number", "range": [0.1, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "weight_diameter_mm", "label": "砝码直径", "unit": "mm", "type": "number", "range": [0, 1000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "weight_thickness_mm", "label": "砝码厚度", "unit": "mm", "type": "number", "range": [0, 1000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "symmetric_each_kg", "label": "对称挂载每边", "unit": "kg", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "arm_end_each_kg", "label": "横担端部各挂", "unit": "kg", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "level1_total_kg", "label": "一级荷载总重", "unit": "kg", "type": "number", "range": [0, 500], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hold_time_s", "label": "持荷时间", "unit": "s", "type": "number", "range": [1, 600], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "asym_heavy_kg", "label": "不对称重侧", "unit": "kg", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "asym_light_kg", "label": "不对称轻侧", "unit": "kg", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "extra_weight_count", "label": "额外挂载个数", "unit": "个", "type": "int", "range": [0, 20], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "level2_total_kg", "label": "二级荷载总重", "unit": "kg", "type": "number", "range": [0, 500], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "load_penalty_mm", "label": "加载罚分阈值", "unit": "mm", "type": "number", "range": [0, 200], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "load_levels_N", "label": "分级荷载(N)", "unit": "N", "type": "array", "range": [0, 5000], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "hold_time2_s", "label": "第二持荷时间", "unit": "s", "type": "number", "range": [1, 600], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" }
+    ],
+    "material": [
+      { "id": "density_g_cm3", "label": "密度", "unit": "g/cm3", "type": "number", "range": [0.1, 20], "source_rule": "MATERIAL_REFERENCE", "control": "input", "step": 0.1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "tensile_MPa", "label": "顺纹抗拉强度", "unit": "MPa", "type": "number", "range": [1, 2000], "source_rule": "MATERIAL_REFERENCE", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "compressive_MPa", "label": "抗压强度", "unit": "MPa", "type": "number", "range": [1, 2000], "source_rule": "MATERIAL_REFERENCE", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "E_GPa", "label": "弹性模量", "unit": "GPa", "type": "number", "range": [0.1, 1000], "source_rule": "MATERIAL_REFERENCE", "control": "input", "step": 0.1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" }
+    ],
+    "connection": [
+      { "id": "screw_d_mm", "label": "自攻螺钉直径", "unit": "mm", "type": "number", "range": [1, 20], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "screw_max", "label": "柱脚螺钉数量上限", "unit": "颗", "type": "int", "range": [0, 50], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "screw_per_use", "label": "每次使用螺钉数", "unit": "颗", "type": "int", "range": [0, 20], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "glue_g", "label": "502 胶水配额", "unit": "g", "type": "number", "range": [0, 500], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "bamboo_rod_count", "label": "集成竹材根数", "unit": "根", "type": "int", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "glue_spec_g", "label": "502 胶水规格", "unit": "g", "type": "number", "range": [0, 500], "source_rule": "CONTEST_DECLARED", "control": "input", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "extra_side_count", "label": "单侧额外挂载数", "unit": "个", "type": "int", "range": [0, 20], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "make_time_h", "label": "制作时间", "unit": "h", "type": "number", "range": [0, 48], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 0.5, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "install_time_min", "label": "安装时限", "unit": "min", "type": "number", "range": [0, 120], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" },
+      { "id": "dimension_tolerance_mm", "label": "尺寸公差", "unit": "mm", "type": "number", "range": [0, 100], "source_rule": "CONTEST_DECLARED", "control": "increment", "step": 1, "recommend": "DECLARED>STANDARD>DERIVED>ASSUMPTION", "show_when": "facts" }
+    ]
+  },
+  "design_meta": {
+    "note": "设计变量元定义 + 卡片定义：人可改、内核可优化。始终显示，带推荐值规则。",
+    "vars": [
+      { "id": "taper_ratio", "label": "收分比", "unit": "—", "type": "number", "range": [0.05, 0.25], "control": "slider", "step": 0.001, "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "arm_overhang_mm", "label": "横担悬挑", "unit": "mm", "type": "number", "range": [120, 280], "control": "slider", "step": 1, "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "arm_height_mm", "label": "横担构造高", "unit": "mm", "type": "number", "range": [60, 110], "control": "slider", "step": 1, "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "section_id", "label": "杆件截面", "unit": "—", "type": "enum", "enum_ref": "sections", "control": "select", "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "levels", "label": "塔身层数", "unit": "层", "type": "int", "range": [2, 30], "control": "increment", "step": 1, "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "screw_count", "label": "柱脚螺钉数", "unit": "颗", "type": "int", "range": [0, 8], "control": "increment", "step": 1, "recommend": "DERIVED>STANDARD>ASSUMPTION", "show_when": "always" },
+      { "id": "kg_left", "label": "左挂点荷载", "unit": "kg", "type": "number", "range": [0, 10], "control": "slider", "step": 0.5, "recommend": "DECLARED>DERIVED>ASSUMPTION", "show_when": "always" },
+      { "id": "kg_right", "label": "右挂点荷载", "unit": "kg", "type": "number", "range": [0, 10], "control": "slider", "step": 0.5, "recommend": "DECLARED>DERIVED>ASSUMPTION", "show_when": "always" }
+    ]
+  },
+  "criteria_meta": {
+    "note": "判据元定义：公式、依赖字段、不可判定条件。阈值数值不在此处写死，由 source_doc 指向的规范或赛题实例注入。",
+    "items": [
+      { "id": "C-1", "name": "柱脚脱开", "inputs": ["screw_pullout_N", "screw_count", "screw_d_mm"], "threshold_form": { "screw_pullout_N": { "op": "≤", "unit": "N" }, "screw_max": { "op": "≤", "unit": "颗" } }, "source_doc": ["DL/T 5154-2012 §7.5", "DL/T 5154-2012 §8.2"], "evidence": "STANDARD_TOPIC", "undecidable_when": "缺单颗抗拔力或螺钉数量" },
+      { "id": "C-2", "name": "强度超限", "inputs": ["tensile_MPa", "compressive_MPa", "gamma_R"], "threshold_form": { "tensile_MPa": { "op": "≤", "unit": "MPa" }, "compressive_MPa": { "op": "≤", "unit": "MPa" } }, "source_doc": ["DL/T 5154-2012 §4", "DL/T 5154-2012 §6.1", "GB 50545-2010 §11.1.3", "GB 50005-2017 §4.3.1"], "evidence": "STANDARD_CITED", "undecidable_when": "缺材料强度设计值或抗力分项系数" },
+      { "id": "C-3", "name": "压杆失稳", "inputs": ["E_GPa", "compressive_MPa", "lambda", "curve"], "threshold_form": { "euler_ratio_max": { "op": "≤", "unit": "—" } }, "source_doc": ["GB 50017-2017 §7.2.1/7.2.3/7.2.4", "GB 50005-2017 §4.3.17", "DL/T 5154-2012 前言：长细比 200"], "evidence": "STANDARD_CITED", "undecidable_when": "缺 E、抗压设计值或稳定曲线" },
+      { "id": "C-4", "name": "整体倾覆", "inputs": ["overturn_FS_min", "reactions"], "threshold_form": { "FS_min": { "op": "≥", "unit": "—" } }, "source_doc": ["DL/T 5154-2012 §5.1", "GB 50545-2010 §12"], "evidence": "STANDARD_TOPIC", "undecidable_when": "缺抗倾覆稳定系数" },
+      { "id": "C-5", "name": "横担挠度", "inputs": ["deflection_ratio_den", "H_mm"], "threshold_form": { "limit": { "op": "≤", "unit": "mm", "expr": "H/ratio_den" } }, "source_doc": ["GB 50545-2010 §11.1.3/11.2", "GB 50005-2017 §4.3.15", "DL/T 5154-2012 §6.1"], "evidence": "STANDARD_CITED", "undecidable_when": "缺挠度限值分母或构件高度" },
+      { "id": "C-6", "name": "胶接不足", "inputs": ["glue_shear_MPa", "glue_area_mm2"], "threshold_form": { "glue_shear_MPa": { "op": "≤", "unit": "MPa" } }, "source_doc": ["GB 50005-2017 §4.3.6-4", "CECS 竹结构轻型框架建筑技术规程"], "evidence": "STANDARD_CITED", "undecidable_when": "缺胶接抗剪强度或胶接面积" }
+    ]
+  },
+  "instance": {
+    "note": "抽取后约束的实例由 instance-store 动态生成：编号、目录、文件名全部运行时产生，不写死。",
+    "store": "server/intake/instance-store.js",
+    "dir_template": "server/data/instances/<instance_id>/",
+    "id_format": "INS-<yyyymmdd-HHMMSS>-<sha256前8>",
+    "files": ["source.json", "constraints.json"],
+    "extraction_rule": "L-C 抽取输出按 facts_meta 的 id 落值；读不到即 UNRESOLVED，禁止套默认值。",
+    "threshold_source": "判据阈值按 source_doc 从规范库或赛题实例注入；规范未给即 UNRESOLVED，该判据标 undecidable。"
+  },
+  "validation": {
+    "note": "卡规规则：元定义不含值；实例值越界报红；阈值缺失标不可判定。",
+    "rules": [
+      { "id": "V-1", "target": "facts_meta/design_meta", "rule": "本文件任何字段不得含 value；出现即违规", "severity": "error" },
+      { "id": "V-2", "target": "instance", "rule": "值必须来自 cases 或 L-C 抽取；不得由 schema 提供默认值", "severity": "error" },
+      { "id": "V-3", "target": "instance", "rule": "值必须落在 facts_meta 的 range 内，否则 OUT_OF_RANGE", "severity": "error" },
+      { "id": "V-4", "target": "criteria", "rule": "阈值缺失时该判据标 undecidable，不按通过处理", "severity": "warn" },
+      { "id": "V-5", "target": "instance", "rule": "每项必须有 source 与 evidence；无出处的值不得进入 L-D 复算", "severity": "error" },
+      { "id": "V-6", "target": "cards", "rule": "卡片按 show_when 装配：facts 型字段在实例缺失时留库不显示；design 型始终显示", "severity": "warn" },
+      { "id": "V-7", "target": "cards", "rule": "推荐值按 recommend 顺序取第一个可用档位，并在卡上标注档位", "severity": "warn" }
+    ]
+  },
+  "consumers": {
+    "gate": { "input": "文档文本", "output": "{ is_constraint_doc, score, hits, missing }", "impl": "server/intake/doc-classifier.js" },
+    "L-C_extract": { "input": "文档文本/图（经 L-A 读取）", "output": "instance.facts（按 facts_meta.id 落值）+ unresolved[]", "impl": "server/agent + extract-vision" },
+    "L-D_solve": { "input": "instance.facts + design + criteria_meta", "output": "响应 + 判据结论（pass/fail/undecidable）", "impl": "server/kernel" },
+    "cards": { "input": "instance.facts", "output": "按 show_when 装配的卡片列表", "impl": "由 facts_meta/design_meta 自动生成" }
+  }
+}

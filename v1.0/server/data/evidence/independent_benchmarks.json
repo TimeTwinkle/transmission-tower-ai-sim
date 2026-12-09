@@ -1,0 +1,358 @@
+{
+  "frozen": "v1-frozen",
+  "closed_form_benchmarks": {
+    "generated_at": "2026-11-26T15:41:32.992Z",
+    "node": "v24.18.1",
+    "schema_version": "1.0",
+    "summary": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "all_pass": true
+    },
+    "evidence_legend": {
+      "CLOSED_FORM": "解析封闭解（材料力学/梁理论/平衡）",
+      "EQUILIBRIUM": "整体平衡弱检验",
+      "SECOND_SOLVER_INDEP_CODE": "同语言独立代码路径第二求解器（强度低于第三方 OpenSees）",
+      "THIRD_PARTY_SOLVER": "第三方独立求解器（OpenSees/CalculiX）",
+      "PHYSICAL_TEST": "实物试验确认（本项目未执行，标未确认）"
+    },
+    "cases": [
+      {
+        "id": "B1a",
+        "name": "单杆轴向拉伸 端部位移 δ=FL/(EA)",
+        "basis": "材料力学一维弹性精确解",
+        "formula": "F*L/(E*A) = 9.80665*300/(6000*9)",
+        "expected": 0.054481388888888885,
+        "actual": 0.05448,
+        "rel_err": 0.00002549290532436049,
+        "tol": 0.01,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "a012041dd564f35a"
+      },
+      {
+        "id": "B1b",
+        "name": "单杆轴向拉伸 轴力 N=F",
+        "basis": "截面法平衡（内核 N_N 输出保留 4 位小数，容差按输出精度设定）",
+        "formula": "N = kg*g",
+        "expected": 9.80665,
+        "actual": 9.8066,
+        "rel_err": 0.000005098581064877759,
+        "tol": 0.0001,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "a3dcd9286d32ac85"
+      },
+      {
+        "id": "B1c",
+        "name": "单杆轴向拉伸 应力 σ=F/A",
+        "basis": "轴向应力定义",
+        "formula": "F/A",
+        "expected": 1.0896277777777776,
+        "actual": 1.0896,
+        "rel_err": 0.00002549290532441144,
+        "tol": 0.01,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "7050c87a67295f1a"
+      },
+      {
+        "id": "B2",
+        "name": "悬臂梁端部横向挠度 δ=PL³/(3EI)",
+        "basis": "Euler-Bernoulli 梁理论（三次形函数单元对此工况节点位移精确）",
+        "formula": "P*L^3/(3*E*I) = 0.098067*100^3/(3*6000*6.75)",
+        "expected": 0.8071316872427984,
+        "actual": 0.80713,
+        "rel_err": 0.0000020904182366184476,
+        "tol": 0.01,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "c45b5019b4e2884f"
+      },
+      {
+        "id": "B3",
+        "name": "独立桁架求解器 主杆轴向 δ=FL/(EA)（稳定杆零力）",
+        "basis": "材料力学精确解（第二求解器）",
+        "formula": "F*L/(E*A)",
+        "expected": 0.054481388888888885,
+        "actual": 0.05448138888888887,
+        "rel_err": 2.5472529410212484e-16,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "96fab5967199e81e"
+      },
+      {
+        "id": "B3b",
+        "name": "独立桁架求解器 稳定杆轴力为 0（解耦验证）",
+        "basis": "对称构造下横向位移为 0",
+        "formula": "N_stab = 0",
+        "expected": 0,
+        "actual": 2.369812591289273e-15,
+        "rel_err": 2.369812591289273e-15,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "0418bd8e557789d7"
+      },
+      {
+        "id": "B5",
+        "name": "双求解器交叉核对（同一轴向问题：6DOF 梁 vs 3DOF 铰接桁架）",
+        "basis": "独立代码路径；约束差异由 B3b 零力证明不影响主杆",
+        "formula": "|δ_frame - δ_truss| / δ_truss",
+        "expected": 0.05448138888888887,
+        "actual": 0.05448,
+        "rel_err": 0.000025492905324105775,
+        "tol": 0.0001,
+        "pass": true,
+        "evidence_level": "SECOND_SOLVER_INDEP_CODE",
+        "input_hash": "a56a0cc24a4150ee"
+      },
+      {
+        "id": "B4a",
+        "name": "静定桁架节点法 斜杆轴力 N=P/(2sinθ)",
+        "basis": "节点 C 竖向平衡（静定，唯一解）",
+        "formula": "-P/(2*sinθ), sinθ=0.707107",
+        "expected": -7.0710678118654755,
+        "actual": -7.071067811865475,
+        "rel_err": 1.25607396694702e-16,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "48da165f0fc5126a"
+      },
+      {
+        "id": "B4b",
+        "name": "静定桁架 顶点竖向位移（变形协调封闭解）",
+        "basis": "ΔL/sinθ，ΔL=|N|L/(EA)",
+        "formula": "|N|*L/(E*A)/sinθ",
+        "expected": 0.02618914004394621,
+        "actual": 0.026189140043946204,
+        "rel_err": 2.6495310240288696e-16,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "48da165f0fc5126a"
+      },
+      {
+        "id": "B4c",
+        "name": "出平面稳定杆轴力为 0（3D 机构约束不改变面内解析解）",
+        "basis": "面内对称荷载下 uy=0",
+        "formula": "N_DC = 0",
+        "expected": 0,
+        "actual": 0,
+        "rel_err": 0,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "f63bf847167ba345"
+      },
+      {
+        "id": "B6",
+        "name": "整体平衡 ΣFZ=0（反力和=外荷载）",
+        "basis": "牛顿第三定律 / 弱平衡检验",
+        "formula": "ΣR_FZ - P_applied = 0",
+        "expected": 58.8399,
+        "actual": 58.8399,
+        "rel_err": 0,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "EQUILIBRIUM",
+        "input_hash": "8f2a5f1ccb0ab7d4"
+      },
+      {
+        "id": "B7",
+        "name": "Euler 临界力参考值冻结 N_cr=π²EI/(μL)²",
+        "basis": "弹性稳定理论（供 LBA 特征值对照）",
+        "formula": "π²*E*I/(μL)²",
+        "expected": 4.441323,
+        "actual": 4.441322,
+        "rel_err": 2.2515813401808417e-7,
+        "tol": 0.00001,
+        "pass": true,
+        "evidence_level": "CLOSED_FORM",
+        "input_hash": "921169eaa90bf647"
+      }
+    ]
+  },
+  "third_party_pynite": {
+    "suite": "third_party_cross_check",
+    "generated_at_utc": "2026-11-26T15:41:37.791770+00:00",
+    "solver": {
+      "name": "PyNiteFEA",
+      "version": "3.2.1",
+      "module_path": "D:\\hermes\\hermes-agent\\venv\\Lib\\site-packages\\Pynite",
+      "language": "Python 3.11.9",
+      "platform": "Windows-10-10.0.26200-SP0",
+      "evidence_note": "独立第三方开源有限元库，与产品内核（Node/JS）无共享代码或线性代数栈"
+    },
+    "unit_system": "N-mm-MPa",
+    "shared_constants": {
+      "g_m_s2": 9.80665,
+      "E_MPa": 6000,
+      "A_mm2": 9,
+      "I_mm4": 6.75,
+      "nu": 0.3
+    },
+    "passed": 6,
+    "total": 6,
+    "all_pass": true,
+    "cases": [
+      {
+        "id": "T1",
+        "name": "PyNite 单杆轴向拉伸 δ=FL/(EA)",
+        "basis": "材料力学一维弹性精确解（第三方求解器独立复算）",
+        "formula": "F*L/(E*A)",
+        "expected": 0.054481388888888885,
+        "actual": 0.054481388888888885,
+        "rel_err": 0,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "18fd61ff629984e8",
+        "input": {
+          "L_mm": 300,
+          "A_mm2": 9,
+          "E_MPa": 6000,
+          "F_N": 9.80665,
+          "fix": [
+            "n1:6DOF"
+          ]
+        }
+      },
+      {
+        "id": "T1b",
+        "name": "PyNite 单杆轴力 N=F",
+        "basis": "截面法平衡",
+        "formula": "N = F",
+        "expected": 9.80665,
+        "actual": 9.80665,
+        "rel_err": 0,
+        "tol": 1e-7,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "1811b385329ac14a",
+        "input": {
+          "F_N": 9.80665
+        }
+      },
+      {
+        "id": "T2",
+        "name": "PyNite 悬臂梁端部横向挠度 δ=PL³/(3EI)",
+        "basis": "Euler-Bernoulli 梁理论（三次形函数单元节点位移精确）",
+        "formula": "P*L^3/(3*E*I)",
+        "expected": 0.8071316872427984,
+        "actual": 0.8071316872427985,
+        "rel_err": 1.375516588151474e-16,
+        "tol": 1e-9,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "194a3ef875549b6f",
+        "input": {
+          "L_mm": 100,
+          "I_mm4": 6.75,
+          "E_MPa": 6000,
+          "P_N": 0.0980665
+        }
+      },
+      {
+        "id": "T3a",
+        "name": "PyNite 铰接桁架斜杆轴力 |N|=P/(2sinθ)（受压）",
+        "basis": "节点 C 竖向平衡（静定唯一解，梁单元端部铰释放）",
+        "formula": "|P/(2*sinθ)|；PyNite 约定拉力为正故输出 +7.071，Node 桁架求解器约定压力为负输出 -7.071，此处按绝对值核对",
+        "expected": 7.0710678118654755,
+        "actual": 7.0710678118654755,
+        "rel_err": 0,
+        "tol": 1e-7,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "fbfd9436097f46c7",
+        "input": {
+          "a_mm": 100,
+          "h_mm": 100,
+          "P_N": 10,
+          "releases": "Ry/Rz both ends (Rx retained)",
+          "signed_pynite_N": 7.0710678118654755,
+          "sign_convention": "tension +"
+        }
+      },
+      {
+        "id": "T3b",
+        "name": "PyNite 桁架顶点竖向位移（变形协调封闭解）",
+        "basis": "ΔL/sinθ",
+        "formula": "|N|*L/(E*A)/sinθ",
+        "expected": 0.02618914004394621,
+        "actual": 0.026189140043946204,
+        "rel_err": 2.6495310240288696e-16,
+        "tol": 1e-7,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "e4bdf638b393ce33",
+        "input": {
+          "a_mm": 100,
+          "h_mm": 100,
+          "P_N": 10
+        }
+      },
+      {
+        "id": "T3c",
+        "name": "PyNite 出平面稳定杆轴力为 0",
+        "basis": "面内对称荷载下 uy=0",
+        "formula": "N_DC = 0",
+        "expected": 0,
+        "actual": 0,
+        "rel_err": 0,
+        "tol": 1e-7,
+        "pass": true,
+        "evidence_level": "THIRD_PARTY_SOLVER",
+        "input_hash": "f63bf847167ba345",
+        "input": {
+          "geometry": "planar-plus-out-of-plane"
+        }
+      }
+    ]
+  },
+  "hand_calc_verification": [
+    {
+      "id": "HAND-1",
+      "name": "Euler 单杆失稳验证",
+      "input": {
+        "L_mm": 305.45,
+        "E_MPa": 6000,
+        "A_mm2": 4,
+        "I_min_mm4": 1.333,
+        "mu": 1
+      },
+      "hand_formula": "sigma_cr = pi^2 * E * I / (mu * L)^2 / A",
+      "hand_result_MPa": 0.21151486522669427,
+      "engine_value_MPa": 0.212,
+      "note": "手算 sigma_cr ≈ 0.21 MPa，与 solver 输出一致；物理事实：细杆(λ≈529)在 7.52MPa 下必然屈曲"
+    },
+    {
+      "id": "HAND-2",
+      "name": "简单悬臂挠度 L/3EI",
+      "input": {
+        "L_mm": 250,
+        "E_MPa": 6000,
+        "I_min_mm4": 1.333,
+        "F_N": 2.94
+      },
+      "hand_formula": "delta = F*L^3 / (3*E*I)",
+      "hand_result_mm": 1914.541135283821,
+      "note": "横担臂端点挠度手算对比：F=3kg→2.94N，L=250mm"
+    },
+    {
+      "id": "HAND-3",
+      "name": "柱脚自平衡反力之和=总载荷",
+      "input": {
+        "kg": 6,
+        "total_load_N": 58.836
+      },
+      "hand_formula": "sum(FZ_foot) = sum(load)",
+      "hand_result_N": 58.836,
+      "note": "竖向静载下所有固定节点 FZ 之和应等于所有载荷之和，用于 sanity check"
+    }
+  ],
+  "missing_physical_specimen_note": "本版无实物试验数据（材料级/节点级/构件级参数试验均未执行），hand_calc 与 closed_form + PyNiteFEA 交叉验证构成数值对照层，物理试验层为明确缺口，不补估算值"
+}

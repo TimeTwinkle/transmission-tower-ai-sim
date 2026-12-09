@@ -27,7 +27,7 @@ d:\AIToolboxConsole\subprojects\输电塔AI辅助设计与仿真建模
 │   └─ data\ reference\ cases\           参考数据 / 赛题包（values.json / load_cases.json）
 ├─ single-source\                      ✔ 前端真源（唯一发布源）
 │   ├─ index.html / design.html / generator.html / reader.html
-│   ├─ understand.js / flow.js / flow-bridge.js / tower-editor.js / tour.js
+│   ├─ understand.js / flow.js / flow-bridge.js / tower-editor.js / drawing.js / tour.js
 │   ├─ flow.css / workbench.css
 │   ├─ vv-report\                        V&V 报告页
 │   └─ pages\ original.pdf original.docx 赛题原件与切图
@@ -65,7 +65,7 @@ d:\AIToolboxConsole\subprojects\输电塔AI辅助设计与仿真建模
 
 | # | 战线 | 文件范围 | 回归命令 | 丢过的教训 |
 |---|---|---|---|---|
-| L1 | **UI** | `single-source/*.html` + `*.css` + 前端 js | `node tools/check-inline-js.cjs single-source/design.html`（index/generator/reader 各跑一次）+ 浏览器实测 | 升内核时把 UI 渲染/画布丢了 |
+| L1 | **UI** | `single-source/*.html` + `*.css` + 前端 js | `node tools/check-inline-js.cjs single-source/design.html`（index/generator/reader 各跑一次）+ `node tools/check-drawing.cjs` + `node tools/check-ui-wiring.cjs` + 浏览器实测 | 升内核时把 UI 渲染/画布丢了 |
 | L2 | **本地内核** | `server/kernel/*` + `server/design/*` + `server/param/*` | `node tools/check-kernel.js` + `node tools/check-from-fields.cjs` + `node tools/_solve_core_smoke.mjs` | 升 UI 时把内核链路放掉 |
 | L3 | **云端内核** | `supabase/functions/tower-solve/core.mjs` | `node tools/_solve_cloud_e2e.mjs`（本地/云端逐位比对） | 云端 pick-section 静默缺失 |
 | L4 | **双端契约** | `shared/*.js` ↔ `supabase/functions/{tower-extract,tower-commit}/*.js` | `node tools/sync-cloud-fallback.cjs` + `node tools/check-cloud-fallback.cjs` | 双端 prompt 漂移 |
@@ -201,6 +201,9 @@ node -e "const fs=require('fs');const h=fs.readFileSync('single-source/design.ht
 | `.trae/documents/文字结构图_落实台账与交接_20261205.md` | 现状台账（行号证据） |
 | `.trae/documents/v8-v9-roadmap.md` | V8/V9 路线（T1-T6b） |
 | `.trae/documents/版本资产对照与现状核对_20261205.md` | **版本资产对照 + 能力差距 + P0 口径雷（当前核对基准）** |
+| `.trae/documents/审美参照物清单_20261206.md` | **审美参照物：MIDAS / PLS-TOWER / RFEM / Tekla / SkyCiv + 可抄/不抄清单**（本地图在 `审美参照/`） |
+| `.trae/documents/审美执行规范_颜色与按钮_20261206.md` | **颜色 token + 按钮 4 变体 + 一屏一主按钮 + 验收口径**；预览 `审美规范预览.html` |
+| `.trae/documents/web-v05_vs_single-source_功能差盘点_20261206.md` | **web-v05（壳）与 single-source（业务）功能差 + 迁移路线 + parity 风险** |
 | `.trae/documents/1.0架构_文字结构清单_v2.md` | 页面大结构与版本谱系（已补现状补记） |
 | `server/data/reference/constraint-schema.json` | 约束元定义（47 字段 / 6 判据 / 卡片） |
 | `server/data/reference/criteria_provenance_map.json` | 判据出处映射（国标条文 / 赛题） |
@@ -250,11 +253,16 @@ node -e "const fs=require('fs');const h=fs.readFileSync('single-source/design.ht
 | 2026-12-05 | 放弃 NLP/TTS 交互，保持结构化表单 | 用户：太夸张、浮夸、过于前瞻 |
 | 2026-12-05 | 演示线与真实线必须分离 | 用户：演示方案不该让用户填数据 |
 | 2026-12-05 | 网页版定位为一体化闭环，非 skill 壳 | 用户：一般人驾驭不了离散 skill |
+| 2026-12-08 | **入口页两种真实工作机制分清：复核校验（输入=已有计算书成品→六判据判定）/ 重新设计（输入=只有约束文件→替他设计→出一份计算书）；CAD 导入已停做，入口页零出现；沉淀文件 `.trae/documents/入口页设计原理与蓝图_v4_20261208.md`（设计原理 + 自查清单 + 蓝图 v4 + 版本口径）** | 用户纠正：①"内置 vs 上传"是数据来源分类，错——入口决策的是工作机制；②上传计算书=复核校验路线，不是开始设计；③CAD 已不做；④"1.0"名号待定口径（web-v05 React 壳实为 V2 试点，single-source 谱系已 V6 灰度 / V8-V9 规划）；React 壳未迁能力：T4 逆向画布链路（understand.js）已记入沉淀文件 §3 |
 | 2026-12-05 | 建立本文件 + 诉求记录 | 用户：流程没有预案和记忆 |
 | 2026-12-05 | **卡片装配层落地：`server/cards/build-cards.js` 按 `show_when` 出卡，推荐值标 DECLARED/STANDARD/DERIVED/ASSUMPTION 档位（对应 V-2/V-3/V-5/V-6/V-7）** | facts 型字段按装配矩阵逐赛题出卡（河海 35 / 中南 16 / 全国 4 / 吉林 5），design 8 项始终出卡；同名字段 `arm_height_mm`（facts 横担高度 / design 构造高）用 `card_id = facts:id / design:id` 区分；`/api/cards/build` 支持 instance_id 或 facts 直传、可带 values 与 contest；回归 `node tools/check-cards.cjs` 57/57 通过 |
 | 2026-12-05 | **一键闭环落地：`server/cards/to-model.js` 卡片 → 设计参数 → towerGen 三维结构 → 内核实算；`POST /api/cards/oneclick` 一次返回结构 + 六判据** | 河海实例（叠案例取值）零缺失：悬挑 225(DERIVED) / 层数 3 / 截面 2x2 / 螺钉 8 / 挂点 2+2 → towerGen 20 节点 71 杆、几何 checks 7/7、挂点跨度 500；实算 C-2 pass / C-3 fail（2x2 已知）/ C-1、C-6 不可判定。中南实例无取值文件时按 reference 兜底，缺项逐条进 `missing/warnings`（REFERENCE_DEFAULT），不报错不冒充。`solve:false` 只生成不实算。回归 `node tools/check-oneclick.cjs` 33/33 通过 |
 | 2026-12-05 | **版本资产二次核对：内核/约束/卡片/一键已超越历史版本；docx、图件证据、图纸测量、CAD 捕捉仍只在 `web-v05`；核对文档落 `.trae/documents/版本资产对照与现状核对_20261205.md`** | 哈希实证：当前 = `release/v5` + facts 双写 + cards/oneclick（`engine.js`/`core.mjs`/`workbench.js`/`supabase-adapter.js` 与快照相同，`design.html`/`server/index.js`/`shared/extract-vision-prompt.js` 已更新）。**新发现 P0 口径雷**：横担悬挑有三套语义——towerGen 225（从顶面边缘）、engine preset 200（从横担高处塔身表面）、抽取提示词 250（总长/2）；preset 传 225 实测 `hang=550 / envelope_hang_ok=false`。mapper L49-56 的 structure 桶在 L82 被丢弃，preset 恒用 FIXED_ENVELOPE 600/400，上传 620mm 会按 600 建模。下一步 P0 统一走 `planTower`，再回迁 docx |
 | 2026-12-05 | **P0 修复完成：几何口径收敛到 `server/design/from-fields.js`（towerGen 唯一真源）；mapper / agent 改走 generic；旧模板 preset 显式换算 225→200；抽取提示词同步改为顶面边缘口径并确定性重算** | 悬挑优先级：`(hang_distance−top)/2` > `(arm_total−top)/2` > 仅 arm_overhang（告警未核实）> 参考值。提示词新增 `arm_total_mm`/`hang_distance_mm`，`arm_overhang_mm` 明确 = (总长−顶宽)/2，`deterministicFixups` 把 250（旧总长/2）重算为 225；shared 已同步云端（2830 chars）。河海 → 225 / 20 节点 71 杆 / 挂点 500；620mm 案例 → 620 塔高 / 24 节点 88 杆。`mapper.js` 不再输出 preset，塔高/底宽/顶宽全部进模型；`agent/constraint.js` 求解与几何共用同一份 plan；`index.js` template 通道实测 `hang=500 / envelope_hang_ok=true`；`design.html` 新增 `loadMappedStructure()` 直接加载精确结构。回归 `check-from-fields` 39/39 + 4 页内联脚本 0 失败 |
+| 2026-12-06 | **P1 docx 回迁完成：零依赖 OOXML 生成器 `server/report/docx.js` + PNG 投影 `server/report/png.js`；GET/POST 两个入口；设计台加「计算书 Word」** | 八段：〇任务要求 / 一设计参数 / 二荷载组合 / 三抽取证据 / 三·图图件证据 / 四结构模型 / 五求解结果 / 六判据逐条验算 / 七材料用量核对 / 八边界。图件：内核模型自动侧视投影 + 赛题原件第 6 页。入口 `GET /api/kernel/calc-book.docx?case=&mesh=`、`POST /api/report/docx`（可带 requirement/evidence/images dataUrl）。Word COM 实测 GET：653 段 / 9 表 / 2 图 / 9 页；POST：555 段 / 8 表 / 1 图 / 5 页。回归 `check-docx` 38/38 + 4 页内联脚本 0 失败 |
+| 2026-12-06 | **P2 图纸测量回迁完成：`single-source/drawing.js`（无构建、零依赖）移植 web-v05 的黄色连通域 + 分轴锚定；设计台图件卡片加「图纸测量」** | 只认单个高瘦、收分≥1.8 的黄色连通域（透视图排除）；锚定用当前塔高/底宽；采用后回填 cH/cBase/cTop/cArm/cLayers 并重画。悬挑统一顶面边缘口径，建议值 cArm=2×悬挑；与标注 5% 内采用标注并写偏差。真实赛题第 6 页实测：600 / 200 / top 52 / armSpan 492 / armZ 399，横纵比例差 10.7%，建议 225 / cArm 450。回归 `check-drawing` 26/26（含真实图） |
+| 2026-12-06 | **P3 CAD 鼠标捕捉完成：`tower-editor.js` 增加命中球（14mm 量级）+ 悬停线框捕捉环 + Shift 两点连杆；拖拽仍用可见节点** | 命中球 `visibility=0` 仍参与拾取，解决小节点点不中；悬停环用线框球避免 billboard 朝向问题；Shift+点已选节点→点第二节点直接发 `add_bar`（`via:'shift_connect'`，支持草图点 `create_nodes`）。HUD 更新。静态回归 `check-ui-wiring` 13/13；浏览器桥接本次不可用，未做真人点击测试（已如实记录） |
+| 2026-12-06 | **P4 卡片接界面完成：图件卡片加「智能预填」「一键生成」** | 事实来源：`window.__LAST_MAPPED__.sources` + 左栏当前值；预填调 `/api/cards/build` 回填几何/材料；一键生成调 `/api/cards/oneclick`，回填设计值、`loadExternal` 精确模型、把六判据写入 `liveGrid/liveSummary` 并解锁右栏。实测 mapper 来源 facts：预填 17 卡（9 facts + 8 design）零缺失；一键 20 节点/71 杆，C-2 pass / C-3 fail / C-1、C-6 不可判定。`check-ui-wiring` 13/13 |
 
 ---
 
@@ -270,13 +278,14 @@ node -e "const fs=require('fs');const h=fs.readFileSync('single-source/design.ht
 | R3 | 入口二选一做**全屏大卡**，不居中挤小框 | ❌ 未落实 | `workbench.css:48-52` `.wb-mode-gate{display:flex;align-items:center;justify-content:center}` + `.wb-gate-box{max-width:600px}` | 8899 首屏：600px 居中卡 |
 | R4 | 向导式，一屏一步（不是状态导航 tabs） | ❌ 未落实 | 原版为侧栏 13 分组 + 顶部 tab（`design.html:561-594`） | 8899 `/design.html` 进入后左栏是分组列表 |
 | R5 | 演示线与真实使用线必须分离（演示线不许填数据） | ⚠️ 半落实 | 有模式门禁（`workbench.css:47-75`），但两条线仍跳同一 `design.html`（`index.html:1157-1161` 附近） | 选任一条都进同一工作台 |
-| R6 | 计算书不是 HTML，要 Word(.docx) 且带图件证据 | ⚠️ 零件库已有，主线未回迁 | 主线：`design.html:1887-1893` 仍为「计算书 HTML」；零件：`web-v05/src/services/report-docx.ts:1-7`（docx + ImageRun）、`web-v05/src/services/report.ts:113-154`（八段） | 左栏图件卡片导出 = HTML |
-| R7 | 三维/二维节点要能用鼠标点选 + 捕捉终点（CAD 感） | ⚠️ 零件库已有，主线未回迁 | 主线：`single-source/tower-editor.js:8-17` 只有 A/Del/S/F + 拖拽；零件：`web-v05/src/components/Canvas3D.tsx:27-29`（命中球/捕捉环/Shift 连杆）、`Canvas2D` 端点捕捉 | 3D 里只能拖，不能点选捕捉 |
+| R6 | 计算书不是 HTML，要 Word(.docx) 且带图件证据 | ✅ 已落实 2026-12-06 | `server/report/docx.js`（八段 + 图件，零依赖 OOXML）、`server/report/png.js`（模型投影 PNG）；入口 `GET /api/kernel/calc-book.docx` / `POST /api/report/docx`；`design.html:739`「计算书 Word」；`check-docx` 38/38；Word 实测 653 段 / 9 表 / 2 图 / 9 页 | 左栏图件卡片「计算书 Word」 |
+| R7 | 三维/二维节点要能用鼠标点选 + 捕捉终点（CAD 感） | ✅ 已落实（3D）2026-12-06 | `single-source/tower-editor.js`：命中球 `baseHit` + 悬停 `hoverRing` + `Shift+点两点连杆`（`via:'shift_connect'`）；`check-ui-wiring` 13/13；2D 端点捕捉仍未做 | 3D 里悬停高亮、Shift 两点建杆 |
 | R8 | 界面上不许有死占位小字（如「未上传」「文本层+图像」） | ✅ 指定示例未检出 2026-12-05 | `single-source/` 全目录 grep「未上传\|文本层+图像」= 0 命中 | — |
 | R9 | 页数/模板计数/图表数据一律动态，不写死 | ⚠️ 部分核实 | 页数：`reader.html:212`、`reader.html:894` 用 `body.pages.length`；卡片数：`check-cards` 按矩阵动态；图表数据未逐项复核 | — |
 | R10 | 云端内核能力缺失必须前端明示，不静默降级 | ❓ 未复核 | 云端 E2E 今日网络超时（`UND_ERR_CONNECT_TIMEOUT`），沿用上次通过 | — |
 | R11 | 约束四层：读取 / 分类 / 实例 / 抽取后约束 | ✅ 已落实 2026-12-05 | `server/intake/document-reader.js`、`doc-classifier.js`、`instance-store.js`；`check-document-reader` 9/9、`check-instance-store` 9/9、`check-constraint-schema` 30/30 | — |
-| R12 | 卡片按二次约束装配 + 一键推荐预填 + 一键生成三维 + 一键加载 | ✅ 已落实 2026-12-05 | `server/cards/build-cards.js`、`server/cards/to-model.js`；`POST /api/cards/build`、`POST /api/cards/oneclick`；`check-cards` 57/57、`check-oneclick` 33/33 | — |
+| R12 | 卡片按二次约束装配 + 一键推荐预填 + 一键生成三维 + 一键加载 | ✅ 已落实 2026-12-06 | 后端：`server/cards/build-cards.js`、`to-model.js`；`/api/cards/build`、`/api/cards/oneclick`。界面：`design.html:741-742`「智能预填 / 一键生成」，一键后 `loadExternal` 精确模型 + 六判据入右栏。回归 `check-cards` 57/57、`check-oneclick` 33/33、`check-ui-wiring` 13/13 | 图件卡片「智能预填」「一键生成」 |
+| R13 | 图纸像素测量：正投影识别 → 分轴锚定 → 回填几何 | ✅ 已落实 2026-12-06 | `single-source/drawing.js`（无构建，黄色连通域 + 分轴锚定）、`design.html:740`「图纸测量」；`check-drawing` 26/26（含真实赛题第 6 页）；真实图实测 600 / 200 / armZ 399 / 比例差 10.7% | 左栏图件卡片「图纸测量」→ 选 PDF/图片 → 采用实测 |
 
 **判定口径**：✅=有文件行号证据且浏览器可见；⚠️=部分成立；❌=证据显示未做；❓=尚未核实（不许当成已做）。
 

@@ -1,0 +1,534 @@
+{
+  "schema": "field_assembly_matrix",
+  "version": "1.0",
+  "generated_at": "2026-12-05T11:37:11.266Z",
+  "note": "每份赛题只装配它有的字段（sources 非空）。没有的字段留库不显示。",
+  "fields": [
+    {
+      "id": "tower_height_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "base_width_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "top_width_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "arm_total_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "arm_bottom_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "arm_height_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "base_plate_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "hang_distance_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "hang_tolerance_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "overrun_penalty_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "overrun_penalty2_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "load_area_mm",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "clearance_depth_mm",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "base_plate_thickness_mm",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "hang_distance_range_mm",
+      "hehai": false,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": true,
+      "sources": [
+        "吉林"
+      ]
+    },
+    {
+      "id": "hang_point_levels_mm",
+      "hehai": false,
+      "zhongnan": false,
+      "nscs": true,
+      "jilin": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    {
+      "id": "touch_rod_mm",
+      "hehai": false,
+      "zhongnan": false,
+      "nscs": true,
+      "jilin": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    {
+      "id": "base_platform_mm",
+      "hehai": false,
+      "zhongnan": false,
+      "nscs": true,
+      "jilin": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    {
+      "id": "rotation_platform_mm",
+      "hehai": false,
+      "zhongnan": false,
+      "nscs": true,
+      "jilin": true,
+      "sources": [
+        "全国",
+        "吉林"
+      ]
+    },
+    {
+      "id": "weight_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "weight_diameter_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "weight_thickness_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "symmetric_each_kg",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "arm_end_each_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "level1_total_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "hold_time_s",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "asym_heavy_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "asym_light_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "extra_weight_count",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "level2_total_kg",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "load_penalty_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "load_levels_N",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "hold_time2_s",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "density_g_cm3",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "tensile_MPa",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "compressive_MPa",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "E_GPa",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "screw_d_mm",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "screw_max",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "screw_per_use",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "glue_g",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "bamboo_rod_count",
+      "hehai": true,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    {
+      "id": "glue_spec_g",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "extra_side_count",
+      "hehai": true,
+      "zhongnan": false,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "河海"
+      ]
+    },
+    {
+      "id": "make_time_h",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "install_time_min",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    },
+    {
+      "id": "dimension_tolerance_mm",
+      "hehai": false,
+      "zhongnan": true,
+      "nscs": false,
+      "jilin": false,
+      "sources": [
+        "中南"
+      ]
+    }
+  ],
+  "summary": {
+    "union": 47,
+    "hehai": 35,
+    "zhongnan": 16,
+    "nscs": 4,
+    "jilin": 5,
+    "only_one_source": [
+      "base_width_mm",
+      "arm_bottom_mm",
+      "arm_height_mm",
+      "hang_tolerance_mm",
+      "overrun_penalty_mm",
+      "overrun_penalty2_mm",
+      "clearance_depth_mm",
+      "base_plate_thickness_mm",
+      "hang_distance_range_mm",
+      "weight_kg",
+      "weight_diameter_mm",
+      "weight_thickness_mm",
+      "arm_end_each_kg",
+      "level1_total_kg",
+      "asym_heavy_kg",
+      "asym_light_kg",
+      "extra_weight_count",
+      "level2_total_kg",
+      "load_penalty_mm",
+      "load_levels_N",
+      "hold_time2_s",
+      "density_g_cm3",
+      "tensile_MPa",
+      "compressive_MPa",
+      "E_GPa",
+      "screw_d_mm",
+      "screw_max",
+      "screw_per_use",
+      "glue_g",
+      "glue_spec_g",
+      "extra_side_count",
+      "make_time_h",
+      "install_time_min",
+      "dimension_tolerance_mm"
+    ]
+  }
+}

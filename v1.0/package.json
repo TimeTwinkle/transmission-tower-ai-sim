@@ -1,0 +1,25 @@
+{
+  "name": "tower-ai-1.0",
+  "version": "1.0.0",
+  "private": true,
+  "description": "输电塔 AI 辅助设计与仿真：Node 服务端计算内核 + 静态前端，零 npm 依赖",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node start.js",
+    "start:web": "node start.js --web",
+    "build:web": "npm --prefix web-v05 run build",
+    "dev": "node server/index.js",
+    "verify": "node server/verify/run-all.js",
+    "sync:supabase": "node tools/sync-supabase-module.js",
+    "sync:agent": "node tools/sync-agent-module.js",
+    "check:entry-v4": "node tools/check-entry-v4.cjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^5.1.1"
+  }
+}

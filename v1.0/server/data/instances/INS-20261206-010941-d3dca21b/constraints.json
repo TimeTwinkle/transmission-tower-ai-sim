@@ -1,0 +1,22 @@
+{
+  "schema": "constraint_instance",
+  "schema_version": "2.0",
+  "instance_id": "INS-20261206-010941-d3dca21b",
+  "created_at": "2026-12-05T17:09:41.304Z",
+  "classification": {
+    "is_constraint_doc": true,
+    "score": 0.3,
+    "hits": [
+      "输电塔"
+    ],
+    "missing": [],
+    "threshold": 0.25
+  },
+  "facts": {},
+  "unresolved": [],
+  "provenance": {
+    "source_file": "source.json",
+    "meta_schema": "server/data/reference/constraint-schema.json",
+    "criteria_provenance": "server/data/reference/criteria_provenance_map.json"
+  }
+}

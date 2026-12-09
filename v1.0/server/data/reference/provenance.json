@@ -1,0 +1,44 @@
+{
+  "schema": "reference_provenance",
+  "version": "ref-1.0",
+  "generated_at_utc": "2026-11-30T16:15:55.865Z",
+  "note": "标准文件的每一段来源；旧 criteria_frozen*/result*/model* 不在其中。",
+  "entries": [
+    {
+      "file": "criteria.json",
+      "source": "server/core/schema.js#CRITERIA_DEFS / ASSUMPTIONS / MATERIAL_REFERENCE",
+      "evidence": "MODELLING_ASSUMPTION + MATERIAL_REFERENCE",
+      "scope": "仅定义与标准阈值；案例取值不在本文件"
+    },
+    {
+      "file": "materials.json",
+      "source": "server/core/schema.js#MATERIAL_REFERENCE",
+      "evidence": "MATERIAL_REFERENCE"
+    },
+    {
+      "file": "sections.json",
+      "source": "server/core/schema.js#SECTIONS",
+      "evidence": "DECLARED（word_19 发放表）"
+    },
+    {
+      "file": "loadcases.json",
+      "source": "server/core/schema.js#LOAD_CASES",
+      "evidence": "DECLARED"
+    },
+    {
+      "file": "geometry_rules.json",
+      "source": "server/design/towerGen.js#RULES + derive-design.js",
+      "evidence": "DECLARED + 反推"
+    },
+    {
+      "file": "units.json",
+      "source": "tools/build-reference.js",
+      "evidence": "STANDARD"
+    },
+    {
+      "file": "cases/hehai-2026-tower/values.json",
+      "source": "server/core/schema.js#FIXED_ENVELOPE + word_15 + derive-design.js",
+      "evidence": "DECLARED + 反推（op=null 项待确认）"
+    }
+  ]
+}

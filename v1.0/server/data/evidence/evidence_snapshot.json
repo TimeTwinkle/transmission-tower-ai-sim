@@ -1,0 +1,102 @@
+{
+  "frozen_group": "v3-mat-frozen-genmesh",
+  "legacy_frozen_group": "v1-frozen",
+  "generated_at_utc": "2026-11-27T00:00:00.000Z",
+  "change_note": "赛题材料核对后，FPGA 冻结组从全 3x3 改为赛题包络内的混合截面：拓扑 v3（44/173），3x3 只用 C-3 控制压杆（4776 mm，6 根）、6x1 只用全程受拉杆（7075 mm，8 根）、其余 2x2（8954 mm，10 根），总质量 103 g（含 6 颗螺丝）。全塔统一 3x3 虽六判据全通过，但需 23 根 930 原材，超赛题每类 10 根上限，仅作对照。离线核对 = 旧模板 60 项（不动）+ v2 42 项 + 全 3x3 42 项 + 混合截面 42 项 = 186 项。",
+  "reproduce_commands": [
+    "node rerun.js  —— 解压离线证据包后执行：断网复算 186 项（旧模板 60 + v2 42 + 全 3x3 42 + 混合 42），与冻结快照逐项比对",
+    "node server/index.js  —— 起本地服务，打开 http://127.0.0.1:8000/design.html（页面数值全部来自 /api/evidence/frozen）",
+    "npm run verify  —— 跑 V&V 8 套件：封闭解基准 / 第三方交叉 / LBA / GNIA / 不确定度 / 组合 / 标定管线"
+  ],
+  "offline_package": {
+    "url": "/api/evidence/package.zip",
+    "filename": "tower-evidence-offline-v3-mat.zip",
+    "run_command": "node rerun.js",
+    "requires": "Node.js >= 18，无需 npm install，无需联网",
+    "checks": 186,
+    "contents": [
+      "README.md（说明 + 关键数字 + 三条复现命令 + 局限）",
+      "rerun.js（离线重跑核对脚本）",
+      "kernel/engine.js（与线上 /api/solve 同一份计算内核）",
+      "data/param/*.json（v1 旧模板 + v2 统一网格 + v3 完成构造冻结组）",
+      "data/model/generated_mesh.json（v2 44/155）、generated_mesh_v3.json（全 3x3）与 generated_mesh_v3_mat.json（赛题用量内混合截面）",
+      "data/result/*.json（旧模板 + v2 + v3 三工况 + 选型迭代矩阵 gen_iteration.json）",
+      "data/evidence/*.json",
+      "sample_body.json（/api/solve 请求体样例）",
+      "manifest.json（逐文件 SHA-256）"
+    ],
+    "note": "评委断网、服务器关闭时，解压后 node rerun.js 即可复算并核对；超出容差会打印 FAIL 并返回退出码 1。"
+  },
+  "files_included": [
+    "server/data/param/criteria_frozen.json",
+    "server/data/param/criteria_frozen_genmesh.json",
+    "server/data/param/criteria_frozen_genmesh_v3.json",
+    "server/data/model/generated_mesh.json",
+    "server/data/model/generated_mesh_v3.json",
+    "server/data/model/generated_mesh_v3_mat.json",
+    "server/data/result/result_level1.json",
+    "server/data/result/result_level2.json",
+    "server/data/result/result_level3.json",
+    "server/data/result/gen_result_level1.json",
+    "server/data/result/gen_result_level2.json",
+    "server/data/result/gen_result_level3.json",
+    "server/data/result/gen3_result_level1.json",
+    "server/data/result/gen3_result_level2.json",
+    "server/data/result/gen3_result_level3.json",
+    "server/data/result/gen4_result_level1.json",
+    "server/data/result/gen4_result_level2.json",
+    "server/data/result/gen4_result_level3.json",
+    "server/data/result/gen_material.json",
+    "server/data/result/gen_iteration.json",
+    "server/data/result/threshold_scan.json",
+    "server/data/result/truss_frame_deviation.json",
+    "server/data/result/boundary_intervals.json",
+    "server/data/result/c3_critical.json",
+    "server/data/result/c3_iteration_sequence.json",
+    "server/data/evidence/independent_benchmarks.json",
+    "server/data/evidence/ai_error_timeline.json",
+    "server/data/evidence/limitation_chapter.json",
+    "server/data/evidence/import_probe.json",
+    "server/data/evidence/ocr_probe.json",
+    "server/data/evidence/upload_chain_probe.json"
+  ],
+  "ai_error_timeline": [
+    {
+      "time_utc": "2026-11-26T00:00:00Z",
+      "error": "AI 输出自报\"第1~第0阶自振周期\"，但赛题无动力荷载，正确机制应为压杆弹性失稳（Euler 临界力）",
+      "caught_by": "指导老师复核",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:01:00Z",
+      "error": "AI 套用抗震设防烈度、风压、雪压等条款（赛题为纯竖向静载）",
+      "caught_by": "人工对照赛题原文",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:02:00Z",
+      "error": "AI 只报 1/600 位移比，缺失 C-1~C-4、C-6 五判据，未覆盖完整失效链",
+      "caught_by": "手动对照 word_19 判据清单",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:03:00Z",
+      "error": "AI 给出候选截面时未区分桁架(3DOF)与刚架(6DOF)的力学机制差异",
+      "caught_by": "内核重算失败触发回滚",
+      "resolved": true
+    },
+    {
+      "time_utc": "2026-11-26T00:04:00Z",
+      "error": "AI 直接把长细比限值 150 当稳定判据（应为 Euler 临界力原理）",
+      "caught_by": "评审压力测试",
+      "resolved": true
+    }
+  ],
+  "limitation_chapter": [
+    "物理试验层：材料级顺纹拉/压/弹模试样、节点级胶缝抗剪与螺钉锚固、构件级压杆临界荷载均未执行，criteria_frozen.json 中 source_kind = MATERIAL_REFERENCE / MODELLING_ASSUMPTION 的条目均为未标定值",
+    "数据仓为空：server/data/raw/ 与 server/data/calibrated/ 当前记录数 = 0",
+    "Euler 临界力中的计算长度系数 mu=1.0 为铰接假定，若节点存在半刚接则 mu 在 0.6~1.0 区间内会改变 C-3 判据结论",
+    "桁架模型(3DOF)忽略刚架弯曲/扭转，端区约束、杆端弯矩、剪切变形均未纳入；surrogate solver 为近似映射而非独立有限元求解器",
+    "MIDAS 适配器未配置，第三方独立求解器交叉验证当前仅覆盖解析解基准 + PyNiteFEA 两种"
+  ]
+}

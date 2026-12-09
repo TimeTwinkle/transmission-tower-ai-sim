@@ -1,0 +1,10 @@
+{
+  "frozen": "v1-frozen",
+  "items": [
+    "物理试验层：材料级顺纹拉/压/弹模试样、节点级胶缝抗剪与螺钉锚固、构件级压杆临界荷载均未执行，criteria_frozen.json 中 source_kind = MATERIAL_REFERENCE / MODELLING_ASSUMPTION 的条目均为未标定值",
+    "数据仓为空：server/data/raw/ 与 server/data/calibrated/ 当前记录数 = 0",
+    "Euler 临界力中的计算长度系数 mu=1.0 为铰接假定，若节点存在半刚接则 mu 在 0.6~1.0 区间内会改变 C-3 判据结论",
+    "桁架模型(3DOF)忽略刚架弯曲/扭转，端区约束、杆端弯矩、剪切变形均未纳入；surrogate solver 为近似映射而非独立有限元求解器",
+    "MIDAS 适配器未配置，第三方独立求解器交叉验证当前仅覆盖解析解基准 + PyNiteFEA 两种"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "instance_id": "INS-20261205-193819-d3dca21b",
+  "original_filename": "zhongnan-5th.pdf",
+  "bytes": 490899,
+  "sha256": "d3dca21be96bc7545303a2b2a3bca53d2dff38d9f5e35fb2ee0977a44ceed273",
+  "created_at": "2026-12-05T11:38:19.589Z",
+  "read_method": "text",
+  "read_quality": {
+    "total": 2353,
+    "cjk": 1666,
+    "cjkRatio": 0.708,
+    "usable": true
+  },
+  "evidence": [
+    {
+      "method": "text",
+      "chars": 2599,
+      "text_layer": true,
+      "readable_ratio": 0.993,
+      "pages": 7
+    }
+  ]
+}

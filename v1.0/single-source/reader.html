@@ -1,0 +1,2456 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport">
+<title>赛题原件 · 逐页</title>
+<link rel="icon" href="data:,">
+<style>
+
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:var(--bg);
+  color:var(--ink);font-family:var(--sans);font-size:13px}
+.tip{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:9px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tip span{font-weight:650;font-size:12px}
+.tip span::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--sig);margin-right:8px;vertical-align:1px}
+.tip small{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--ink3)}
+.wrap{padding:20px 14px 48px;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.pg{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center}
+.pg img{width:100%;height:auto;display:block;border-radius:3px}
+.pn{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink3);margin-top:7px;letter-spacing:.12em}
+</style><link rel="stylesheet" href="./flow.css">
+  <link rel="stylesheet" href="./workbench.css">
+</head><body>
+<div class="tip"><span>赛题原件 · 河海土木〔2026〕26号</span><small>12 PAGES</small></div>
+<div class="wrap">
+<div class="pg"><img alt="原文第1页" src="./pages/page-01.png"><span class="pn">01 / 12</span></div>
+<div class="pg"><img alt="原文第2页" src="./pages/page-02.png"><span class="pn">02 / 12</span></div>
+<div class="pg"><img alt="原文第3页" src="./pages/page-03.png"><span class="pn">03 / 12</span></div>
+<div class="pg"><img alt="原文第4页" src="./pages/page-04.png"><span class="pn">04 / 12</span></div>
+<div class="pg"><img alt="原文第5页" src="./pages/page-05.png"><span class="pn">05 / 12</span></div>
+<div class="pg"><img alt="原文第6页" src="./pages/page-06.png"><span class="pn">06 / 12</span></div>
+<div class="pg"><img alt="原文第7页" src="./pages/page-07.png"><span class="pn">07 / 12</span></div>
+<div class="pg"><img alt="原文第8页" src="./pages/page-08.png"><span class="pn">08 / 12</span></div>
+<div class="pg"><img alt="原文第9页" src="./pages/page-09.png"><span class="pn">09 / 12</span></div>
+<div class="pg"><img alt="原文第10页" src="./pages/page-10.png"><span class="pn">10 / 12</span></div>
+<div class="pg"><img alt="原文第11页" src="./pages/page-11.png"><span class="pn">11 / 12</span></div>
+<div class="pg"><img alt="原文第12页" src="./pages/page-12.png"><span class="pn">12 / 12</span></div>
+</div><script>/* ================= 单一真源 · 双后端切换内核 =================
+ * 设计原则：页面所有 /api/* 调用契约保持 Node 版原样不动；
+ *           backend=node       → 请求转发到本地 Node server（同源 /api/*，由 engine.js+shim.js 提供）
+ *           backend=supabase   → 请求映射到 Supabase Edge Functions（零密钥直调）
+ * 切换只改后端，不改前端任何业务代码。切到 supabase 时自动禁用不需要的轮询。
+ * 环境自适应：启动时探测本机 Node 内核 / Supabase 云端是否可用；不可用的后端按钮自动置灰，
+ *            Node-only 功能按钮在当前后端不支持时置灰禁按，避免点击后报错。
+ */
+(function(){
+  'use strict';
+  var KEY='tower3d_backend';
+  var KEY2='tower3d_backend_manual'; // 仅记录用户手动点击选择过的后端；自动落云不写此键
+  // Supabase 入口可配置：外部脚本可先设 window.__SUPABASE_URL__（形如 https://<ref>.supabase.co/functions/v1/）；
+  // 内置默认保证 GitHub clone 后公网部署开箱即用，无需改代码。
+  var SB=(window.__SUPABASE_URL__||'https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/').replace(/\/+$/,'')+'/';
+  var HEADERS={'Content-Type':'application/json'};
+  var EXPECT_VERSION='data-driven-v2';
+
+  function getBackend(){
+    try{var v=localStorage.getItem(KEY);return v==='supabase'?'supabase':'node';}catch(e){return 'node';}
+  }
+  function getManual(){
+    try{return localStorage.getItem(KEY2);}catch(e){return null;}
+  }
+  window.__BACKEND__=getBackend();
+
+  /* ---- 环境探测：Node 内核 / Supabase 云端各自可用性 ----
+   * 结果放 window.__ENV__，供按钮灰度与自动选后端使用。
+   * 探测走原始 fetch，绕开下方 /api/* 拦截，避免自我循环。 */
+  var ENV={node:false,supabase:false,checked:false,supabaseError:''};
+  window.__ENV__=ENV;
+  function origGet(url,ms){
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var timer=ctl?setTimeout(function(){ctl.abort();},ms||2500):null;
+    return origFetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){
+      if(timer)clearTimeout(timer);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+    }).catch(function(e){if(timer)clearTimeout(timer);throw e;});
+  }
+  function probeEnv(){
+    ENV.supabaseError='';
+    var np=origGet('/api/health',2200).then(function(d){
+      return !!(d&&d.ok!==false&&/node/i.test(String(d.runtime||d.engine||'')));
+    }).catch(function(){return false;});
+    var sp=origGet(SB+'tower-solve/health',3500).then(function(d){
+      if(!(d&&d.ok!==false))throw new Error('health 返回 ok=false');
+      return true;
+    }).catch(function(e){
+      ENV.supabaseError=(e&&e.name==='AbortError')?'超时 3.5s':((e&&e.message)||'网络不可达');
+      return false;
+    });
+    return Promise.all([np,sp]).then(function(r){
+      ENV.node=!!r[0];ENV.supabase=!!r[1];ENV.checked=true;
+      // 自动选后端（Supabase 优先兜底）：本机无 Node → 一律落 Supabase；
+      // 探测失败(supabase=false 但云端仍作为兜底)也不停留在 Node，保证资料站始终可计算。
+      var pick=ENV.node?window.__BACKEND__:'supabase';
+      /* 兜底纠正：localStorage 残留的 Supabase 若非用户手动选择（历史自动落云的残留），
+       * 本地 Node 可用即切回 Node，避免「Node 可用却空载」；手动选过 Supabase 则绝对尊重。 */
+      if(ENV.node&&window.__BACKEND__==='supabase'&&getManual()!=='supabase'){
+        pick='node';
+        ENV.autoFallbackToNode=true;
+      }
+      if(pick!==window.__BACKEND__){
+        window.__BACKEND__=pick;
+        try{localStorage.setItem(KEY,pick);}catch(e){}
+      }
+      if(window.__BACKEND_READY__){
+        applyBackendUI();
+        notifyProbeResult();   // 探测失败只提醒，不禁用 Supabase 按钮
+      }
+      return ENV;
+    });
+  }
+  window.__PROBE_ENV__=probeEnv;
+
+  /* ---- Supabase v2 契约适配 ---- */
+  var V2_SECTIONS={
+    '2x2':{b_mm:2,h_mm:2,A_mm2:4,I_min_mm4:1.333333},
+    '3x3':{b_mm:3,h_mm:3,A_mm2:9,I_min_mm4:6.75},
+    '6x1':{b_mm:6,h_mm:1,A_mm2:6,I_min_mm4:0.5},
+    bark_single:{b_mm:20,h_mm:0.2,A_mm2:4,I_min_mm4:0.013333},
+    bark_double:{b_mm:20,h_mm:0.35,A_mm2:7,I_min_mm4:0.071458}
+  };
+  var LOAD_KG={
+    level1_4kg_sym:{kg_left:2,kg_right:2,hold_s:10},
+    level2_6kg_asym:{kg_left:4,kg_right:2,hold_s:10},
+    level3_12kg_sym:{kg_left:6,kg_right:6,hold_s:10}
+  };
+  function toV2(p){
+    var q=JSON.parse(JSON.stringify(p||{}));
+    q.schema_version='2.0';
+    // 适配1：design_variables -> design_basis（结构内），保留原字段兼容
+    var st=q.structure||{};
+    if(st.design_variables&&!st.design_basis){
+      var dv=JSON.parse(JSON.stringify(st.design_variables));
+      // 适配2：注入本地内核标准必填臂长参数（FIXED_ENVELOPE）
+      if(dv.arm_total_mm==null)dv.arm_total_mm=500;
+      if(dv.arm_bottom_mm==null)dv.arm_bottom_mm=400;
+      st.design_basis=dv;
+    }else if(st.design_basis){
+      if(st.design_basis.arm_total_mm==null)st.design_basis.arm_total_mm=500;
+      if(st.design_basis.arm_bottom_mm==null)st.design_basis.arm_bottom_mm=400;
+    }
+    q.structure=st;
+    // 适配3：criteria_config -> criteria 判据数组（线上要求外部注入，内核无默认判据）
+    var cc=q.criteria_config||{};
+    if(!Array.isArray(q.criteria)||!q.criteria.length){
+      q.criteria=[
+        {id:'C-1',name:'柱脚脱开',limit:100,unit:'N',pass:true,source:'llm'},
+        {id:'C-2',name:'强度超限',limit:60,unit:'MPa',pass:true,source:'llm'},
+        {id:'C-3',name:'压杆失稳',limit:150,unit:'',pass:true,source:'llm'},
+        {id:'C-4',name:'整体倾覆',limit:1.5,unit:'FS',pass:true,source:'llm'},
+        {id:'C-5',name:'横担挠度',limit:250,unit:'1/n',pass:true,source:'llm'},
+        {id:'C-6',name:'胶接不足',limit:2,unit:'MPa',pass:true,source:'llm'}
+      ];
+      if(cc.gamma_m!=null)q.criteria[3].limit=cc.gamma_m;
+      if(cc.euler_mu!=null)q.criteria[2].mu=cc.euler_mu;
+      if(cc.screw_count!=null)q.criteria[0].screw_count=cc.screw_count;
+    }
+    var mat=q.material||{};
+    if(!mat.poisson_ratio)mat.poisson_ratio=0.3;
+    if(!mat.E_GPa)mat.E_GPa=6;
+    if(!mat.density_g_cm3)mat.density_g_cm3=0.8;
+    if(!mat.sections)mat.sections=V2_SECTIONS;
+    q.material=mat;
+    if(!q.custom_loads)q.custom_loads=LOAD_KG[q.load_case]||LOAD_KG.level2_6kg_asym;
+    return q;
+  }
+  function sbPost(fn,body){
+    return fetch(SB+fn,{method:'POST',headers:HEADERS,body:JSON.stringify(body||{})}).then(function(r){
+      return r.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){throw new Error('后端响应非 JSON: '+t.slice(0,120));}
+        if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));return d;});
+    });
+  }
+  function sbGet(fn){
+    return fetch(SB+fn,{method:'GET',headers:HEADERS}).then(function(r){
+      return r.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){throw new Error('后端响应非 JSON: '+t.slice(0,120));}
+        if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));return d;});
+    });
+  }
+  var BUILTIN_TEXT=(window.__BUILTIN_TEXT__||'');
+
+  // Supabase 路由：保持 Node /api/* 契约，字段原样返回
+  async function supaRoute(p,method,body){
+    p=String(p||'');try{p=decodeURIComponent(p);}catch(e){}p=p.trim();
+    if(method==='GET'){
+      if(/\/api\/health$/.test(p)){
+        var d=await sbGet('tower-solve/health');
+        return {ok:d.ok!==false,version:d.version,expect_version:EXPECT_VERSION,core:d.core,
+                engine:d.engine||'supabase',service:'single-source',note:'单一真源 + Supabase 后端',
+                stats:d.stats||{solves:0,simulations:0,last_compute_ms:0},runtime:'supabase',
+                kernel:{module:'supabase/tower-solve'}};
+      }
+      if(/\/api\/requirement\/builtin$/.test(p))return {ok:true,text:BUILTIN_TEXT};
+      if(/\/api\/template\/tower$/.test(p))return {ok:true,nodes:[],edges:[],source:'supabase-param-build',
+        note:'内置写死模板已废弃；请在来源选择后按设计依据参数化建塔。'};
+      if(/\/api\/verify\/results$/.test(p))return {ok:true,policy:'云端模式（仅 Node 内核提供完整 V&V）',suites:{},items:[]};
+      if(/\/api\/data\/status$/.test(p))return {ok:true,calibrated:false};
+      if(/\/api\/schema$/.test(p))return {ok:true,criteria_defs:[],env_defs:[],note:'完整判据库仅 Node 内核提供'};
+      // 冻结证据链：安全空结构，避免只读区加载即红字
+      if(/\/api\/evidence\/frozen$/.test(p))return {ok:true,frozen_group:'云端模式 · 无冻结数据',layers:{},canonical:null,
+        note:'冻结证据链仅在 Node 内核提供；切到 Node 后端查看真实数值'};
+      // 生成器：参数化建塔过程仅 Node 内核提供，返回空骨架避免自动加载报错
+      if(/\/api\/generator\/plan$/.test(p))return {ok:true,steps:[],meta:{},note:'建塔过程回放仅 Node 内核提供'};
+      if(/\/api\/generator\/iteration$/.test(p))return {ok:true,matrix:[],note:'选型迭代矩阵仅 Node 内核提供'};
+      if(/\/api\/kernel\/calc-book/.test(p))return {ok:true,ok2:true,html:'<div class="empty">计算书仅 Node 内核提供</div>',
+        note:'计算书仅 Node 内核提供'};
+      return {ok:true,empty:true,path:p,note:'Supabase 后端无此 GET 接口（已静默降级）'};
+    }
+    if(method==='POST'){
+      if(/\/api\/requirement\/read$/.test(p)){
+        if(!body.text||!body.text.trim())return {ok:false,error:'要求文本为空'};
+        return sbPost('tower-read',{text:body.text,name:body.name});
+      }
+      if(/\/api\/intake\/extract$/.test(p)){
+        var payload;
+        if(Array.isArray(body.pages)&&body.pages.length){
+          payload={pages:body.pages,question:body.question||'逐页输出全部文字与数字，保留数值与单位',concurrency:body.concurrency||8};
+        }else if(body.base64){
+          payload={pages:[{label:body.filename||'第1页',image_base64:body.base64}],
+                   question:body.question||'逐页输出全部文字与数字，保留数值与单位',concurrency:body.concurrency||8};
+        }else return {ok:false,error:'缺少 pages 或文件内容'};
+        return sbPost('tower-intake',payload).then(function(d){
+          if(Array.isArray(d.results)&&!d.text)d.text=d.results.map(function(r){return r.text||'';}).join('\n');
+          return d;
+        });
+      }
+      if(/\/api\/parse\/cad$/.test(p))return sbPost('tower-parse-cad',{text:body.text,filename:body.filename});
+      if(/\/api\/parse\/design-book$/.test(p)){
+        return sbPost('tower-extract',{text:body.text,filename:body.filename}).then(function(d){
+          if(d&&d.data)return {ok:true,extracted:d.data.extracted||d.data,evidence:d.data.evidence||{},
+                               structure_classification:d.data.structure_classification||{},note:d.note||''};
+          return d;
+        });
+      }
+      if(/\/api\/parse\/map-to-model$/.test(p))return {ok:true,mapped:body.extracted||{}};
+      if(/\/api\/intake\/ocr$/.test(p))return {ok:false,error:'扫描件 OCR 仅 Node 内核提供；该按钮已置灰，请切到 Node 后端使用'};
+      if(/\/api\/design\/simulate(\/all)?$/.test(p))return sbPost('tower-solve/simulate',toV2(body));
+      if(/\/api\/solve$/.test(p))return sbPost('tower-solve/solve',toV2(body));
+      if(/\/api\/solve\/all$/.test(p))return sbPost('tower-solve/solve-all',toV2(body));
+      if(/\/api\/design\/review$/.test(p)||/\/api\/design\/apply$/.test(p)||
+         /\/api\/design\/auto$/.test(p)||/\/api\/design\/sweep$/.test(p)){
+        return {ok:false,error:'审阅/应用/自动设计/扫描仅 Node 内核提供；该按钮已置灰，请切到 Node 后端'};
+      }
+      if(/\/api\/data\/ingest$/.test(p))return {ok:false,error:'数据标定仅 Node 内核提供；该按钮已置灰，请切到 Node 后端'};
+      return {ok:false,error:'Supabase 后端无此 POST 接口（该操作需 Node 内核）',path:p};
+    }
+    return {ok:false,error:'不支持的方法',method:method};
+  }
+
+  function mkResp(d){
+    return new Response(JSON.stringify(d),{status:200,headers:{'Content-Type':'application/json; charset=utf-8'}});
+  }
+
+  // 统一 fetch 拦截：仅 /api/* 走后端判定，其余原样放行
+  var origFetch=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    var url=(typeof input==='string')?input:(input&&input.url);
+    if(url&&url.indexOf('/api/')!==-1){
+      if(window.__BACKEND__==='node')return origFetch(input,init);
+      try{
+        var u=new URL(url,location.href);
+        var method=((init&&init.method)||'GET').toUpperCase();
+        var body={};if(init&&init.body){try{body=JSON.parse(init.body);}catch(e){body={};}}
+        if(window.__BACKEND__==='supabase'){
+          return supaRoute(u.pathname,method,body).then(mkResp).catch(function(e){
+            return mkResp({ok:false,error:e.message});
+          });
+        }
+      }catch(e){}
+    }
+    return origFetch(input,init);
+  };
+
+  // 后端切换 UI：动态创建（适配所有页面，不依赖具体顶栏结构）
+  var SEG_CSS='.backend-seg{display:inline-flex;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--line,var(--line2));background:var(--surface2,var(--surface2));vertical-align:middle}'+
+    '.backend-seg button{border:none;background:transparent;color:var(--ink2,var(--ink2));font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}'+
+    '.backend-seg button.on{background:var(--brand,var(--brand));color:var(--bg,var(--bg));font-weight:800}'+
+    '.backend-seg button:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}'+
+    '.node-only-off{opacity:.32!important;cursor:not-allowed!important;filter:grayscale(.6);pointer-events:none}'+
+    '.node-only-hint{color:var(--ink3,var(--ink3));font-size:10px;margin-left:6px}';
+
+  /* 仅 Node 内核提供的功能按钮：Supabase 模式下置灰禁按
+   * key=按钮 id，value=悬浮提示。各页只命中自己存在的按钮。 */
+  var NODE_ONLY_BTNS={
+    reviewBtn:'运行审阅：仅 Node 内核提供（逐杆利用率/增删建议）',
+    autoBtn:'辅助设计：仅 Node 内核提供',
+    applyBtn:'应用建议：仅 Node 内核提供',
+    sweepBtn:'参数扫描：仅 Node 内核提供',
+    calIngestBtn:'数据标定入库：仅 Node 内核提供',
+    calStatusBtn:'标定状态：仅 Node 内核提供',
+    ocrBtn:'扫描件 OCR：仅 Node 内核提供（可改用逐页图片读图）'
+  };
+  function applyNodeOnlyGate(){
+    var isNode=(window.__BACKEND__==='node');
+    Object.keys(NODE_ONLY_BTNS).forEach(function(id){
+      var el=document.getElementById(id);if(!el)return;
+      if(isNode){el.classList.remove('node-only-off');el.removeAttribute('title');}
+      else{el.classList.add('node-only-off');el.title='☁ Supabase 云端模式不支持 · '+NODE_ONLY_BTNS[id]+' · 切到 Node 内核可用';}
+    });
+  }
+  function ensureSeg(){
+    var seg=document.getElementById('backendSeg');
+    if(seg)return seg;
+    // 注入样式
+    var st=document.createElement('style');st.textContent=SEG_CSS;document.head.appendChild(st);
+    seg=document.createElement('div');seg.className='backend-seg';seg.id='backendSeg';
+    seg.title='切换计算后端：Node 本地内核 / Supabase 云端函数';
+    seg.innerHTML='<button data-backend="node" type="button">⬢ Node 内核</button>'+
+                  '<button data-backend="supabase" type="button">☁ Supabase</button>';
+    // 找插入点：优先 formnav 之后，其次 .shell-right / 顶栏 wrap
+    var host=document.querySelector('.formnav')||document.querySelector('.shell-right')||
+             document.querySelector('.topbar .wrap')||document.querySelector('.topbar')||document.body;
+    if(host&&host.parentElement&&host.classList.contains('formnav')){
+      host.parentElement.insertBefore(seg,host.nextSibling);
+    }else if(host){host.appendChild(seg);}
+    return seg;
+  }
+  /* ---- 探测失败提醒：只提醒、不禁用 ----
+   * Supabase 是单一兜底后端，探测失败也必须可点；此处仅做可见提醒，
+   * 避免用户把后续请求失败误判为前端 bug。点击角标可重探并查看原因。 */
+  var WARN_CSS='.sb-probe-warn{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:3px 9px;border-radius:999px;'+
+    'background:var(--brand);color:var(--bg);font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap;border:1px solid var(--brand)}';
+  var _warnOnce=false;
+  function notifyProbeResult(){
+    if(!ENV.checked)return;
+    // 兜底切换提醒：Supabase 为自动落云残留且已自动切回 Node 时，显式告知，避免困惑。
+    if(ENV.node&&ENV.autoFallbackToNode){
+      var msgFb='☁ 后端选择为自动落云残留，已切回 ⬢ Node 本地内核'+(ENV.supabaseError?'（Supabase 探测失败：'+ENV.supabaseError+'）':'')+
+                '；如需云端请手动点击 ☁ Supabase';
+      if(typeof window.toast==='function')window.toast(msgFb);
+      if(typeof console!=='undefined'&&console.warn)console.warn('[backend] '+msgFb);
+      return;
+    }
+    // 分场景提醒：本地有 Node 内核时，本就走 Node，Supabase 探测失败属正常，静默不打扰；
+    // 仅公网静态部署（无本地 Node）时，Supabase 是唯一计算后端，失败才需要显眼提醒。
+    if(ENV.node)return;
+    var msg='☁ Supabase 探测失败'+(ENV.supabaseError?'（'+ENV.supabaseError+'）':'')+
+            ' · 公网部署下这是唯一计算后端，已保持可用（兜底直连），请求仍可能失败';
+    var old=document.getElementById('sbProbeWarn');
+    if(ENV.supabase){
+      if(old&&old.parentNode)old.parentNode.removeChild(old);
+      _warnOnce=false;
+      return;
+    }
+    if(!old){
+      var st=document.getElementById('sbWarnStyle');
+      if(!st){st=document.createElement('style');st.id='sbWarnStyle';st.textContent=WARN_CSS;document.head.appendChild(st);}
+      var seg=document.getElementById('backendSeg');
+      old=document.createElement('span');
+      old.id='sbProbeWarn';old.className='sb-probe-warn';old.textContent='⚠ 云端未连通 · 点击查看';
+      old.addEventListener('click',function(){
+        if(typeof window.toast==='function')window.toast(msg);
+        if(typeof window.__PROBE_ENV__==='function')window.__PROBE_ENV__();
+      });
+      if(seg&&seg.parentNode)seg.parentNode.insertBefore(old,seg.nextSibling);
+      else document.body.appendChild(old);
+    }
+    old.title=msg;
+    if(!_warnOnce){
+      _warnOnce=true;
+      if(typeof window.toast==='function')window.toast(msg);
+      if(typeof console!=='undefined'&&console.warn)console.warn('[backend] '+msg);
+    }
+  }
+  function backendAvail(b){
+    // Supabase 是兜底后端：无论探测结果如何都始终可用，绝不置灰（资料站唯一可计算后端）
+    if(b==='supabase')return true;
+    if(!ENV.checked)return true;           // 探测未完成时先都放行，避免闪烁
+    return ENV.node!==false;
+  }
+  function applyBackendUI(){
+    var b=window.__BACKEND__;
+    var seg=ensureSeg();
+    if(seg)seg.querySelectorAll('button').forEach(function(btn){
+      var k=btn.dataset.backend;
+      btn.classList.toggle('on',k===b);
+      var off=!backendAvail(k);
+      btn.disabled=off;
+      btn.title=off?'本机未检测到 Node 内核（静态部署/未启动服务） · 该后端不可用':
+                    ((k==='supabase'?
+                      (ENV.supabase?'☁ Supabase 云端（始终可用 · 兜底后端）':'☁ Supabase 探测失败 · 仍可点击（兜底直连）'):
+                      '切换到 Node 本地内核'));
+    });
+    var tag=document.getElementById('kernelTag');
+    if(tag)tag.textContent=(b==='node')?'NODE KERNEL':'SUPABASE CLOUD';
+    applyNodeOnlyGate();
+  }
+  function bindBackend(){
+    applyBackendUI();
+    document.addEventListener('click',function(e){
+      var btn=e.target.closest&&e.target.closest('#backendSeg button[data-backend]');
+      if(!btn)return;
+      var b=btn.dataset.backend;
+      if(b===window.__BACKEND__)return;
+      if(!backendAvail(b)){
+        if(typeof window.toast==='function')window.toast((b==='node'?'本机 Node 内核不可用':'Supabase 云端不可达')+'，无法切换');
+        return;
+      }
+      window.__BACKEND__=b;
+      try{localStorage.setItem(KEY,b);localStorage.setItem(KEY2,b);}catch(e){}
+      applyBackendUI();
+      if(typeof window.ping==='function')window.ping();
+      if(typeof window.toast==='function')window.toast('已切换到 '+(b==='node'?'Node 本地内核':'Supabase 云端函数'));
+    });
+  }
+  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',bindBackend);
+  else bindBackend();
+  // 后台探测两个后端；完成后自动纠正不可用后端并刷新按钮灰度
+  if(typeof window.__PROBE_ENV__==='function')window.__PROBE_ENV__();
+  window.__BACKEND_READY__=true;
+})();</script>
+<!-- TOWER-SUPABASE-ADAPTER:START -->
+<script>
+/* =====================================================================
+ * supabase-adapter.js — 集中式 Supabase 适配模块（唯一真源 · 前端/Node 同构）
+ * ---------------------------------------------------------------------
+ * 背景：资料库「输电塔」文件夹下由云端端迭代完成的 Supabase 前端逻辑，
+ *       过去散落在 index/design/generator/reader 四页各自的内联副本里，
+ *       导致「修一处不等于全修好 / 本地与线上三端行为分叉」。
+ *       本模块把这些函数集中到一处，四页由 tools/sync-supabase-module.js
+ *       内联同步；Node 端由 server/supabase-bridge.js 直接 require 同一份源码。
+ *
+ * 迁移自资料站已验证成果：
+ *   · v2 数据驱动契约：schema_version 2.0 / structure.preset / criteria 外部注入
+ *   · toV2()：design_variables→design_basis、臂长补全、判据六条注入、material/loads 补全
+ *   · v22 normalizeCriteria()：顶层 criteria[] ↔ criteria_config.criteria[] 双向兼容
+ *   · tower-read v8：结果主键铺顶层 + constraints.dims 规范化 {items,count}
+ *   · tower-intake 文件分类：文本直读 / 文档整文件通道 / 图片逐页通道（DXF 不再误进 OCR）
+ *   · tower-parse-cad 直连、tower-extract 规则+LLM 合并兜底、map-to-model 完整契约
+ *   · 探测误报修复：8s 超时 + 900ms 后重试一次，连续两次失败才判定真断连
+ *
+ * 密钥分层（强制）：
+ *   · 前端公开密钥（publishable / legacy anon）可写在本模块、可入库，受网关/RLS 约束；
+ *     当前 tower-* Edge Functions 为 --no-verify-jwt 零密钥直调，默认不发送任何密钥。
+ *   · 服务端敏感密钥（sb_secret_* / service_role）严禁写入本文件、严禁下发浏览器、
+ *     严禁入库；仅由 server/supabase-bridge.js 从本地 .env 读取。
+ *
+ * 版本：2026-11-29.1
+ * ===================================================================== */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory(root);
+  else root.TowerSupabase = factory(root);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (G) {
+  'use strict';
+
+  var isBrowser = (typeof window !== 'undefined') && (typeof document !== 'undefined');
+  var VERSION = '2026-11-29.1';
+
+  /* ---------- 1. 配置：密钥分层 ---------- */
+  var CFG = {
+    project: 'personal-workbench',
+    ref: 'rivhytrowwwdmdylghvn',
+    region: 'ap-southeast-1',
+    url: 'https://rivhytrowwwdmdylghvn.supabase.co',
+    functionsBase: 'https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/',
+    /* 前端可用公开密钥：受网关 / RLS 约束，可安全出现在前端与仓库中 */
+    publishableKey: 'sb_publishable_au6DRoQxHG_U4jlsXB_egA_gF7oenLU',
+    /* legacy anon（sbp_ 格式）被 GitHub secret scanning 判定为
+     * 「Supabase Personal Access Token」，Push Protection 会拒绝含它的提交。
+     * 因此真实值严禁写入任何入库文件 / 前端源码，只由运行环境从本地 .env 注入。 */
+    anonKey: '',
+    /* 服务端敏感密钥：永远不在此赋值；由 Node 侧 setSecretKey() 从 .env 注入 */
+    secretKey: null,
+    expectVersion: 'data-driven-v2',
+    probeTimeoutMs: 8000,
+    probeRetryDelayMs: 900
+  };
+
+  function base() {
+    var ov = (isBrowser && G.__SUPABASE_URL__) ? G.__SUPABASE_URL__ : (G.__SUPABASE_URL__ || null);
+    return String(ov || CFG.functionsBase).replace(/\/+$/, '') + '/';
+  }
+  function setSecretKey(k) { CFG.secretKey = k || null; }   /* 仅 Node 侧调用 */
+  function setAnonKey(k) { if (k) CFG.anonKey = String(k); } /* 从本地 .env / 宿主页面注入，不写死源码 */
+  function setFunctionsBase(u) { if (u) CFG.functionsBase = String(u); }
+
+  /* 认证头：默认 none（零密钥直调）；publishable / anon 为前端公开密钥；
+   * server 仅在 Node 进程内使用 secretKey，绝不下发浏览器。
+   * ⚠ 实测（2026-11-29）：Supabase 网关要求 apikey 与 Authorization 的 sb_ key 一致，
+   *   给不同值会返回 401 {"message":"Conflicting API keys"}。
+   *   因此统一只发 apikey 头，不混搭 Bearer，零密钥直调与服务端密钥均可 200。 */
+  function authHeaders(mode, extra) {
+    var h = { 'Content-Type': 'application/json' };
+    if (mode === 'publishable') h['apikey'] = CFG.publishableKey;
+    else if (mode === 'anon') h['apikey'] = CFG.anonKey;
+    else if (mode === 'server' && CFG.secretKey) h['apikey'] = CFG.secretKey;
+    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    return h;
+  }
+
+  /* ---------- 2. v2 契约常量与 toV2() ---------- */
+  var V2_SECTIONS = {
+    '2x2': { b_mm: 2, h_mm: 2, A_mm2: 4, I_min_mm4: 1.333333 },
+    '3x3': { b_mm: 3, h_mm: 3, A_mm2: 9, I_min_mm4: 6.75 },
+    '6x1': { b_mm: 6, h_mm: 1, A_mm2: 6, I_min_mm4: 0.5 },
+    bark_single: { b_mm: 20, h_mm: 0.2, A_mm2: 4, I_min_mm4: 0.013333 },
+    bark_double: { b_mm: 20, h_mm: 0.35, A_mm2: 7, I_min_mm4: 0.071458 }
+  };
+  var LOAD_KG = {
+    level1_4kg_sym: { kg_left: 2, kg_right: 2, hold_s: 10 },
+    level2_6kg_asym: { kg_left: 4, kg_right: 2, hold_s: 10 },
+    level3_12kg_sym: { kg_left: 6, kg_right: 6, hold_s: 10 }
+  };
+  /* v22 默认判据：线上内核零硬编码，判据必须由外部注入；这里仅作缺省注入，
+   * 明确 source=llm / conclusive=false（未标定，不作结论），且允许任意条数覆盖。 */
+  var DEFAULT_CRITERIA = [
+    { id: 'C-1', name: '柱脚脱开', limit: 100, unit: 'N', pass: true, source: 'llm' },
+    { id: 'C-2', name: '强度超限', limit: 60, unit: 'MPa', pass: true, source: 'llm' },
+    { id: 'C-3', name: '压杆失稳', limit: 150, unit: '', pass: true, source: 'llm' },
+    { id: 'C-4', name: '整体倾覆', limit: 1.5, unit: 'FS', pass: true, source: 'llm' },
+    { id: 'C-5', name: '横担挠度', limit: 250, unit: '1/n', pass: true, source: 'llm' },
+    { id: 'C-6', name: '胶接不足', limit: 2, unit: 'MPa', pass: true, source: 'llm' }
+  ];
+
+  function clone(o) { return JSON.parse(JSON.stringify(o == null ? {} : o)); }
+
+  /* v22 判据兼容层：顶层 criteria[] (id/name/limit/unit/pass/source)
+   * ↔ 内核原生 criteria_config.criteria[] (id/mechanism/capacity)。
+   * 双向补齐，保证线上 core.mjs 与本地 Node 内核都能吃同一份 payload。 */
+  function withCriteriaCompat(q0) {
+    var q = q0;
+    var top = Array.isArray(q.criteria) ? q.criteria : null;
+    var cc = q.criteria_config || {};
+    var nativeArr = Array.isArray(cc.criteria) ? cc.criteria : null;
+    /* 只有原生判据（criteria_config.criteria）→ 提升为顶层 v22 格式 */
+    if ((!top || !top.length) && nativeArr && nativeArr.length) {
+      q.criteria = nativeArr.map(function (c, i) {
+        return {
+          id: c.id || ('C-' + (i + 1)), name: c.mechanism || c.name || c.id,
+          mechanism: c.mechanism || c.name || c.id,
+          capacity: c.capacity != null ? c.capacity : c.limit,
+          limit: c.capacity != null ? c.capacity : c.limit,
+          unit: c.unit, pass: c.pass, source: c.source || 'llm'
+        };
+      });
+      top = q.criteria;
+    }
+    /* 实测 2026-11-29：线上 tower-solve/solve 直接校验顶层
+     * criteria[i].mechanism / criteria[i].capacity，缺失返回 HTTP 400
+     * 「mechanism 非法 / capacity 必填（阈值输入注入）」。
+     * 统一把原生字段回填顶层；前端惯用的 name/limit/pass/source 一并保留。 */
+    if (top && top.length) {
+      top.forEach(function (c, i) {
+        var n = nativeArr && nativeArr[i];
+        if (c.mechanism == null || c.mechanism === '') c.mechanism = (n && n.mechanism) || c.name || c.id || 'generic';
+        if (c.capacity == null) c.capacity = (n && n.capacity != null) ? n.capacity : (c.limit != null ? c.limit : 0);
+      });
+    }
+    /* ⚠ 实测：云端一旦检测到 criteria_config.criteria 数组，就走原生契约校验分支，
+     *   同一份顶层判据会从 200 变成 400（对照组：删除该数组 → 200；保留 → 400）。
+     *   v22 起判据统一走顶层 criteria[]，因此这里删除该数组，
+     *   但保留 criteria_config 其它字段（gamma_m / euler_mu / screw_count 等）供前端覆盖使用。 */
+    if (cc.criteria) delete cc.criteria;
+    if (Object.keys(cc).length) q.criteria_config = cc;
+    else if (q.criteria_config) delete q.criteria_config;
+    return q;
+  }
+
+  function toV2(p) {
+    var q = clone(p);
+    q.schema_version = '2.0';
+    var st = q.structure || {};
+    if (!st.preset) st.preset = q.preset || 'transmission_tower';
+    if (st.design_variables && !st.design_basis) {
+      var dv = clone(st.design_variables);
+      if (dv.arm_total_mm == null) dv.arm_total_mm = 500;
+      if (dv.arm_bottom_mm == null) dv.arm_bottom_mm = 400;
+      st.design_basis = dv;
+    } else if (st.design_basis) {
+      if (st.design_basis.arm_total_mm == null) st.design_basis.arm_total_mm = 500;
+      if (st.design_basis.arm_bottom_mm == null) st.design_basis.arm_bottom_mm = 400;
+    }
+    q.structure = st;
+    var cc = q.criteria_config || {};
+    if (!Array.isArray(q.criteria) || !q.criteria.length) {
+      q.criteria = clone(DEFAULT_CRITERIA);
+      if (cc.gamma_m != null) q.criteria[3].limit = cc.gamma_m;
+      if (cc.euler_mu != null) q.criteria[2].mu = cc.euler_mu;
+      if (cc.screw_count != null) q.criteria[0].screw_count = cc.screw_count;
+    }
+    var mat = q.material || {};
+    if (!mat.poisson_ratio) mat.poisson_ratio = 0.3;
+    if (!mat.E_GPa) mat.E_GPa = 6;
+    if (!mat.density_g_cm3) mat.density_g_cm3 = 0.8;
+    if (!mat.sections) mat.sections = clone(V2_SECTIONS);
+    q.material = mat;
+    if (!q.custom_loads) q.custom_loads = clone(LOAD_KG[q.load_case] || LOAD_KG.level2_6kg_asym);
+    if (!q.case_id) q.case_id = 'tower3d_' + Date.now();
+    if (!q.solver) q.solver = 'formula';
+    return withCriteriaCompat(q);
+  }
+
+  /* ---------- 3. 结果规范化（tower-read v8 / tower-intake / solve） ---------- */
+  function normalizeReadResult(d) {
+    if (!d || typeof d !== 'object') return { ok: false, error: '解读返回为空' };
+    var out = {}, k;
+    for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+    var src = (d.data && typeof d.data === 'object') ? d.data : d;
+    ['gate', 'brief', 'constraints', 'verdicts', 'boundary', 'design_init'].forEach(function (key) {
+      if (out[key] == null && src[key] != null) out[key] = src[key];
+    });
+    /* dims.<维度> 裸数组 → {items,count}，匹配前端 dims[维度].items 读取方式 */
+    if (out.constraints && out.constraints.dims && typeof out.constraints.dims === 'object') {
+      var dims = out.constraints.dims;
+      Object.keys(dims).forEach(function (key) {
+        var v = dims[key];
+        if (Array.isArray(v)) dims[key] = { items: v, count: v.length };
+        else if (!v || !Array.isArray(v.items)) dims[key] = { items: [], count: 0 };
+      });
+      if (out.constraints.count == null) {
+        var n = 0;
+        Object.keys(dims).forEach(function (key) { n += (dims[key].items || []).length; });
+        out.constraints.count = n;
+      }
+      if (out.gate && out.gate.constraints == null) out.gate.constraints = out.constraints.count;
+    }
+    if (out.gate && out.gate.verdicts == null && Array.isArray(out.verdicts)) out.gate.verdicts = out.verdicts.length;
+    if (!Array.isArray(out.verdicts)) out.verdicts = [];
+    if (!out.brief) out.brief = { one_liner: '', goals: [], is_task: true };
+    if (!out.gate) out.gate = { verdict: 'partial', note: '服务端返回结构不完整，已做防御性兜底' };
+    out.ok = d.ok !== false;
+    out.mode = out.mode || (out.source === 'llm' ? 'live' : 'unknown');
+    return out;
+  }
+
+  function normalizeIntake(d) {
+    if (!d || typeof d !== 'object') return { ok: false, error: '抽取返回为空' };
+    var out = {}, k;
+    for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+    if (!out.text) {
+      var parts = [];
+      ['text_results', 'results', 'image_results'].forEach(function (key) {
+        (Array.isArray(d[key]) ? d[key] : []).forEach(function (r) { if (r && r.text) parts.push(String(r.text)); });
+      });
+      out.text = parts.join('\n');
+    }
+    out.ok = d.ok !== false;
+    return out;
+  }
+
+  function normalizeSolveResult(d) {
+    if (!d || typeof d !== 'object') return { ok: false, error: '求解返回为空' };
+    var out = {}, k;
+    for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+    /* 判据条数任意、ID 任意：只做标注，不写死 6 行、不把 conclusive=false 渲染成通过 */
+    var arr = Array.isArray(out.criteria) ? out.criteria : (out.criteria_config && Array.isArray(out.criteria_config.criteria) ? out.criteria_config.criteria : null);
+    if (arr) {
+      out.criteria_count = arr.length;
+      out.criteria_conclusive = (out.meta && out.meta.conclusive !== false) && (out.conclusive !== false);
+      arr.forEach(function (c) { if (c && c.pass == null) c.pass = null; });
+    }
+    out.ok = d.ok !== false;
+    return out;
+  }
+
+  /* LLM 嵌套输出（tower-extract）→ 前端扁平契约：
+   *   material.* / design_init.* 提升到顶层（前端读 exd.E_GPa / exd.tower_height_mm）；
+   *   model / reported_results / evidence / unresolved / boundary / doc_type / summary 原样保留；
+   *   evidence 数组转 {field:{raw,line,value}} 对象（design.html 按字段名读证据行，value 为 2026-12-02 起新增）。 */
+  function flattenLlmExtract(d) {
+    if (!d || typeof d !== 'object') return {};
+    var out = {};
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+    ['design_init', 'material'].forEach(function (g) {
+      var o = d[g];
+      if (o && typeof o === 'object') Object.keys(o).forEach(function (f) {
+        if (out[f] == null && o[f] != null) out[f] = o[f];
+      });
+    });
+    if (Array.isArray(out.evidence)) {
+      var emap = {};
+      out.evidence.forEach(function (e) { if (e && e.field != null) emap[e.field] = { raw: e.raw, line: e.line, value: e.value == null ? null : e.value }; });
+      out.evidence = emap;
+    }
+    return out;
+  }
+
+  /* ---------- 4. 文件分类与整文件通道（契约修复报告） ---------- */
+  var TEXT_EXT = ['dxf', 'txt', 'md', 'csv', 'log', 'json', 'xml', 'mct', 'dat'];
+  var IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tif', 'tiff'];
+  var DOC_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'];
+  function classifyFile(name) {
+    var ext = String(name || '').split('.').pop().toLowerCase();
+    if (TEXT_EXT.indexOf(ext) >= 0) return 'text';
+    if (IMG_EXT.indexOf(ext) >= 0) return 'image';
+    if (DOC_EXT.indexOf(ext) >= 0) return 'document';
+    return 'unknown';
+  }
+  function decodeBase64Utf8(b64) {
+    if (!b64) return '';
+    try {
+      var s = String(b64).replace(/^data:[^,]+,/, '');
+      var bin = (typeof atob === 'function') ? atob(s) : Buffer.from(s, 'base64').toString('binary');
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8').decode(bytes);
+      return Buffer.from(bytes).toString('utf8');
+    } catch (e) { return ''; }
+  }
+  var INTAKE_Q = '逐页输出全部文字与数字，保留数值与单位';
+
+  /* ---------- 5. Edge Function 调用 ---------- */
+  function sbGet(fn, opts) {
+    opts = opts || {};
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, opts.timeout || 15000) : null;
+    var f = (typeof fetch === 'function') ? fetch : (G.fetch);
+    return f(base() + fn, { method: 'GET', headers: authHeaders(opts.auth), cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        if (t) clearTimeout(t);
+        return r.text().then(function (txt) {
+          var d; try { d = JSON.parse(txt); } catch (e) { throw new Error('后端响应非 JSON: ' + txt.slice(0, 120)); }
+          if (!r.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+          return d;
+        });
+      }).catch(function (e) { if (t) clearTimeout(t); throw e; });
+  }
+  function sbPost(fn, body, opts) {
+    opts = opts || {};
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, opts.timeout || 30000) : null;
+    var f = (typeof fetch === 'function') ? fetch : (G.fetch);
+    return f(base() + fn, { method: 'POST', headers: authHeaders(opts.auth), body: JSON.stringify(body || {}), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        if (t) clearTimeout(t);
+        return r.text().then(function (txt) {
+          var d; try { d = JSON.parse(txt); } catch (e) { throw new Error('后端响应非 JSON: ' + txt.slice(0, 120)); }
+          if (!r.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+          return d;
+        });
+      }).catch(function (e) { if (t) clearTimeout(t); throw e; });
+  }
+
+  /* ---------- 6. 统一路由：保持 Node /api/* 契约不变 ----------
+   * 前端（supabase 模式）与 Node 服务端代理共用这一份路由，杜绝三端分叉。 */
+  var BUILTIN_TEXT = '';
+  function setBuiltinText(t) { BUILTIN_TEXT = t || ''; }
+
+  function supaRoute(p, method, body, opts) {
+    opts = opts || {};
+    p = String(p || '');
+    try { p = decodeURIComponent(p); } catch (e) { }
+    p = p.trim();
+    body = body || {};
+    var auth = opts.auth || null;
+
+    if (method === 'GET') {
+      if (/\/api\/health$/.test(p)) {
+        return sbGet('tower-solve/health', { auth: auth }).then(function (d) {
+          return {
+            ok: d.ok !== false, version: d.version, expect_version: CFG.expectVersion,
+            core: d.core, engine: d.engine || 'supabase', service: 'single-source',
+            note: '单一真源 + Supabase 后端（集中式适配模块 ' + VERSION + '）',
+            stats: d.stats || { solves: 0, simulations: 0, last_compute_ms: 0 },
+            runtime: 'supabase', kernel: { module: 'supabase/tower-solve' },
+            zero_hardcode: d.zero_hardcode, project: CFG.ref, region: CFG.region
+          };
+        });
+      }
+      if (/\/api\/requirement\/builtin$/.test(p)) return Promise.resolve({ ok: true, text: BUILTIN_TEXT });
+      if (/\/api\/template\/tower$/.test(p)) return Promise.resolve({
+        ok: true, nodes: [], edges: [], source: 'supabase-param-build',
+        note: '内置写死模板已废弃；请在来源选择后按设计依据参数化建塔。'
+      });
+      if (/\/api\/verify\/results$/.test(p)) return Promise.resolve({ ok: true, policy: '云端模式（仅 Node 内核提供完整 V&V）', suites: {}, items: [] });
+      if (/\/api\/data\/status$/.test(p)) return Promise.resolve({ ok: true, calibrated: false });
+      if (/\/api\/schema$/.test(p)) return Promise.resolve({ ok: true, criteria_defs: [], env_defs: [], note: '完整判据库仅 Node 内核提供' });
+      if (/\/api\/evidence\/frozen$/.test(p)) return Promise.resolve({
+        ok: true, frozen_group: '云端模式 · 无冻结数据', layers: {}, canonical: null,
+        note: '冻结证据链仅在 Node 内核提供；切到 Node 后端查看真实数值'
+      });
+      if (/\/api\/generator\/plan$/.test(p)) return Promise.resolve({ ok: true, steps: [], meta: {}, note: '建塔过程回放仅 Node 内核提供' });
+      if (/\/api\/generator\/iteration$/.test(p)) return Promise.resolve({ ok: true, matrix: [], note: '选型迭代矩阵仅 Node 内核提供' });
+      if (/\/api\/kernel\/calc-book/.test(p)) return Promise.resolve({
+        ok: true, ok2: true, html: '<div class="empty">计算书仅 Node 内核提供</div>', note: '计算书仅 Node 内核提供'
+      });
+      /* 设计台版本仓状态（云端半边：seq + bucket GLB 清单） */
+      if (/^\/api\/design\/commit$/.test(p)) {
+        return Promise.all([
+          sbGet('tower-commit/seq', { auth: auth }),
+          sbGet('tower-commit/versions', { auth: auth })
+        ]).then(function (rs) {
+          var seq = (rs[0] && Number(rs[0].seq)) || 0;
+          var files = (rs[1] && rs[1].files) || [];
+          return {
+            ok: true, computed_on: 'supabase',
+            local: { seq: seq, entries: files.map(function (f) { return { file: f, cloud_synced: true }; }) },
+            cloud: { ok: true, seq: seq, reachable: true },
+            pending_sync: 0,
+            note: '云端模式：版本仓由 system_config.tower_version_seq + bucket tower-revs 管理'
+          };
+        });
+      }
+      return Promise.resolve({ ok: true, empty: true, path: p, note: 'Supabase 后端无此 GET 接口（已静默降级）' });
+    }
+
+    if (method === 'POST') {
+      /* 要求解读：tower-read v8 结果规范化 */
+      if (/\/api\/requirement\/read$/.test(p)) {
+        if (!body.text || !String(body.text).trim()) return Promise.resolve({ ok: false, error: '要求文本为空' });
+        return sbPost('tower-read', { text: body.text, name: body.name }, { auth: auth }).then(normalizeReadResult);
+      }
+      /* 导入抽取：按文件类型分通道，DXF/文本绝不进 OCR */
+      if (/\/api\/intake\/extract$/.test(p)) {
+        return intakeExtract(body, auth);
+      }
+      /* CAD：直连 tower-parse-cad（纯解析、零密钥） */
+      if (/\/api\/parse\/cad$/.test(p)) {
+        return sbPost('tower-parse-cad', { text: body.text, filename: body.filename, file_base64: body.file_base64 || body.base64 }, { auth: auth });
+      }
+      /* 计算书：tower-extract LLM 嵌套输出 → 展平到前端扁平契约 + 透传 model 供画布渲染 */
+      if (/\/api\/parse\/design-book$/.test(p)) {
+        return sbPost('tower-extract', { text: body.text, filename: body.filename, file_base64: body.file_base64 || body.base64 }, { auth: auth })
+          .then(function (d) {
+            if (d && d.data) {
+              var flat = flattenLlmExtract(d.data);
+              return {
+                ok: true,
+                extracted: flat,
+                evidence: flat.evidence || {},
+                structure_classification: flat.structure_classification ||
+                  (flat.doc_type ? { is_tower: flat.doc_type === 'tower_design_calc', confidence: flat.doc_type === 'tower_design_calc' ? 0.9 : 0 } : {}),
+                /* LLM 抽到逐杆几何（model.nodes/bars）→ 透传给前端灌画布；画布内容 = 计算书内容 */
+                model: (d.data.model && (d.data.model.nodes || d.data.model.bars)) ? d.data.model : null,
+                note: d.note || ''
+              };
+            }
+            return d;
+          });
+      }
+      /* 计算书图片通道：tower-extract 多模态（text + image_base64s ≤6 张），
+         契约与本地 /api/parse/extract-vision 同源（shared/extract-vision-prompt.js） */
+      if (/\/api\/parse\/extract-vision$/.test(p)) {
+        return sbPost('tower-extract', {
+          text: body.text || '',
+          image_base64s: Array.isArray(body.image_base64s) ? body.image_base64s : [],
+          filename: body.filename || ''
+        }, { auth: auth })
+          .then(function (d) {
+            if (d && d.ok && d.data) {
+              var flat = flattenLlmExtract(d.data);
+              return {
+                ok: true,
+                source: 'cloud',
+                model: (d.data.model && (d.data.model.nodes || d.data.model.bars)) ? d.data.model : null,
+                data: d.data,   /* 原始 LLM parsed（evidence/unresolved/boundary/design_init/material），供理解层面板 */
+                extracted: flat,
+                evidence: flat.evidence || {},
+                image_count: d.image_count || 0,
+                note: '图片识别 · 坐标为推断值，需人工核对'
+              };
+            }
+            return d;
+          });
+      }
+      /* 映射到模型：构造完整契约（覆盖率/来源/缺项），不再只回 mapped */
+      if (/\/api\/parse\/map-to-model$/.test(p)) {
+        var ex = body.extracted || {};
+        /* 字段名对齐 Node mapper.js KERNEL_FIELD（tower_height_mm / arm_total_mm / arm_bottom_mm / section_id / E_GPa / density_g_cm3 / tensile_MPa / compressive_MPa / screw_count）
+           + sources 结构对齐 applyMapped 期望的 {field: {value, source}}（与 Node /api/parse/map-to-model 契约一致） */
+        var req = ['tower_height_mm', 'arm_total_mm', 'arm_bottom_mm', 'section_id', 'E_GPa', 'density_g_cm3', 'tensile_MPa', 'compressive_MPa', 'screw_count'];
+        var missing = req.filter(function (k) { return ex[k] == null; });
+        var sources = {};
+        Object.keys(ex).forEach(function (k) {
+          if (ex[k] != null) sources[k] = { value: ex[k], source: 'extracted' };
+        });
+        var labels = { tower_height_mm: '塔高', arm_total_mm: '横担总长', arm_bottom_mm: '横担距地', section_id: '截面', E_GPa: '弹性模量', density_g_cm3: '密度', tensile_MPa: '抗拉', compressive_MPa: '抗压', screw_count: '螺钉数' };
+        var missingLabeled = missing.map(function (k) { return { key: k, label: labels[k] || k, used_default: null }; });
+        return Promise.resolve({
+          ok: true, mapped: ex, sources: sources,
+          coverage: { total: req.length, hit: req.length - missing.length, ratio: req.length ? (req.length - missing.length) / req.length : 0 },
+          missing: missingLabeled, request: body.request || {}
+        });
+      }
+      if (/\/api\/intake\/ocr$/.test(p)) return Promise.resolve({ ok: false, error: '扫描件 OCR 仅 Node 内核提供；该按钮已置灰，请切到 Node 后端使用' });
+      /* 求解 / 仿真：统一 toV2 + 判据兼容层 */
+      if (/\/api\/design\/simulate(\/all)?$/.test(p)) return sbPost('tower-solve/simulate', toV2(body), { auth: auth }).then(normalizeSolveResult);
+      if (/\/api\/solve$/.test(p)) return sbPost('tower-solve/solve', toV2(body), { auth: auth }).then(normalizeSolveResult);
+      if (/\/api\/solve\/all$/.test(p)) return sbPost('tower-solve/solve-all', toV2(body), { auth: auth }).then(normalizeSolveResult);
+      /* 设计台 commit 闭环（2026-12-03 · 双后端同构）：本地 Node /api/design/commit ≡ 云端 tower-commit
+       * （shared/apply-patch.js 单一真源 + 拓扑体检 + tower-solve/simulate-all 六判据 + GLB 双落版本仓）。
+       * 请求体 {schema,patch,version,material?,criteria_config?,load_cases?,case_id?} 两端同形，直接透传。 */
+      if (/^\/api\/design\/commit$/.test(p)) return sbPost('tower-commit', body, { auth: auth });
+      if (/\/api\/design\/(review|apply|auto|sweep)$/.test(p))
+        return Promise.resolve({ ok: false, error: '审阅/应用/自动设计/扫描仅 Node 内核提供；该按钮已置灰，请切到 Node 后端' });
+      if (/\/api\/data\/ingest$/.test(p)) return Promise.resolve({ ok: false, error: '数据标定仅 Node 内核提供；该按钮已置灰，请切到 Node 后端' });
+      return Promise.resolve({ ok: false, error: 'Supabase 后端无此 POST 接口（该操作需 Node 内核）', path: p });
+    }
+    return Promise.resolve({ ok: false, error: '不支持的方法', method: method });
+  }
+
+  function intakeExtract(body, auth) {
+    var name = body.filename || body.name || 'upload';
+    var b64 = body.base64 || body.file_base64 || '';
+    var kind = classifyFile(name);
+    /* 已经是新契约（pages[]）→ 原样转发 */
+    if (Array.isArray(body.pages) && body.pages.length) {
+      return sbPost('tower-intake', {
+        pages: body.pages, question: body.question || INTAKE_Q, concurrency: body.concurrency || 8
+      }, { auth: auth }).then(normalizeIntake);
+    }
+    /* 已有抽取好的文本 → 直接返回，不产生任何网络调用 */
+    if (body.text && !b64) return Promise.resolve({
+      ok: true, text: String(body.text), text_results: [{ label: name, text: String(body.text) }],
+      image_results: [], mode: 'local-text'
+    });
+    /* 纯文本 / DXF：浏览器端直读，绝不进 OCR */
+    if (kind === 'text' && b64) {
+      var txt = decodeBase64Utf8(b64);
+      return Promise.resolve({
+        ok: true, text: txt, text_results: [{ label: name, text: txt }], image_results: [],
+        mode: 'local-text', note: 'DXF/文本走浏览器直读，未调用视觉模型 OCR'
+      });
+    }
+    /* 图片：逐页通道 */
+    if (kind === 'image' && b64) {
+      return sbPost('tower-intake', {
+        pages: [{ label: name, image_base64: b64 }], question: body.question || INTAKE_Q, concurrency: 8
+      }, { auth: auth }).then(normalizeIntake);
+    }
+    /* PDF/DOCX/PPTX 及未知类型：整文件通道（后端 pdfjs/fflate 抽文本层） */
+    if (!b64) return Promise.resolve({ ok: false, error: '缺少 pages 或文件内容' });
+    return sbPost('tower-intake', {
+      file_base64: b64, filename: name, question: body.question || INTAKE_Q, concurrency: body.concurrency || 8
+    }, { auth: auth }).then(normalizeIntake);
+  }
+
+  /* ---------- 7. health 探测：8s + 重试一次（消除跨境抖动误报） ---------- */
+  function probeHealth(opts) {
+    opts = opts || {};
+    var timeout = opts.timeout || CFG.probeTimeoutMs;
+    var delay = opts.retryDelay != null ? opts.retryDelay : CFG.probeRetryDelayMs;
+    function once(ms) {
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var t = ctl ? setTimeout(function () { ctl.abort(); }, ms) : null;
+      var f = (typeof fetch === 'function') ? fetch : G.fetch;
+      return f(base() + 'tower-solve/health', { method: 'GET', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) {
+          if (t) clearTimeout(t);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (d) {
+          if (!(d && d.ok !== false)) throw new Error('health 返回 ok=false');
+          return d;
+        }).catch(function (e) { if (t) clearTimeout(t); throw e; });
+    }
+    function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+    return once(timeout).then(function (d) {
+      return { ok: true, data: d, retried: false, timeout_ms: timeout };
+    }).catch(function (e1) {
+      return wait(delay).then(function () { return once(timeout); }).then(function (d) {
+        return { ok: true, data: d, retried: true, timeout_ms: timeout };
+      }).catch(function (e2) {
+        var msg = (e2 && e2.name === 'AbortError') ? ('超时 ' + timeout + 'ms（已重试）')
+          : (((e2 && e2.message) || '网络不可达') + '（已重试）');
+        return { ok: false, error: msg, retried: true, timeout_ms: timeout };
+      });
+    });
+  }
+
+  /* ---------- 8. 浏览器自举：接管 fetch + 二次探测消误报 ---------- */
+  function mkResp(d) {
+    var payload = JSON.stringify(d == null ? {} : d);
+    if (typeof Response !== 'undefined') return new Response(payload, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+    return { ok: true, status: 200, json: function () { return Promise.resolve(d); }, text: function () { return Promise.resolve(payload); } };
+  }
+  function installFetchInterceptor() {
+    if (!isBrowser || typeof G.fetch !== 'function') return false;
+    if (G.__TOWER_SB_INSTALLED__) return true;
+    var prev = G.fetch;
+    G.__TOWER_PREV_FETCH__ = prev;
+    G.fetch = function (input, init) {
+      var url = (typeof input === 'string') ? input : (input && input.url);
+      if (url && url.indexOf('/api/') !== -1 && G.__BACKEND__ === 'supabase') {
+        var path = url, method = 'GET', body = {};
+        try { path = new URL(url, location.href).pathname; } catch (e) { }
+        method = ((init && init.method) || 'GET').toUpperCase();
+        if (init && init.body) { try { body = JSON.parse(init.body); } catch (e) { body = {}; } }
+        return supaRoute(path, method, body).then(mkResp).catch(function (e) {
+          return mkResp({ ok: false, error: (e && e.message) ? e.message : String(e) });
+        });
+      }
+      return prev.apply(this, arguments);
+    };
+    G.__TOWER_SB_INSTALLED__ = true;
+    return true;
+  }
+  /* 原页面内联 backend.js 的探测是 3.5s 单次，跨境抖动会误报「云端未连通」。
+   * 这里做二次校验（8s + 重试）：成功则纠正 ENV 并移除误报角标；
+   * 连续两次失败才保留角标并标注「已重试」。不覆盖 __PROBE_ENV__，零侵入。 */
+  function installProbeGuard() {
+    if (!isBrowser) return;
+    setTimeout(function () {
+      var env = G.__ENV__;
+      if (!env || env.node) return;   // 本地有 Node 内核时无需云端兜底告警
+      probeHealth().then(function (r) {
+        if (r.ok) {
+          env.supabase = true; env.supabaseError = ''; env.checked = true; env.retried = r.retried;
+          var w = document.getElementById('sbProbeWarn');
+          if (w && w.parentNode) w.parentNode.removeChild(w);
+          var seg = document.getElementById('backendSeg');
+          if (seg) {
+            var b = seg.querySelector('button[data-backend="supabase"]');
+            if (b) b.title = '☁ Supabase 云端（探测通过 · 8s 超时 + 重试一次）';
+          }
+        } else {
+          env.supabase = false; env.checked = true; env.retried = true;
+          env.supabaseError = r.error;
+          var w2 = document.getElementById('sbProbeWarn');
+          if (w2) w2.title = '☁ Supabase 探测两次均失败（' + r.error + '）· 仍可点击（兜底直连）';
+        }
+      });
+    }, 3800);
+  }
+
+  /* ---------- 9. 导出 ---------- */
+  var API = {
+    VERSION: VERSION,
+    config: CFG,
+    base: base,
+    setSecretKey: setSecretKey, setAnonKey: setAnonKey,
+    setFunctionsBase: setFunctionsBase,
+    setBuiltinText: setBuiltinText,
+    authHeaders: authHeaders,
+    V2_SECTIONS: V2_SECTIONS, LOAD_KG: LOAD_KG, DEFAULT_CRITERIA: DEFAULT_CRITERIA,
+    toV2: toV2, withCriteriaCompat: withCriteriaCompat,
+    normalizeReadResult: normalizeReadResult, normalizeIntake: normalizeIntake, normalizeSolveResult: normalizeSolveResult,
+    flattenLlmExtract: flattenLlmExtract,
+    classifyFile: classifyFile, decodeBase64Utf8: decodeBase64Utf8,
+    sbGet: sbGet, sbPost: sbPost, supaRoute: supaRoute, intakeExtract: intakeExtract,
+    probeHealth: probeHealth,
+    installFetchInterceptor: installFetchInterceptor, installProbeGuard: installProbeGuard
+  };
+
+  if (isBrowser) {
+    G.TowerSupabase = API;
+    if (G.__BUILTIN_TEXT__) setBuiltinText(G.__BUILTIN_TEXT__);
+    if (G.__SUPABASE_ANON_KEY__) setAnonKey(G.__SUPABASE_ANON_KEY__);
+    installFetchInterceptor();
+    installProbeGuard();
+  }
+  return API;
+});
+
+</script>
+<!-- TOWER-SUPABASE-ADAPTER:END -->
+<script src="./flow.js"></script><script src="./flow-bridge.js"></script>
+<!-- TOWER-AGENT-MODULE:START -->
+<script>
+/* =====================================================================
+ * single-source/agent-adapter.js — 前端集中能力模块（UMD 同构）
+ * ---------------------------------------------------------------------
+ * 与上轮 supabase-adapter.js 同一套做法：浏览器挂 window.TowerAgent，
+ * Node 可 require。四页由 tools/sync-agent-module.js 幂等内联同一份。
+ *
+ * 职责边界（应用整体是壳子）：
+ *   · 本模块只负责发起 /api/agent/* 与规范化返回，不做任何计算、归纳、
+ *     判据判定或数值兜底；这些都由 server/agent/service.js 的 NODE 强约束层执行。
+ *   · 模型 / 图片解析能力只留接口，密钥不下发浏览器；本模块不持有任何密钥。
+ *   · 「Node 范式」下直发同源 /api/*；「Supabase 范式」下这些端点属于
+ *     Node-only，显式给出切换提示，不静默失败、不假装算过。
+ * ===================================================================== */
+(function (root, factory) {
+  'use strict';
+  if (typeof module === 'object' && module.exports) module.exports = factory(root);
+  else root.TowerAgent = factory(root);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (G) {
+  'use strict';
+
+  var VERSION = '2026-11-29.1';
+
+  /* 与 server/agent/service.js 的 handle() 端点一一对应（同步脚本会校验） */
+  var API = {
+    capabilities: '/api/agent/capabilities',
+    paradigm: '/api/agent/paradigm',
+    analyze: '/api/agent/analyze',
+    induce: '/api/agent/induce'
+  };
+
+  function backend() { return (G && G.__BACKEND__) || 'node'; }
+
+  function nodeRequired() {
+    return { ok: false, code: 'NODE_REQUIRED', error: '该分析由本地 NODE 强约束层执行，请切换到 Node 内核后再试' };
+  }
+
+  function request(path, opts) {
+    opts = opts || {};
+    if (path.indexOf('/api/agent/') === 0 && backend() === 'supabase') {
+      return Promise.resolve(Object.assign(nodeRequired(), { ms: 0, data: null }));
+    }
+    var init = { method: opts.method || 'GET' };
+    if (opts.body) {
+      init.method = 'POST';
+      init.headers = { 'Content-Type': 'application/json' };
+      init.body = JSON.stringify(opts.body);
+    }
+    var f = (G && G.fetch) ? G.fetch : (typeof fetch !== 'undefined' ? fetch : null);
+    if (!f) return Promise.resolve({ ok: false, code: 'NO_FETCH', error: '当前环境无 fetch', ms: 0, data: null });
+    var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    return f(path, init).then(function (res) {
+      return res.text().then(function (txt) {
+        var d = null;
+        try { d = JSON.parse(txt); } catch { d = { parse_error: txt.slice(0, 300) }; }
+        return { ok: res.ok && d && d.ok !== false, status: res.status, data: d, ms: Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0), error: (d && d.error) || null };
+      });
+    }).catch(function (e) {
+      return { ok: false, code: 'NETWORK', error: e.message, ms: 0, data: null };
+    });
+  }
+
+  function capabilities() { return request(API.capabilities); }
+  function paradigm() { return request(API.paradigm); }
+  function analyze(payload) { return request(API.analyze, { method: 'POST', body: payload || {} }); }
+  function induce(payload) { return request(API.induce, { method: 'POST', body: payload || {} }); }
+
+  /* 文件 → base64（浏览器端只做编码，不做解析；解析在 Node 侧完成） */
+  function fileToBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result || '');
+        var i = s.indexOf(',');
+        resolve(i >= 0 ? s.slice(i + 1) : s);
+      };
+      fr.onerror = function () { reject(new Error('文件读取失败')); };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  return {
+    VERSION: VERSION, API: API, backend: backend, request: request,
+    capabilities: capabilities, paradigm: paradigm, analyze: analyze, induce: induce,
+    fileToBase64: fileToBase64,
+    note: '前端只发起调用与呈现；计算、归纳、判据复算全部由 NODE 强约束层执行。'
+  };
+});
+
+</script>
+<script>
+/* =====================================================================
+ * single-source/agent-bridge.js — 增量注入层（不改动任何既有 DOM / 逻辑）
+ * ---------------------------------------------------------------------
+ * · 只在第 ① 步「要求解读」页注入一张输出卡片；其余三页只保留
+ *   window.TowerAgent 能力，不注入任何界面元素 → UI 形态保持不变。
+ * · 卡片内容只有两块：计算书分析结果、通用范式；再加一条强约束证据。
+ * · 形状与取值与变化成对呈现，但界面不显式标注任何字母缩写；
+ *   名称项由 AI 以内置赛题自行归纳，不要求逐项列出。
+ * · 所有数值来自 NODE 强约束层实算，本文件只做渲染，不做计算兜底。
+ * ===================================================================== */
+(function () {
+  'use strict';
+  var A = window.TowerAgent;
+  if (!A) return;
+
+  var fname = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  if (!/^index\.html$/.test(fname) && fname !== '') return;   /* 只在解读页注入卡片 */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(v) {
+    if (v == null) return '—';
+    if (Array.isArray(v)) return v.map(fmt).join(' · ');
+    if (typeof v === 'object') { try { return JSON.stringify(v); } catch { return '[对象]'; } }
+    var s = String(v);
+    return s.length > 90 ? s.slice(0, 88) + '…' : s;
+  }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  function injectStyle() {
+    if (document.getElementById('agAgentStyle')) return;
+    var css = [
+      '.ag-card{background:var(--surface,#f4efe3);border:1px solid var(--line,var(--line));border-radius:var(--fw-radius,12px);',
+      'box-shadow:var(--fw-shadow,0 1px 2px rgba(16,24,40,.05));margin:18px 0;font-family:var(--fw-sans,sans-serif);color:var(--ink,var(--ink))}',
+      '.ag-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:15px 20px;border-bottom:1px solid var(--line,var(--line))}',
+      '.ag-h h2{margin:0;font-size:17px;font-weight:750;letter-spacing:.2px}',
+      '.ag-badge{font-size:11px;font-weight:700;color:var(--brand,var(--brand));background:var(--brandSoft,var(--brandSurface));',
+      'border:1px solid var(--brandLine,var(--brandLineSoft));padding:4px 10px;border-radius:999px;white-space:nowrap}',
+      '.ag-badge.dim{color:var(--ink3,var(--ink3));background:var(--surface2,var(--surface2));border-color:var(--line,var(--line))}',
+      '.ag-desc{padding:11px 20px 0;color:var(--ink2,var(--ink2));font-size:12.8px;line-height:1.75}',
+      '.ag-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 20px 14px}',
+      '.ag-btn{border:1px solid var(--brand,var(--brand));background:var(--brand,var(--brand));color:var(--bg,#f5f6f8);border-radius:9px;',
+      'padding:8px 15px;font-size:12.5px;font-weight:650;cursor:pointer;font-family:inherit;transition:.16s}',
+      '.ag-btn:hover{background:var(--brand2,var(--brandDeep))}',
+      '.ag-btn.ghost{background:var(--surface,#f4efe3);color:var(--brand,var(--brand));border-color:var(--brandLine,var(--brandLineSoft))}',
+      '.ag-btn.ghost:hover{background:var(--brandSoft,var(--brandSurface))}',
+      '.ag-btn:disabled{opacity:.55;cursor:default}',
+      '.ag-status{font-size:12px;color:var(--ink3,var(--ink3));margin-left:auto}',
+      '.ag-status.ok{color:var(--ok,var(--ok))}.ag-status.err{color:var(--bad,var(--bad))}',
+      '.ag-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}',
+      '.ag-cols{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line,var(--line))}',
+      '@media(max-width:920px){.ag-cols{grid-template-columns:1fr}}',
+      '.ag-col{padding:15px 20px 17px;min-width:0}',
+      '.ag-col+.ag-col{border-left:1px solid var(--line,var(--line))}',
+      '@media(max-width:920px){.ag-col+.ag-col{border-left:0;border-top:1px solid var(--line,var(--line))}}',
+      '.ag-col h3{margin:0 0 10px;font-size:13.5px;font-weight:750;color:var(--ink,var(--ink))}',
+      '.ag-col h3 span{font-size:11px;font-weight:650;color:var(--ink3,var(--ink3));margin-left:6px}',
+      '.ag-metrics{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}',
+      '.ag-chip{font-size:11.5px;font-weight:650;color:var(--ink2,var(--ink2));background:var(--surface2,var(--surface2));',
+      'border:1px solid var(--line,var(--line));padding:4px 9px;border-radius:999px;white-space:nowrap}',
+      '.ag-chip b{color:var(--brand,var(--brand));font-family:var(--fw-mono,monospace)}',
+      '.ag-chip.pass{color:var(--ok,var(--ok));background:var(--okSoft,var(--okSurface));border-color:var(--okBorder)}',
+      '.ag-chip.fail{color:var(--bad,var(--bad));background:var(--badSoft,var(--badSurface));border-color:var(--badBorder)}',
+      '.ag-line{font-size:12.4px;color:var(--ink2,var(--ink2));line-height:1.72;margin:0 0 9px}',
+      '.ag-list{max-height:238px;overflow:auto;border:1px solid var(--line,var(--line));border-radius:9px;background:var(--surface2,var(--surface2))}',
+      '.ag-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 10px;',
+      'border-bottom:1px dashed var(--line,var(--line));font-size:12px}',
+      '.ag-row:last-child{border-bottom:0}',
+      '.ag-row .n{color:var(--ink,var(--ink));font-weight:620;flex:1;min-width:0}',
+      '.ag-row .v{color:var(--brand,var(--brand));font-family:var(--fw-mono,monospace);font-size:11.5px;text-align:right;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.ag-row .d{color:var(--ink3,var(--ink3));font-size:10.5px;flex:none}',
+      '.ag-row.miss .v{color:var(--ink3,var(--ink3))}',
+      '.ag-group{margin-bottom:9px;border:1px solid var(--line,var(--line));border-radius:9px;overflow:hidden}',
+      '.ag-group h4{margin:0;padding:7px 10px;font-size:12px;font-weight:720;background:var(--brandSoft,var(--brandSurface));color:var(--brand,var(--brand))}',
+      '.ag-group p{margin:0;padding:6px 10px;font-size:11.5px;color:var(--ink2,var(--ink2));line-height:1.6}',
+      '.ag-foot{padding:11px 20px;border-top:1px solid var(--line,var(--line));color:var(--ink3,var(--ink3));font-size:11.5px;line-height:1.7}',
+      '.ag-foot b{color:var(--ink2,var(--ink2));font-weight:650}',
+    ].join('');
+    var st = document.createElement('style'); st.id = 'agAgentStyle'; st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  function mainWrap() {
+    var w = null;
+    document.querySelectorAll('.wrap').forEach(function (x) { if (x.querySelector('.card')) w = x; });
+    return w;
+  }
+
+  function buildCard() {
+    var c = el('div', 'ag-card'); c.id = 'agConsole';
+    c.innerHTML =
+      '<div class="ag-h"><h2>计算书分析 · 通用范式</h2>' +
+      '<span class="ag-badge">NODE 强约束层</span>' +
+      '<span class="ag-badge dim" id="agMode">模型在 Supabase 后端</span></div>' +
+      '<div class="ag-desc">模型本体在 Supabase 后端解读赛题与抽取计算书；应用整体是壳子，' +
+      '以内置赛题为示例输入由 AI 自行归纳通用输电塔建模赛题的考虑范式，' +
+      '上传的计算书由本地 NODE 内核独立复算，模型的任何判断都必须经复算后才进入结论。' +
+      '名称项集合基本稳定、名头可变；取值随赛题变化，界面不要求逐项列出。</div>' +
+      '<div class="ag-actions">' +
+      '<button class="ag-btn" id="agBuiltin" type="button">分析内置赛题</button>' +
+      '<button class="ag-btn ghost" id="agUpload" type="button">上传计算书</button>' +
+      '<button class="ag-btn ghost" id="agParadigm" type="button">只看通用范式</button>' +
+      '<input class="ag-file" id="agFile" type="file" accept=".pdf,.doc,.docx,.txt,.md,.dxf">' +
+      '<span class="ag-status" id="agStatus">准备就绪</span></div>' +
+      '<div class="ag-cols">' +
+      '<div class="ag-col" id="agAnalysis"><h3>① 计算书分析结果 <span>NODE 复算</span></h3>' +
+      '<div class="ag-line">点击「分析内置赛题」或上传计算书，结果由本地内核生成。</div></div>' +
+      '<div class="ag-col" id="agParadigmBox"><h3>② 通用范式 <span>形状 / 取值与变化</span></h3>' +
+      '<div class="ag-line">以内置赛题为示例归纳；分组名称项稳定，取值随赛题变化。</div></div>' +
+      '</div>' +
+      '<div class="ag-foot" id="agFoot"><b>强约束证据：</b>等待 NODE 真实函数链执行…</div>';
+    return c;
+  }
+
+  function setStatus(msg, cls) {
+    var s = document.getElementById('agStatus'); if (!s) return;
+    s.textContent = msg; s.className = 'ag-status' + (cls ? ' ' + cls : '');
+  }
+  function busy(on) {
+    ['agBuiltin', 'agUpload', 'agParadigm'].forEach(function (id) {
+      var b = document.getElementById(id); if (b) b.disabled = !!on;
+    });
+  }
+
+  function renderParadigm(p) {
+    var host = document.getElementById('agParadigmBox'); if (!host || !p) return;
+    var groups = p.shape || [];
+    var total = groups.reduce(function (a, g) { return a + (g.slots || []).length; }, 0);
+    var mode = { deterministic_baseline: 'Node 冻结真源自动归纳', model_unavailable_deterministic_baseline: '模型未接入 · Node 自动归纳', llm_induced_verified: 'AI 自行归纳 · 已与 Node 骨架对齐', model_failed_deterministic_baseline: '模型调用失败 · Node 自动归纳' }[p.induction_mode] || p.induction_mode;
+    var html = '<h3>② 通用范式 <span>形状 / 取值与变化</span></h3>' +
+      '<div class="ag-metrics">' +
+      '<span class="ag-chip">分组 <b>' + groups.length + '</b></span>' +
+      '<span class="ag-chip">名称项 <b>' + total + '</b></span>' +
+      '<span class="ag-chip">归纳 <b>' + esc(mode) + '</b></span></div>' +
+      '<div class="ag-line">' + esc(p.note || '') + '</div>';
+    if (p.llm_summary) html += '<div class="ag-line"><b>归纳摘要：</b>' + esc(p.llm_summary) + '</div>';
+    if (p.reconcile) html += '<div class="ag-line">模型归纳项 ' + esc(p.reconcile.llm_items) + ' 个，映射 ' + esc(p.reconcile.mapped) + ' 个，候选 ' + esc(p.reconcile.candidates) + ' 个，骨架补回 ' + esc(p.reconcile.retained_from_baseline) + ' 个。</div>';
+    groups.forEach(function (g) {
+      html += '<div class="ag-group"><h4>' + esc(g.label) + ' · ' + (g.slots || []).length + ' 项</h4>';
+      if (g.note) html += '<p>' + esc(g.note) + '</p>';
+      (g.slots || []).forEach(function (s) {
+        var v = p.values && p.values[s.id] ? p.values[s.id] : null;
+        var observed = v && v.observed != null ? v.observed : s.observed;
+        html += '<div class="ag-row"><span class="n">' + esc(s.label) + '</span>' +
+          '<span class="d">' + esc(s.dimension) + (s.unit && s.unit !== '—' ? ' / ' + esc(s.unit) : '') + '</span>' +
+          '<span class="v" title="' + esc(fmt(observed)) + '">' + esc(fmt(observed)) + '</span></div>';
+      });
+      html += '</div>';
+    });
+    host.innerHTML = html;
+  }
+
+  function renderAnalysis(r) {
+    var host = document.getElementById('agAnalysis'); if (!host) return;
+    var a = r.analysis || {}, c = r.constraints || {};
+    var cov = a.coverage || {};
+    var crit = c.criteria || [];
+    var pass = crit.filter(function (x) { return x.pass; }).length;
+    var ca = a.cloud_analysis || {}, rd = ca.requirement_read || {}, de = ca.document_extract || {};
+    var cloudLine = '';
+    if (rd.ok || de.ok || de.code) {
+      cloudLine = '<b>模型分析：</b>';
+      if (rd.ok) cloudLine += '赛题解读 ' + esc(rd.constraint_count == null ? '—' : rd.constraint_count) + ' 条约束 / ' + esc(rd.verdict_count || 0) + ' 条判据' + (rd.cached ? '（命中缓存）' : '');
+      if (rd.ok && de.ok) cloudLine += ' · ';
+      if (de.ok) cloudLine += '计算书识别 ' + esc(de.doc_type || '—') + ' / 原文依据 ' + esc(de.evidence_count || 0) + ' 条 / 候选主张 ' + esc(de.claim_items || 0) + ' 项';
+      else cloudLine += '计算书抽取本次未就绪（' + esc(de.code || '—') + '），未产生候选主张；结论仍由 NODE 内核实算';
+      if (de.summary) cloudLine += '；' + esc(String(de.summary).slice(0, 84));
+    }
+    var html = '<h3>① 计算书分析结果 <span>NODE 复算</span></h3>' +
+      '<div class="ag-metrics">' +
+      '<span class="ag-chip">来源 <b>' + esc((a.source && a.source.type) || '—') + '</b></span>' +
+      '<span class="ag-chip">名称项命中 <b>' + esc(cov.matched) + '/' + esc(cov.total) + '</b></span>' +
+      '<span class="ag-chip">覆盖率 <b>' + esc(cov.percent) + '%</b></span>' +
+      '<span class="ag-chip ' + (pass === crit.length ? 'pass' : 'fail') + '">六判据 <b>' + pass + '/' + crit.length + '</b></span>' +
+      '<span class="ag-chip">几何 <b>' + esc((c.geometry && c.geometry.counts && c.geometry.counts.nodes) || '—') + ' 节点</b></span></div>' +
+      '<div class="ag-line">' + esc(a.one_liner || '') + '</div>' +
+      (cloudLine ? '<div class="ag-line">' + cloudLine + '</div>' : '') +
+      '<div class="ag-line">' + esc(a.verdict_note || '') + '</div>';
+    var slots = a.slots || [];
+    var rank = { structured: 0, extracted: 1, text_match: 2 };
+    var withValue = slots.filter(function (s) { return s.input_value != null; })
+      .sort(function (x, y) { return (rank[x.value_source] == null ? 3 : rank[x.value_source]) - (rank[y.value_source] == null ? 3 : rank[y.value_source]); })
+      .slice(0, 14);
+    if (withValue.length) {
+      html += '<div class="ag-list">';
+      withValue.forEach(function (s) {
+        var tag = s.value_source === 'text_match' ? '文本线索 · 待复算'
+          : s.deviation === 'same' ? '与内置示例一致'
+            : s.deviation === 'changed' ? '取值随赛题变化' : s.dimension;
+        html += '<div class="ag-row' + (s.value_source === 'text_match' ? ' miss' : '') + '"><span class="n">' + esc(s.label) + '</span>' +
+          '<span class="d">' + esc(tag) + '</span>' +
+          '<span class="v">' + esc(fmt(s.input_value)) + (s.unit && s.unit !== '—' ? ' ' + esc(s.unit) : '') + '</span></div>';
+      });
+      html += '</div>';
+      html += '<div class="ag-line" style="margin-top:7px">名称项取值仅为比对线索；最终数值结论一律以 NODE 内核实算为准。</div>';
+    }
+    if (a.gaps && a.gaps.length) html += '<div class="ag-line" style="margin-top:8px">未在本文件命中的名称项 ' + a.gaps.length + ' 项（只标注缺失，不填 0、不猜值）：' + esc(a.gaps.slice(0, 10).join('、')) + (a.gaps.length > 10 ? ' …' : '') + '</div>';
+    html += '<div class="ag-line" style="margin-top:8px"><b>NODE 复算：</b>挠度 ' + esc(fmt(c.responses && c.responses.deflection_mm)) + ' mm · 最大杆件应力 ' + esc(fmt(c.responses && c.responses.member_stress_MPa)) + ' MPa · 结构总质量 ' + esc(fmt(c.geometry && c.geometry.material && c.geometry.material.total_mass_g)) + ' g</div>';
+    if (crit.length) {
+      html += '<div class="ag-metrics">' + crit.map(function (x) {
+        return '<span class="ag-chip ' + (x.pass ? 'pass' : 'fail') + '">' + esc(x.id) + ' <b>' + (x.pass ? '通过' : '未通过') + '</b></span>';
+      }).join('') + '</div>';
+    }
+    host.innerHTML = html;
+  }
+
+  function renderFoot(r) {
+    var f = document.getElementById('agFoot'); if (!f) return;
+    var c = r.constraints || {};
+    var rej = (c.input_rejections || []).length;
+    f.innerHTML = '<b>强约束证据：</b>' + esc(c.method || 'NODE 真实计算') +
+      ' · 三级工况实算 · ' + esc((c.gates || []).length) + ' 条校验门 · 输入契约门拦截 ' + rej + ' 项越界抽取值' +
+      (rej ? '（已回退冻结值后再求解）' : '') +
+      ' · ' + (((c.claim_verification && c.claim_verification.total) || 0) > 0
+        ? '模型声明核对 ' + esc(c.claim_verification.total) + ' 项'
+        : '本次无模型主张（云端抽取未就绪，结论仍由 NODE 实算）') +
+      ' · 耗时 ' + esc(r.elapsed_ms) + ' ms' +
+      '<br><b>能力状态：</b>模型在 ' + esc((r.capabilities && r.capabilities.model_location) || '—') +
+      ' · ' + esc((r.capabilities && r.capabilities.cloud_model && r.capabilities.cloud_model.binding) || '—') +
+      ' · 图片解析 ' + esc((r.capabilities && r.capabilities.vision && r.capabilities.vision.binding) || '—') +
+      ' · 模型声明被复算纠正 ' + esc((c.claim_verification && c.claim_verification.corrected && c.claim_verification.corrected.length) || 0) + ' 项' +
+      (function () {
+        var av = r.anchor_verification;
+        if (!av || !av.summary) return '';
+        var s = av.summary;
+        return ' · 源锚定校验 命中 ' + s.anchored + '/' + s.total + '（对不上 ' + s.rejected + ' · 未找到 ' + s.not_found + ' · 裸填拒 ' + s.orphan + '）';
+      })() +
+      (function () {
+        var rl = r.analysis && r.analysis.cloud_analysis && r.analysis.cloud_analysis.repair_loop;
+        if (!rl) return ' · 单轮核对（闭环未启用）';
+        return ' · 验证驱动闭环 ' + esc(rl.final_round) + ' 轮'
+          + (rl.converged ? '（已收敛）' : '（未收敛，差异如实保留，以实算为准）')
+          + ' · 逐轮纠正 ' + esc((rl.rounds || []).map(function (q) { return q.corrected; }).join('/')) + ' 项';
+      })() +
+      ' · ' + esc((r.agent && r.agent.trace || []).map(function (t) { return t.tool; }).join(' → ')) +
+      '<br><b>LLM 编排：</b>' +
+      (function () {
+        var p = r.paradigm || {};
+        var mode = { deterministic_baseline: 'Node 冻结真源自动归纳', model_unavailable_deterministic_baseline: '模型未接入 · Node 自动归纳', llm_induced_verified: 'AI 归纳 · 已与 Node 骨架对齐', model_failed_deterministic_baseline: '模型调用失败 · Node 自动归纳', llm_replanned: 'LLM 执行中重规划', llm_planned: 'LLM 规划' }[p.induction_mode] || p.induction_mode || '—';
+        var plan = (r.agent && r.agent.plan) || {};
+        var repl = plan.replanned ? ' · 执行中重规划（' + esc(plan.model || 'LLM') + '）' : '';
+        return '范式归纳 ' + esc(mode) + repl + ' · ' + esc((r.agent && r.agent.orchestration) || '计划 → 工具 → 观察 → 复算 → 收敛');
+      })() +
+      (function () {
+        var g = c.anchor_gate;
+        if (!g) return '';
+        var n = (g.not_trusted || []).length;
+        return ' · 源锚定门 ' + (n ? n + ' 条 not_trusted 已剔除出结论' : '全部主张带锚点，无剔除');
+      })();
+    var m = document.getElementById('agMode');
+    if (m && r.capabilities && r.capabilities.cloud_model) {
+      m.textContent = r.capabilities.cloud_model.configured ? '模型在 Supabase 后端' : '模型暂不可用 · NODE 自动归纳';
+    }
+  }
+
+  function showError(msg) {
+    setStatus('失败 · ' + msg, 'err');
+    var host = document.getElementById('agAnalysis');
+    if (host) host.innerHTML = '<h3>① 计算书分析结果</h3><div class="ag-line" style="color:var(--bad)">' + esc(msg) + '</div>';
+  }
+
+  function run(payload, label) {
+    busy(true); setStatus('NODE 正在执行真实函数链：' + label + ' …');
+    A.analyze(payload).then(function (res) {
+      busy(false);
+      if (!res.ok || !res.data || res.data.ok === false) { showError((res.data && res.data.error) || res.error || ('HTTP ' + res.status)); return; }
+      var r = res.data;
+      renderAnalysis(r); renderParadigm(r.paradigm); renderFoot(r);
+      setStatus('已完成 · ' + res.ms + ' ms · NODE 强约束层实算', 'ok');
+    }).catch(function (e) { busy(false); showError(e.message); });
+  }
+
+  function onlyParadigm() {
+    busy(true); setStatus('正在读取通用范式 …');
+    A.paradigm().then(function (res) {
+      busy(false);
+      if (!res.ok || !res.data || res.data.ok === false) { showError((res.data && res.data.error) || res.error || '读取失败'); return; }
+      renderParadigm(res.data);
+      setStatus('通用范式已生成 · ' + res.ms + ' ms', 'ok');
+    }).catch(function (e) { busy(false); showError(e.message); });
+  }
+
+  function bind(c) {
+    var b = document.getElementById('agBuiltin'); if (b) b.onclick = function () { run({ use_builtin: true }, '内置赛题'); };
+    var u = document.getElementById('agUpload'), f = document.getElementById('agFile');
+    if (u && f) {
+      u.onclick = function () { f.click(); };
+      f.onchange = function () {
+        var file = f.files && f.files[0]; if (!file) return;
+        setStatus('正在读取文件（解析在 NODE 侧完成）…');
+        A.fileToBase64(file).then(function (b64) {
+          run({ filename: file.name, base64: b64 }, file.name);
+        }).catch(function (e) { showError(e.message); });
+        f.value = '';
+      };
+    }
+    var p = document.getElementById('agParadigm'); if (p) p.onclick = onlyParadigm;
+  }
+
+  function init() {
+    if (document.getElementById('agConsole')) return;
+    var w = mainWrap(); if (!w) return;
+    injectStyle();
+    var c = buildCard();
+    /* 紧跟首屏工作台之后，关键信息不沉底；不改动任何原有节点 */
+    var wb = document.getElementById('fwWorkbench');
+    if (wb && wb.nextSibling) w.insertBefore(c, wb.nextSibling);
+    else w.appendChild(c);
+    bind(c);
+    /* 默认即以内置赛题为示例输出完整结果，应用打开即可看到分析结论 + 通用范式 */
+    setTimeout(function () { run({ use_builtin: true }, '内置赛题'); }, 120);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 60); });
+  else setTimeout(init, 60);
+})();
+
+</script>
+<!-- TOWER-AGENT-MODULE:END -->
+<!-- TOWER-WORKBENCH:START -->
+<script>
+/* ===================================================================
+ * workbench.js — 工程师工作台外壳（浏览器端，四页幂等内联同一份）
+ * ---------------------------------------------------------------------
+ * 形态：顶栏 + 可开关 CAD 式工具栏 + 侧边栏逐级导航 + 单屏主工作区 + 状态栏
+ * 契约：
+ *   · 不删除、不改写任何业务 DOM；长卷内容只按视图显隐，事件绑定原样保留。
+ *   · 不碰计算、不碰 /api/*、不碰密钥、不碰模型；纯视图层。
+ *   · 沿用 flow.css 蓝白颜色层，不引入第二套配色。
+ *   · 视图切换 = 导航树逐级展开。
+ * 真源文件：single-source/workbench.js，四页由 tools/sync-workbench-module.js 幂等内联。
+ * =================================================================== */
+(function (G) {
+  'use strict';
+  if (G.__TOWER_WORKBENCH__) return;
+  G.__TOWER_WORKBENCH__ = true;
+
+  var DOC = document;
+  var $ = function (s, r) { return (r || DOC).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || DOC).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  }); };
+  var el = function (tag, cls, html) {
+    var n = DOC.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+
+  /* ---------------- 页面识别 ---------------- */
+  var path = (G.location.pathname || '').split('/').pop().toLowerCase();
+  if (!path || path === '/' || path === 'index.html') path = 'index';
+  else if (path === 'design.html') path = 'design';
+  else if (path === 'generator.html') path = 'generator';
+  else if (path === 'reader.html') path = 'reader';
+  else path = 'index';
+
+  var STEPS = [
+    { n: 1, t: '要求解读', href: './index.html' },
+    { n: 2, t: '三维设计台', href: './design.html' },
+    { n: 3, t: '生成器解剖', href: './generator.html' },
+    { n: 4, t: '原件逐页', href: './reader.html' }
+  ];
+  var PAGE_NO = { index: 1, design: 2, generator: 3, reader: 4 }[path] || 1;
+
+  /* ---------------- 各页导航树（一级 → 二级） ---------------- */
+  var TREES = {
+    index: [
+      { id: 'home', ic: '⌂', t: '工作台总览', d: '先选使用方式，再进二级工具', leaves: [
+        { v: 'input', t: '解读结论', d: '先看结论 / 硬约束 / 判据讲解，与输入同屏', sub: 'result', tag: '首屏' },
+        { v: 'input', t: '解读结论', d: '结论 / 硬约束 / 判据讲解，与输入同屏', sub: 'result' }
+      ] },
+      { id: 'input', ic: '▤', t: '赛题与输入', d: '内置赛题、自定义要求、原件', leaves: [
+        { v: 'input', t: '解读一份要求', d: '内置赛题 / 上传 / 粘贴 → 开始解读' },
+        { v: 'source', t: '赛题原件', d: '河海土木〔2026〕26 号 · 12 页逐页', tag: 'PDF' }
+      ] },
+      { id: 'rule', ic: '✓', t: '判据与约束', d: '红线来源、假定、参数与工况', leaves: [
+        { v: 'criteria', t: '判据库', d: '6 类判据的来源与建模假定' },
+        { v: 'matrix', t: '参数与工况', d: '固定几何包络 / 截面库 / 三档荷载' }
+      ] },
+      { id: 'ai', ic: '◈', t: '智能分析', d: '计算书分析结果与通用范式（NODE 强约束）', leaves: [
+        { v: 'analysis', t: '计算书分析结果', d: '模型解读 → NODE 复算校验', sub: 'analysis' },
+        { v: 'analysis', t: '通用范式', d: '6 组稳定名称项 · 取值随赛题变化', sub: 'paradigm' },
+        { v: 'analysis', t: '强约束证据', d: '纠正记录 / 复算链 / 判据门', sub: 'evidence' }
+      ] }
+    ],
+    design: [
+      { id: 'model', ic: '◫', t: '2D / 3D 画布', d: '双渲染底座 · 编辑 5 模式 · 视图 4 预设', subs: [
+        { t: '编辑模式', d: 'V 选择 / N 画节点 / L 连杆 / D 删除 / A 加杆 / F 柱脚', leaves: [
+          { v: 'canvas', t: '选择 / 旋转', d: 'V · 拖空白旋转 · 滚轮缩放', target: '#toolModeSec', tag: '默认' },
+          { v: 'canvas', t: '画节点 N · 加杆 A', d: 'N 草图放点（绿）· A 点两点加杆 · 10mm 吸附', target: '#toolModeSec' },
+          { v: 'canvas', t: '连杆 L · 删除 D / X', d: '连杆件 L · 删杆 Del · 删点 X（级联）', target: '#toolModeSec' },
+          { v: 'canvas', t: '柱脚 F · 批量提交 ⚓', d: 'F 切换固定支座 · ⚓ / ⏎ 提交待办批次', target: '#fCommitBtn' }
+        ] },
+        { t: '视图与交互', d: '4 预设 + 旋转 / 缩放 / 平移', leaves: [
+          { v: 'canvas', t: '视图 4 预设', d: '轴测 / 正视 / 侧视 / 俯视', target: '#viewTabs' },
+          { v: 'canvas', t: '重置视图', d: '视角归位', target: '#fitBtn' },
+          { v: 'canvas', t: '清空画布', d: '画布重置为空态', target: '#clearBtn' }
+        ] }
+      ] },
+      { id: 'box', ic: '⚒', t: '工具箱', d: '导入 · 模板 · 生成 · 求解 · 撤销（每功能唯一入口）', subs: [
+        { t: '资料入口', leaves: [
+          { v: 'canvas', t: '导入计算书', d: 'PDF / DOC / DOCX 服务端抽取文字与参数', target: '#impCalcBtn' },
+          { v: 'canvas', t: '导入 CAD', d: 'DXF 转可编辑节点与杆件', target: '#impCadBtn' },
+          { v: 'canvas', t: '内置模板', d: '44 节点最小模板（示例）', target: '#tplBtn' }
+        ] },
+        { t: '生成与求解', leaves: [
+          { v: 'canvas', t: '生成三维格构塔', d: '按 ③ 几何参数重建画布', target: '#genBtn' },
+          { v: 'canvas', t: '求解并验算', d: '配置未完成时禁用 · 结果只写右栏', target: '#solveBtn' },
+          { v: 'canvas', t: '撤销', d: '⌘Z 回退上一步画布状态', target: '#undoBtn' }
+        ] }
+      ] },
+      { id: 'cfg', ic: '⚙', t: '左栏 · 参数配置', d: '材料 → 截面 → 几何 → 荷载，一级一级找', subs: [
+        { t: '① 材料 · 3 体系', d: '竹 / 钢 / 自定义', leaves: [
+          { v: 'canvas', t: '材料体系', d: 'E / ρ / 强度 / 稳定体系与曲线', target: '#cfgMat' },
+          { v: 'canvas', t: '材料速查卡', d: '一键预填参数', target: '#matCard' }
+        ] },
+        { t: '② 截面 + ③ 几何', d: '几何 5 参', leaves: [
+          { v: 'canvas', t: '截面形状 / 尺寸', d: '箱形 / 圆管 / 实心 / 竹皮', target: '#cfgSec' },
+          { v: 'canvas', t: '几何参数 · 5 项', d: '塔高 / 底边 / 顶面 / 横担 / 层数', target: '#cfgGeo' }
+        ] },
+        { t: '④ 荷载 · 3 级', d: '工况芯片 + 容差', leaves: [
+          { v: 'canvas', t: '荷载工况 3 级', d: 'L1 4kg 对称 / L2 6kg 非对称 / L3 12kg 对称', target: '#caseChips' },
+          { v: 'canvas', t: '容差 / 螺钉上限', d: '挂点容差 mm · 螺钉颗数上限', target: '#cTol' }
+        ] }
+      ] },
+      { id: 'tree', ic: '▤', t: '结构树 · 图件', d: '层 → 面 → 组 逐级探查（节点四态）', subs: [
+        { t: '树与导出', leaves: [
+          { v: 'canvas', t: '结构树', d: '层 → 面 → 组 · 点选居中 · 柱脚/挂点/草图/自由', target: '#streeCard' },
+          { v: 'canvas', t: '图件导出', d: '正 / 侧 SVG · 计算书 HTML', target: '#figCard' }
+        ] }
+      ] },
+      { id: 'check', ic: '✓', t: '右栏 · 校核与证据', d: '判据 / 后处理 / 证据面板', subs: [
+        { t: '判据与后处理', leaves: [
+          { v: 'canvas', t: '批量探索', d: '拓扑 × 截面 × 工况 组合串行求解', target: '#comboPanel' },
+          { v: 'canvas', t: '评审调参 · 即时重算', d: '改一个数，六判据跟着变', target: '#paramPanel' },
+          { v: 'canvas', t: '核心发现 C-3', d: 'Euler 压杆稳定复核', target: '#corePanel' },
+          { v: 'canvas', t: '用材建议', d: 'K 实算 / V 参考 分工', target: '#matSugPanel' }
+        ] },
+        { t: '证据与复现', leaves: [
+          { v: 'canvas', t: '结论面板', d: '结论 / 核心尺寸', target: '#conclusionPanel' },
+          { v: 'canvas', t: '局限 / AI 工具链 / 复现', d: '证据面板组', target: '#limitPanel' }
+        ] }
+      ] },
+      { id: 'sim', ic: '▦', t: '仿真后处理', d: '对标 MIDAS 的位移 / 内力结果', subs: [
+        { t: '主区视图', leaves: [
+          { v: 'sim', t: 'MIDAS 位移 / 内力', d: '提升为主工作区大画布', tag: '主区' },
+          { v: 'canvas', t: '返回设计画布', d: '收起后处理' }
+        ] }
+      ] }
+    ],
+    generator: [
+      { id: 'gen', ic: '⚙', t: '生成器解剖', d: '几何生成逻辑与参数来源', leaves: [
+        { v: 'gen', t: '生成工作台', d: '默认视图' },
+        { v: 'gen', t: '几何与拓扑', d: '聚焦几何生成区', target: '#geometry, .geometry, #geoPanel' },
+        { v: 'gen', t: '求解与产物', d: '聚焦求解输出', target: '#solveBox, #output, .artifact' }
+      ] }
+    ],
+    reader: [
+      { id: 'doc', ic: '▤', t: '原件逐页', d: '赛题原文逐页对照', leaves: [
+        { v: 'doc', t: '逐页阅读', d: '默认视图' },
+        { v: 'doc', t: '原件下载', d: 'PDF / docx 全屏查看', target: '.docpanel, #docPanel' }
+      ] }
+    ]
+  };
+  /* 使用模式：demo = 内置示例（预填数据快速体验）/ real = 真实使用（用户自己导入）。
+   * 两种模式都直接进，无强制门。demo 预填示例参数，real 让用户从零开始。 */
+  var MODE_KEY = 'tower3d_mode_v1';
+  var MODE = (function () {
+    try { var v = G.localStorage.getItem(MODE_KEY); return (v === 'demo' || v === 'real') ? v : ''; } catch (e) { return ''; }
+  })();
+  var GATE_SHOWN_KEY = 'tower3d_gate_shown_v1';
+  var THEME_KEY = 'tower3d_theme_v1';
+  /* THEMES 数组已清空（多色主题切换机制暂停，token 真源统一走 flow.css） */
+  var THEMES = [];
+  var DEFAULT_THEME = null;
+
+  /* 演示模式导航树：预填数据快速体验 */
+  var TREES_DEMO = {
+    index: [
+      { id: 'demo-home', ic: '▣', t: '演示总览', d: '内置示例 · 快速浏览', leaves: [
+        { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result', tag: '首屏' },
+        { v: 'input', t: '示例结论浏览', d: '内置赛题的解读结论（只读）', sub: 'result' }
+      ] },
+      { id: 'demo-doc', ic: '▤', t: '示例成果', d: '赛题原件 / 判据 / 参数工况（只读）', leaves: [
+        { v: 'source', t: '赛题原件', d: '内置赛题原文 · 12 页逐页', tag: 'PDF' },
+        { v: 'criteria', t: '判据库演示', d: '6 类判据的来源与建模假定' },
+        { v: 'matrix', t: '参数与工况演示', d: '冻结几何包络 / 截面库 / 三档荷载' }
+      ] },
+      { id: 'demo-ai', ic: '◈', t: '范式与证据演示', d: '通用范式与强约束证据（只读）', leaves: [
+        { v: 'analysis', t: '通用范式演示', d: '6 组稳定名称项 · 取值随赛题变化', sub: 'paradigm' },
+        { v: 'analysis', t: '强约束证据演示', d: '复算链 / 判据门 / 纠正记录', sub: 'evidence' }
+      ] }
+    ],
+    design: [
+      { id: 'demo-model', ic: '◫', t: '设计台演示', d: '内置示例工作台（只读浏览）', subs: [
+        { t: '画布', leaves: [
+          { v: 'canvas', t: '主画布演示', d: '内置示例的建模结果', tag: '默认', target: '#wrap' },
+          { v: 'canvas', t: '结构树演示', d: '层 → 面 → 组 浏览', target: '#streeCard' }
+        ] }
+      ] },
+      { id: 'demo-sim', ic: '▦', t: '仿真演示', d: '内置示例的位移 / 内力结果（只读）', subs: [
+        { t: '主区视图', leaves: [
+          { v: 'sim', t: 'MIDAS 结果演示', d: '主区大画布浏览', tag: '主区' }
+        ] }
+      ] }
+    ],
+    generator: [
+      { id: 'demo-gen', ic: '⚙', t: '生成器演示', d: '几何生成逻辑与过程回放（只读）', leaves: [
+        { v: 'gen', t: '生成过程演示', d: '默认视图' }
+      ] }
+    ],
+    reader: [
+      { id: 'demo-doc', ic: '▤', t: '原件演示', d: '赛题原文逐页对照（只读）', leaves: [
+        { v: 'doc', t: '逐页阅读', d: '默认视图' }
+      ] }
+    ]
+  };
+
+  var TREE = (MODE === 'demo' && TREES_DEMO[path]) ? TREES_DEMO[path] : (TREES[path] || TREES.index);
+  /* 扁平化：把 subs 里的叶子摊平到 g.leaves（DOM 渲染只用 g.leaves，不再用 subs） */
+  (function flattenTree() {
+    [TREES, TREES_DEMO].forEach(function (T) {
+      Object.keys(T).forEach(function (k) {
+        T[k].forEach(function (g) {
+          if (g.subs) {
+            g.leaves = g.subs.map(function (su) { return (su.leaves || []); }).reduce(function (a, b) { return a.concat(b); }, []);
+            delete g.subs;
+          }
+          if (!g.leaves || !g.leaves.length) g.leaves = [];
+        });
+      });
+    });
+  })();
+  var PARTITION = (path === 'index');   // 长卷页启用视图分区；其余页保留原生三栏/文档布局
+  /* 侧栏导航树：生成器 / 原件两份文档页 + 设计台（多级架构：画布/工具箱/参数/树/校核/快捷键）。 */
+  var HAS_SIDE = (path === 'generator' || path === 'reader' || path === 'design');
+  var DEFAULT_GROUP = TREE[0].id;
+  var DEFAULT_VIEW = TREE[0].leaves[0].v;
+  var TITLE = { index: '要求解读', design: '三维设计台', generator: '生成器解剖', reader: '原件逐页' }[path];
+
+  /* ---------------- CAD 式工具栏分组 ---------------- */
+  var RIBBON = (path === 'index') ? [
+    { lab: '文件 / 输入', tools: [
+      { ic: '▤', t: '内置赛题', act: 'click', id: 'optBuiltin' },
+      { ic: '✎', t: '自定义要求', act: 'click', id: 'optMine' },
+      { ic: '▶', t: '开始解读', act: 'click', id: 'runBtn' },
+      { ic: '⇩', t: '导出结论', act: 'click', id: 'exportBtn' }
+    ] },
+    { lab: '视图 / 导航', tools: [
+      { ic: '⌂', t: '总览', act: 'view', v: 'overview' },
+      { ic: '✓', t: '判据库', act: 'view', v: 'criteria' },
+      { ic: '▦', t: '参数工况', act: 'view', v: 'matrix' },
+      { ic: '▤', t: '赛题原件', act: 'view', v: 'source' }
+    ] },
+    { lab: '智能分析', tools: [
+      { ic: '◈', t: '分析内置赛题', act: 'click', id: 'agBuiltin' },
+      { ic: '⇧', t: '上传计算书', act: 'click', id: 'agUpload' },
+      { ic: '◇', t: '通用范式', act: 'view', v: 'analysis', sub: 'paradigm' },
+      { ic: '⊘', t: '强约束证据', act: 'view', v: 'analysis', sub: 'evidence' }
+    ] },
+    { lab: '界面', tools: [
+      { ic: '▤', t: '侧边栏', act: 'toggle', what: 'side' },
+      { ic: '▭', t: '工具栏', act: 'toggle', what: 'ribbon' },
+      { ic: '↺', t: '重载', act: 'reload' }
+    ] }
+  ] : [
+    { lab: '流程', tools: STEPS.map(function (s) { return { ic: String(s.n), t: s.t, act: 'page', href: s.href }; }) },
+    { lab: '工作区', tools: [
+      { ic: '◫', t: '设计画布', act: 'view', v: 'canvas' },
+      { ic: '▦', t: '后处理大图', act: 'view', v: 'sim' },
+      { ic: '◧', t: '左栏', act: 'toggle', what: 'left' },
+      { ic: '◨', t: '右栏', act: 'toggle', what: 'right' }
+    ] },
+    { lab: '界面', tools: [
+      { ic: '▤', t: '侧边栏', act: 'toggle', what: 'side' },
+      { ic: '▭', t: '工具栏', act: 'toggle', what: 'ribbon' },
+      { ic: '↺', t: '重载', act: 'reload' }
+    ] }
+  ];
+
+  var LS = {
+    get: function (k, d) { try { var v = G.localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { G.localStorage.setItem(k, v); } catch (e) {} }
+  };
+  /* 面板开关状态版本化：旧 key（wb_ribbon / wb_side）的残留会让新页面
+     带着关闭状态打开——工具栏与侧栏全不见，正是"跑不通业务"的观感来源。
+     旧 key 作废，新 key 默认全开；只有用户手动关过才记住。 */
+  var KEY_SIDE = 'wb_panel_v2_side', KEY_STATUS = 'wb_panel_v2_status';
+  var sideOn = LS.get(KEY_SIDE, '1') !== '0';
+  try { G.localStorage.removeItem('wb_ribbon'); G.localStorage.removeItem('wb_side'); } catch (e) {}
+
+  var shell, side, main, stage, crumb1, crumb2, mhTitle, mhDesc, statusEls = {};
+  var mainWrap = null;              /* 主内容容器引用，避免二次选择器误判 */
+  var simHome = null, simNext = null, simMounted = false;
+  var curGroup = DEFAULT_GROUP, curView = DEFAULT_VIEW, curLeaf = null;
+
+  /* ---------------- 视图分区：只打标记，不搬节点 ---------------- */
+  function classify(node) {
+    if (!node || node.nodeType !== 1) return 'overview';
+    if (node.id === 'fwWorkbench' || node.querySelector('.fw-choice')) return 'mode';
+    if (node.id === 'agConsole' || node.querySelector('#agAnalysis')) return 'analysis';
+    if (node.id === 'criteria' || node.querySelector('#critList')) return 'criteria';
+    if (node.id === 'matrix' || node.querySelector('#envTable')) return 'matrix';
+    if (node.id === 'result' || node.querySelector('#verdictBox')) return 'input';
+    if (node.querySelector('#docPanel')) return 'source';
+    if (node.querySelector('#srcFrame') || node.querySelector('.entry') || node.querySelector('#runBtn')) return 'input';
+    if (node.classList && node.classList.contains('foot')) return 'foot';
+    return 'overview';
+  }
+  function partition(wrap) {
+    $$(':scope > *', wrap).forEach(function (n) {
+      if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+      if (!n.getAttribute('data-wb-view')) n.setAttribute('data-wb-view', classify(n));
+    });
+  }
+  function applyView(v) {
+    curView = v;
+    if (!PARTITION) return;
+    var wrap = mainWrap || stage && stage.querySelector('.wrap');
+    if (!wrap) return;
+    $$(':scope > [data-wb-view]', wrap).forEach(function (n) {
+      if (n.getAttribute('data-wb-view') === v) n.setAttribute('data-wb-active', '1');
+      else n.removeAttribute('data-wb-active');
+    });
+    if (stage) stage.scrollTop = 0;
+  }
+
+  /* ---------------- MIDAS 后处理：借位提升到主工作区 ---------------- */
+  function mountSim() {
+    var p = $('.sim-panel');
+    if (!p) { toast('本页没有仿真后处理面板'); return; }
+    if (!simHome) { simHome = p.parentNode; simNext = p.nextSibling; }
+    var host = $('#wbSimStage');
+    if (!host) return;
+    host.appendChild(p);
+    DOC.body.classList.add('wb-sim');
+    documentElementClass();
+    simMounted = true;
+    try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+  function unmountSim() {
+    if (!simMounted) return;
+    var p = $('.sim-panel');
+    if (p && simHome) {
+      if (simNext && simNext.parentNode === simHome) simHome.insertBefore(p, simNext);
+      else simHome.appendChild(p);
+    }
+    DOC.body.classList.remove('wb-sim');
+    simMounted = false;
+    try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+  function documentElementClass() { /* 保留扩展位 */ }
+
+  function toast(msg) {
+    var host = $('#toastHost');
+    if (!host) { host = el('div'); host.id = 'toastHost'; DOC.body.appendChild(host); }
+    var t = el('div', 'toast', esc(msg)); host.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+  }
+
+  /* ---------------- 构建顶栏 ---------------- */
+  /* backend.js 动态创建 #backendSeg（Node / Supabase 双端切换），默认挂在旧顶栏里；
+     工作台隐藏了旧顶栏，必须把它搬进工作台顶栏，否则双端切换入口不可见。
+     事件委托绑在 document 上，移动节点不影响点击；ensureSeg() 按 id 复用，不会重复创建。 */
+  var segAdopted = false;
+  function adoptBackendSeg() {
+    if (segAdopted) return true;
+    var seg = $('#backendSeg'), host = $('.wb-top-actions');
+    if (!seg || !host) return false;
+    host.insertBefore(seg, host.firstChild);
+    /* 同步搬移 sbProbeWarn（若已存在于 DOM 中）：角标可能挂在被 display:none 的 .topbar 里，
+       搬移 seg 时须一并搬移，否则角标不可见。 */
+    var badge = $('#sbProbeWarn');
+    if (badge) {
+      host.insertBefore(badge, seg.nextSibling);
+    }
+    segAdopted = true;
+    return true;
+  }
+
+  function buildTop() {
+    var top = el('div', 'wb-top');
+    top.appendChild(el('div', 'wb-brand',
+      '<span class="wb-mark">塔</span><span class="wb-txt"><b>输电塔 · 结构设计与仿真</b>' +
+      '<small>Structural Design Workbench</small></span>'));
+
+    var mainTop = el('div', 'wb-top-main');
+    var crumb = el('div', 'wb-crumb');
+    crumb1 = el('span', 'wb-c1', esc(TITLE));
+    crumb2 = el('span', 'wb-c2', esc(TREE[0].leaves[0].t));
+    crumb.appendChild(crumb1);
+    crumb.appendChild(el('span', 'wb-sep', '›'));
+    crumb.appendChild(crumb2);
+    mainTop.appendChild(crumb);
+
+    var steps = el('div', 'wb-steps');
+    var demoTop = (flowPath() === 'demo' || flowPath() === 'demo_import');
+    var uTop = 1;
+    try { uTop = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
+    STEPS.forEach(function (s) {
+      var open = demoTop || s.n <= uTop;
+      var cls = 'wb-step' + (s.n === PAGE_NO ? ' on' : (open ? ' done' : ' lock'));
+      var a = el('a', cls, '<span class="wb-n">' + s.n + '</span><span class="wb-stx">' + esc(s.t) + '</span>');
+      a.href = s.href; a.title = '第 ' + s.n + ' 步 · ' + esc(s.t);
+      /* 锁定步骤点击只出顶部行内提示，不再全屏遮罩 */
+      a.onclick = function (e) {
+        var u = 1;
+        try { u = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}').unlocked || 1; } catch (err) {}
+        if (!(flowPath() === 'demo' || flowPath() === 'demo_import') && s.n > u) {
+          e.preventDefault();
+          if (G.Flow && G.Flow.gate) G.Flow.gate(s.n);
+        }
+      };
+      steps.appendChild(a);
+    });
+    mainTop.appendChild(steps);
+    top.appendChild(mainTop);
+
+    var acts = el('div', 'wb-top-actions');
+    /* 顶栏不再放静态「NODE 内核」状态灯：它与 backendSeg 的 on 按钮（⬢ Node 内核 / ☁ Supabase）
+       语义重复，且 refreshStatus 从不刷新它，纯占位；当前后端以 backendSeg 高亮为准。 */
+    /* 模式徽标：当前体系（演示 / 正式）；点击回到模式选择（打开工作台的第一件事） */
+    var mBadge = el('button', 'wb-tbtn wb-mode-badge' + (MODE === 'demo' ? ' on' : ''),
+      MODE === 'demo' ? '<span class="ic">▣</span>演示模式'
+        : (MODE === 'real' ? '<span class="ic">◈</span>真实使用' : '<span class="ic">⌂</span>选择模式'));
+    mBadge.type = 'button';
+    mBadge.title = MODE
+      ? '当前：' + (MODE === 'demo' ? '演示示例（内置数据快速体验）' : '真实使用（自行导入或填写）') + ' · 点击切换'
+      : '选择使用方式 · 演示示例 / 真实使用';
+    /* 重选入口：清掉模式偏好与统一流程状态，模式门才会重新弹出；
+     * 同时清空画布产物（切换体系 = 重来）。 */
+    mBadge.onclick = function () {
+      try {
+        G.localStorage.removeItem(MODE_KEY);
+        G.localStorage.removeItem(PATH_KEY);
+        G.localStorage.removeItem(GATE_SHOWN_KEY);
+        G.localStorage.removeItem('tower3d_flow');
+      } catch (e) {}
+      location.reload();
+    };
+    acts.appendChild(mBadge);
+    /* 主题色按钮 */
+    var bT = el('button', 'wb-tbtn', '<span class="ic">◐</span>明暗');
+    bT.id = 'wbThemeBtn';
+    bT.type = 'button';
+    bT.title = '切换浅色 / 深色模式';
+    bT.onclick = function () { toggleThemeMode(); };
+    acts.appendChild(bT);
+    /* 顶栏只留一条：品牌 │ 步骤条 │ 后端 / 内核 / 帮助。
+     * 原 CAD 工具栏（wb-ribbon）已删除，工具收进「更多工具」浮层。 */
+    var bM = el('button', 'wb-tbtn', '<span class="ic">⋯</span>更多工具');
+    bM.id = 'wbMoreBtn'; bM.type = 'button'; bM.title = '视图与工具（原工具栏）';
+    bM.onclick = function () { openMorePanel(); };
+    acts.appendChild(bM);
+    var bH = el('button', 'wb-tbtn', '<span class="ic">?</span>帮助');
+    bH.type = 'button'; bH.title = '重播引导 / 操作说明';
+    bH.onclick = function () { if (G.Tour && G.Tour.replay) G.Tour.replay(); };
+    acts.appendChild(bH);
+    /* 侧栏开关只在有侧栏的两份文档页出现 */
+    if (HAS_SIDE) {
+      var bS = el('button', 'wb-tbtn' + (sideOn ? ' on' : ''), '<span class="ic">▤</span>侧栏');
+      bS.type = 'button'; bS.title = '显示 / 隐藏侧边栏 (Ctrl+\\)';
+      bS.onclick = function () { toggleSide(); };
+      acts.appendChild(bS); statusEls.btnSide = bS;
+    }
+    top.appendChild(acts);
+    return top;
+  }
+
+  /* ---------------- 更多工具浮层（替代原 CAD 工具栏） ---------------- */
+  function openMorePanel() {
+    var panel = DOC.getElementById('morePanel');
+    if (!panel) {
+      panel = el('div', 'wb-more-panel'); panel.id = 'morePanel';
+      panel.innerHTML = RIBBON.map(function (grp) {
+        return '<div class="mp-lab">' + esc(grp.lab) + '</div>' +
+          grp.tools.map(function (t, i) {
+            return '<button class="mp-btn" type="button" data-g="' + esc(grp.lab) + '" data-i="' + i + '">' +
+              '<span class="ic">' + esc(t.ic) + '</span>' + esc(t.t) + '</button>';
+          }).join('');
+      }).join('');
+      panel.querySelectorAll('.mp-btn').forEach(function (b) {
+        b.onclick = function () {
+          var grp = RIBBON.filter(function (g) { return g.lab === b.getAttribute('data-g'); })[0];
+          var t = grp && grp.tools[Number(b.getAttribute('data-i'))];
+          if (t) runTool(t);
+          panel.style.display = 'none';
+        };
+      });
+      DOC.body.appendChild(panel);
+    }
+    panel.style.display = 'grid';
+    setTimeout(function () {
+      function close(e) {
+        if (panel && !panel.contains(e.target) && e.target.id !== 'wbMoreBtn') {
+          panel.style.display = 'none'; DOC.removeEventListener('click', close, true);
+        }
+      }
+      DOC.addEventListener('click', close, true);
+    }, 0);
+  }
+
+  /* ---------------- 构建侧边栏（导航树 · 仅生成器 / 原件页） ---------------- */
+  function buildSide() {
+    var s = el('div', 'wb-side');
+    s.appendChild(el('div', 'wb-side-hd', '<b>工作区导航</b><span>' + String(PAGE_NO).padStart(2, '0') + ' / 04</span>'));
+    var tree = el('div', 'wb-tree');
+    TREE.forEach(function (g, gi) {
+      var box = el('div', 'wb-g' + (gi === 0 ? ' open on' : ''));
+      box.id = 'wbG_' + g.id;
+      var h = el('button', 'wb-g-h',
+        '<span class="wb-gic">' + esc(g.ic) + '</span>' +
+        '<span class="wb-gtx">' + esc(g.t) + '</span>' +
+        '<span class="wb-gn">' + g.leaves.length + '</span>');
+      h.type = 'button'; h.title = esc(g.d || g.t);
+      h.onclick = function () { openGroup(g.id, true); };
+      var body = el('div', 'wb-g-b');
+      function leafBtn(lf, num) {
+        var b = el('button', 'wb-leaf',
+          '<span class="wb-ltx">' + esc(lf.t) + '</span>' +
+          (lf.tag ? '<span class="wb-ltag">' + esc(lf.tag) + '</span>' : ''));
+        b.type = 'button'; b.title = esc(lf.d || lf.t);
+        b.onclick = function (ev) { ev.stopPropagation(); activate(g, lf, b); };
+        return b;
+      }
+      var n = 0;
+      g.leaves.forEach(function (lf) {
+        var b = leafBtn(lf, (++n));
+        if (gi === 0 && n === 1) b.classList.add('on');
+        body.appendChild(b);
+      });
+      box.appendChild(h); box.appendChild(body);
+      tree.appendChild(box);
+    });
+    s.appendChild(tree);
+    s.appendChild(el('div', 'wb-side-ft',
+      '<div class="wb-mini"><b>导航树：</b>一级分组 → 二级条目，点击切换主工作区视图。</div>'));
+    side = s;
+    return s;
+  }
+
+  function openGroup(id, fromClick) {
+    curGroup = id;
+    $$('.wb-g', shell).forEach(function (b) {
+      var on = (b.id === 'wbG_' + id);
+      b.classList.toggle('open', on);
+      b.classList.toggle('on', on);
+    });
+    if (fromClick) {
+      /* 点一级只展开层级，不擅自替用户决定二级 —— 层级是一级一级找的 */
+      updateCrumb(null);
+    }
+  }
+
+  /* ---------------- 主工作区 ---------------- */
+  /* ---------------- 解读页顶部锚点目录（替代侧栏树） ---------------- */
+  function buildAnchors() {
+    var bar = el('div', 'wb-anchors'); bar.id = 'wbAnchors';
+    TREE.forEach(function (g) {
+      var box = el('div', 'an-g');
+      box.appendChild(el('span', 'an-glab', esc(g.t)));
+      g.leaves.forEach(function (lf) {
+        var b = el('button', 'an-l' + (g === TREE[0] && lf === g.leaves[0] ? ' on' : ''), esc(lf.t));
+        b.type = 'button'; b.title = esc(lf.d || lf.t);
+        b.onclick = function () { activate(g, lf, b); };
+        box.appendChild(b);
+      });
+      bar.appendChild(box);
+    });
+    return bar;
+  }
+
+  /* ---------------- 更多工具（CAD 工具栏收进左栏折叠区） ---------------- */
+  function buildMoreTools() {
+    var box = el('details', 'wb-more');
+    box.innerHTML = '<summary>更多工具</summary>';
+    var grid = el('div', 'wb-more-grid');
+    RIBBON.forEach(function (grp) {
+      grid.appendChild(el('div', 'wb-more-lab', esc(grp.lab)));
+      grp.tools.forEach(function (t, i) {
+        var b = el('button', 'wb-tool', esc(t.t));
+        b.type = 'button'; b.title = esc(t.t);
+        b.onclick = function () { runTool(t); };
+        grid.appendChild(b);
+      });
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
+  function buildMain() {
+    var m = el('div', 'wb-main');
+    var hd = el('div', 'wb-main-hd');
+    var t = el('div', 'wb-mh-t');
+    mhTitle = el('h2', '', esc(TREE[0].leaves[0].t));
+    mhDesc = el('p', '', esc(TREE[0].leaves[0].d || TREE[0].d || ''));
+    t.appendChild(mhTitle); t.appendChild(mhDesc); hd.appendChild(t);
+    var right = el('div', 'wb-mh-r');
+    var pathEl = el('div', 'wb-path', '01 / ' + String(TREE[0].leaves.length).padStart(2, '0'));
+    right.appendChild(pathEl); statusEls.path = pathEl;
+    var back = el('button', 'wb-tbtn', '<span class="ic">⌂</span>回到总览');
+    back.type = 'button';
+    back.onclick = function () { activate(TREE[0], TREE[0].leaves[0], null); };
+    right.appendChild(back);
+    hd.appendChild(right);
+    m.appendChild(hd);
+    /* 解读页：分区视图靠顶部锚点目录切换，不再占一列侧栏 */
+    if (PARTITION) m.appendChild(buildAnchors());
+
+    stage = el('div', 'wb-stage');
+    stage.id = 'wbStage';
+    /* 四页主容器不同：解读页 body>.wrap、设计台 body>.workspace、
+       生成器 body>main.layout、原件页 body>.wrap。按页精确取，避免误抓
+       .topbar 内部的 .wrap（那个只是顶栏内衬）。 */
+    var MAIN_SEL = {
+      index: 'body > .wrap',
+      design: 'body > .workspace',
+      generator: 'body > main.layout',
+      reader: 'body > .wrap'
+    }[path] || 'body > .wrap';
+    var wraps = $$('.wrap, .workspace, main.layout');
+    var wrap = $(MAIN_SEL)
+      || wraps.filter(function (n) { return n.parentElement === DOC.body && n.querySelector('.card, .workspace, .docpanel, .entry, .panel'); })[0]
+      || wraps.filter(function (n) { return n.parentElement === DOC.body; })[0]
+      || wraps[0] || null;
+    if (wrap) {
+      /* 只搬运容器，子节点与脚本引用全部保留 */
+      mainWrap = wrap;
+      wrap.classList.add('wb-main-node');
+      stage.appendChild(wrap);
+      if (PARTITION) partition(wrap);
+    } else {
+      var fallback = el('div', 'wrap');
+      $$('body > div, body > section, body > main').forEach(function (n) {
+        if (n === shell || n.classList.contains('gate-mask') || n.id === 'toastHost') return;
+        fallback.appendChild(n);
+      });
+      mainWrap = fallback;
+      fallback.classList.add('wb-main-node');
+      stage.appendChild(fallback);
+      if (PARTITION) partition(fallback);
+    }
+
+    var simstage = el('div', 'wb-simstage');
+    simstage.id = 'wbSimStage';
+    simstage.appendChild(el('div', 'wb-simbar',
+      '<b>仿真后处理 · 主工作区</b><span>对标 MIDAS 位移 / 内力结果 · 由右栏角落提升为一等公民</span>' +
+      '<button class="wb-tbtn wb-simback" type="button">← 返回设计画布</button>'));
+    $('.wb-simback', simstage).onclick = function () {
+      activate(TREE[0], TREE[0].leaves[0], null);
+    };
+    stage.appendChild(simstage);
+    m.appendChild(stage);
+    main = m;
+    return m;
+  }
+
+  /* ---------------- 状态栏（只留 内核 / 后端 / 视图 三项，可隐藏） ---------------- */
+  function buildStatus() {
+    var st = el('div', 'wb-status');
+    function seg(html, cls) { var d = el('div', 'wb-sseg' + (cls ? ' ' + cls : ''), html); st.appendChild(d); return d; }
+    statusEls.kernel = seg('<i></i>内核 <b id="wbSKernel">—</b>');
+    statusEls.backend = seg('<b id="wbSBackend">NODE</b> · 计算服务');
+    st.appendChild(el('div', 'wb-spacer'));
+    statusEls.view = seg('视图 <b id="wbSView">—</b>');
+    var fold = el('button', 'wb-sfold', LS.get(KEY_STATUS, '1') === '0' ? '▴' : '▾');
+    fold.type = 'button'; fold.title = '收起 / 展开状态栏';
+    fold.onclick = function () {
+      var off = !shell.classList.contains('wb-status-off');
+      shell.classList.toggle('wb-status-off', off);
+      LS.set(KEY_STATUS, off ? '0' : '1');
+      fold.textContent = off ? '▴' : '▾';
+      try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+    };
+    st.appendChild(fold);
+    return st;
+  }
+
+  /* ---------------- 激活二级条目 ---------------- */
+  function updateCrumb(leaf) {
+    var g = TREE.filter(function (x) { return x.id === curGroup; })[0] || TREE[0];
+    crumb1.textContent = g.t;
+    crumb2.textContent = leaf ? (leaf.__sub ? leaf.__sub + ' · ' + leaf.t : leaf.t) : '选择二级条目';
+    if (leaf) { mhTitle.textContent = leaf.t; mhDesc.textContent = leaf.d || g.d || ''; }
+    else { mhTitle.textContent = g.t; mhDesc.textContent = g.d || '展开下方二级条目进入具体内容'; }
+    var idx = 0;
+    TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { idx++; if (leaf && ll === leaf) statusEls.path.textContent = gg.t + (ll.__sub ? ' › ' + ll.__sub : '') + ' › ' + ll.t; }); });
+    if (!leaf) statusEls.path.textContent = 'L1 · ' + g.t;
+    if (statusEls.view) {
+      var vb = $('#wbSView'); if (vb) vb.textContent = leaf ? leaf.t : g.t;
+    }
+  }
+
+  function activate(g, leaf, btn) {
+    openGroup(g.id, false);
+    $$('.wb-leaf, .wb-anchors .an-l', shell).forEach(function (b) { b.classList.remove('on'); });
+    if (btn) btn.classList.add('on');
+    curLeaf = leaf;
+    updateCrumb(leaf);
+
+    if (leaf.v === 'sim') { mountSim(); return; }
+    unmountSim();
+    applyView(leaf.v);
+
+    /* analysis 视图内部再分一层：结果 / 范式 / 证据 */
+    var ag = $('#agConsole');
+    if (ag) {
+      if (leaf.sub) ag.setAttribute('data-wb-sub', leaf.sub);
+      else ag.removeAttribute('data-wb-sub');
+    }
+    setTimeout(function () {
+      var anchor = null;
+      if (leaf.sub === 'result') anchor = $('#result');
+      else if (leaf.sub === 'analysis') anchor = $('#agAnalysis');
+      else if (leaf.sub === 'paradigm') anchor = $('#agParadigmBox');
+      else if (leaf.sub === 'evidence') anchor = $('#agFoot');
+      else if (leaf.target) anchor = $(leaf.target);
+      if (anchor && stage) {
+        try { anchor.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { anchor.scrollIntoView(); }
+        anchor.classList.add('wb-focus');
+        setTimeout(function () { anchor.classList.remove('wb-focus'); }, 1400);
+      }
+      if (leaf.tab) {
+        $$('.fw-tab', DOC).forEach(function (t) {
+          if (t.textContent.indexOf(leaf.tab) >= 0) t.click();
+        });
+      }
+    }, 80);
+  }
+
+  /* ---------------- 工具动作 ---------------- */
+  function runTool(t) {
+    if (t.act === 'click') {
+      var n = DOC.getElementById(t.id);
+      if (n) {
+        var head = $('.opt-h', n);
+        (head || n).click();
+        /* 工具栏入口同时把对应工作区带出来 */
+        if (PARTITION && (t.id === 'optBuiltin' || t.id === 'optMine' || t.id === 'runBtn')) {
+          locateLeaf('input', 0);
+        }
+        if (t.id === 'agBuiltin' || t.id === 'agUpload' || t.id === 'agParadigm') locateLeafByView('analysis');
+      } else toast('当前页面没有「' + t.t + '」入口');
+    } else if (t.act === 'view') {
+      var g = null, lf = null;
+      TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) {
+        if (!lf && ll.v === t.v && (!t.sub || ll.sub === t.sub)) { g = gg; lf = ll; }
+      }); });
+      if (!lf) TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { if (!lf && ll.v === t.v) { g = gg; lf = ll; } }); });
+      if (lf) {
+        var btn = findLeafBtn(g, lf);
+        activate(g, lf, btn);
+      }
+    } else if (t.act === 'toggle') {
+      if (t.what === 'ribbon') openMorePanel();
+      else if (t.what === 'side') toggleSide();
+      else toggleColumn(t.what);
+    } else if (t.act === 'page') {
+      G.location.href = t.href;
+    } else if (t.act === 'reload') {
+      G.location.reload();
+    }
+  }
+  function findLeafBtn(g, lf) {
+    var box = $('#wbG_' + g.id);
+    if (box) {
+      var idx = g.leaves.indexOf(lf);
+      var b = $$('.wb-leaf', box)[idx];
+      if (b) return b;
+    }
+    /* 无侧栏页：用顶部锚点按钮做高亮载体 */
+    var anchors = $$('.wb-anchors .an-l');
+    var flat = [];
+    TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { flat.push(ll); }); });
+    var at = flat.indexOf(lf);
+    return at >= 0 ? (anchors[at] || null) : null;
+  }
+  function locateLeaf(gid, li) {
+    var g = TREE.filter(function (x) { return x.id === gid; })[0];
+    if (g && g.leaves[li]) activate(g, g.leaves[li], findLeafBtn(g, g.leaves[li]));
+  }
+  function locateLeafByView(v) {
+    TREE.forEach(function (g) { g.leaves.forEach(function (lf) {
+      if (lf.v === v && !lf.sub) activate(g, lf, findLeafBtn(g, lf));
+    }); });
+  }
+  function toggleSide() {
+    sideOn = !sideOn; LS.set(KEY_SIDE, sideOn ? '1' : '0');
+    shell.classList.toggle('wb-side-off', !sideOn);
+    if (statusEls.btnSide) statusEls.btnSide.classList.toggle('on', sideOn);
+    try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+  function toggleColumn(what) {
+    var ws = $('.workspace');
+    if (!ws) { toast('本页没有三栏工作区'); return; }
+    /* 设计台两栏布局：左栏=参数浮层（ws-float-off 收拢为胶囊入口）/ 右栏=证据面板（ws-ev-rail 收拢为边缘细轨） */
+    var cls = what === 'left' ? 'ws-float-off' : 'ws-ev-rail';
+    ws.classList.toggle(cls);
+    try { G.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+
+  /* ---------------- 状态栏轮询（只读，不触发任何计算） ---------------- */
+  function refreshStatus() {
+    var be = LS.get('tower3d_backend_manual', '');
+    var chip = $('.fw-chip.path');
+    var txt = chip ? chip.textContent : '';
+    var label = /supabase/i.test(be) ? 'SUPABASE' : (/supabase/i.test(txt) ? 'SUPABASE' : 'NODE');
+    var b = $('#wbSBackend'); if (b) b.textContent = label;
+    if (statusEls.backend) {
+      statusEls.backend.classList.toggle('ok', label === 'NODE');
+      statusEls.backend.classList.toggle('warn', label !== 'NODE');
+    }
+    var k = $('#kernState'); var kb = $('#wbSKernel');
+    if (kb) kb.textContent = k ? (k.textContent || '—').trim() : '—';
+  }
+
+  /* ---------------- 明暗模式：只切深浅，不提供装饰色板 ---------------- */
+  function applyThemeMode(mode) {
+    var dark = mode === 'dark';
+    /* 切换瞬间禁用过渡，保证背景与文字同一帧完成翻转 */
+    DOC.body.classList.add('wb-theme-switching');
+    ['amber','slate','purple','moss','ember','rose','ice','graphite'].forEach(function (name) {
+      DOC.body.classList.remove('wb-theme-' + name);
+    });
+    DOC.body.classList.toggle('wb-dark', dark);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { DOC.body.classList.remove('wb-theme-switching'); });
+    });
+    LS.set(THEME_KEY, dark ? 'dark' : 'light');
+    var btn = DOC.getElementById('wbThemeBtn');
+    if (btn) {
+      btn.classList.toggle('on', dark);
+      btn.title = dark ? '当前：深色模式（点击切到浅色）' : '当前：浅色模式（点击切到深色）';
+    }
+    DOC.dispatchEvent(new CustomEvent('tower-theme-change', { detail: { mode: dark ? 'dark' : 'light' } }));
+  }
+  function toggleThemeMode() {
+    applyThemeMode(DOC.body.classList.contains('wb-dark') ? 'light' : 'dark');
+  }
+  function initTheme() {
+    applyThemeMode(LS.get(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light');
+  }
+
+  /* ---------------- 入口模式门（全屏 · 唯一入口 · 写入 tower3d_flow） ----------------
+   * 这是四个页面唯一的分流点：选择结果直接写进 Flow 状态，
+   * 后续步骤条只读 Flow，不再另存一套 path / gate_shown，避免「反复未解锁」。 */
+  var PATH_KEY = 'tower3d_path_v1';
+  function flowPath() {
+    try { var s = JSON.parse(G.localStorage.getItem('tower3d_flow') || '{}'); return s.path || ''; } catch (e) { return ''; }
+  }
+  function showModeGate() {
+    if (flowPath()) return;                 /* 已选过入口 → 不再拦 */
+    var gate = el('div', 'wb-mode-gate',
+      '<div class="wb-gate-box">' +
+        '<h2>选择使用方式</h2>' +
+        '<div class="wb-gate-sub">只需选一次 · 之后顶栏徽标可随时重选</div>' +
+        '<div class="wb-gate-opts">' +
+          '<div class="wb-gate-opt wb-gate-col">' +
+            '<div class="wb-gopt-t">演示模式</div>' +
+            '<div class="wb-gopt-d">内置竞赛案例 → 导入内置计算书，渐进体验</div>' +
+            '<ul class="wb-gate-list">' +
+              '<li>内置赛题与计算书，参数已就绪</li>' +
+              '<li>只点「下一步」，全程不填任何数据</li>' +
+              '<li>看完整链路：解读 → 三维 → 六判据 → 计算书</li>' +
+            '</ul>' +
+            '<button class="wb-gate-item" type="button" data-mode="demo" data-path="demo">进入演示<small>内置案例 → 内置计算书 · 预填 + 自动求解</small></button>' +
+          '</div>' +
+          '<div class="wb-gate-opt wb-gate-col">' +
+            '<div class="wb-gopt-t">真实使用</div>' +
+            '<div class="wb-gopt-d">先上传赛题 → 再选 从零设计 / 复合计算</div>' +
+            '<ul class="wb-gate-list">' +
+              '<li>上传你的计算书：PDF / DOCX / 图片</li>' +
+              '<li>逐项核对原文证据，再采用</li>' +
+              '<li>生成你自己的塔，求解并导出计算书</li>' +
+            '</ul>' +
+            '<button class="wb-gate-item" type="button" data-mode="real" data-path="upload">开始上传<small>上传你的赛题 → 从零设计 / 复合计算</small></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wb-gate-note">入口写入统一流程状态 · 切换体系会清空当前画布</div>' +
+      '</div>');
+    DOC.body.appendChild(gate);
+    gate.querySelectorAll('.wb-gate-item[data-mode]').forEach(function (btn) {
+      btn.onclick = function () {
+        var mode = btn.getAttribute('data-mode');
+        var path = btn.getAttribute('data-path');
+        try {
+          LS.set(MODE_KEY, mode);
+          LS.set(PATH_KEY, path);              /* 兼容旧键，唯一真源是 tower3d_flow */
+          if (G.Flow && G.Flow.setPath) {
+            G.Flow.setPath(path);
+            G.Flow.unlock(mode === 'demo' ? 4 : 1);   /* 演示四页全解锁；真实从第 1 步开始 */
+          }
+        } catch (e) {}
+        var q = [];
+        if (mode === 'demo') q.push('mode=demo');
+        if (path === 'upload') q.push('src=upload');
+        G.location.href = './index.html' + (q.length ? '?' + q.join('&') : '');
+      };
+    });
+  }
+
+  /* ---------------- 快捷键 ---------------- */
+  function bindKeys() {
+    DOC.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); openMorePanel(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleSide(); }
+      else if (e.altKey && /^[1-4]$/.test(e.key)) {
+        e.preventDefault(); G.location.href = STEPS[Number(e.key) - 1].href;
+      } else if (e.key === 'Escape' && simMounted) {
+        activate(TREE[0], TREE[0].leaves[0], null);
+      }
+    });
+  }
+
+  /* ---------------- 启动 ----------------
+   * 工作台外壳默认启用，业务 DOM 与脚本全部保留，只做视图显隐。
+   * 用户可在工作台顶栏「侧边栏」按钮或工具栏手动收起。 */
+  function init() {
+    if ($('#wbShell')) return;
+    initTheme();
+    /* 先建工作台外壳，再显示模式门（模式门在 DOM 最上层） */
+    var link = $('link[href*="workbench.css"]');
+    if (!link) {
+      link = el('link'); link.rel = 'stylesheet'; link.href = './workbench.css';
+      DOC.head.appendChild(link);
+    }
+    DOC.documentElement.classList.add('wb-on');
+    DOC.body.classList.add('wb-on', 'wb-shell-ribbon-on');
+
+    shell = el('div'); shell.id = 'wbShell';
+    if (!sideOn) shell.classList.add('wb-side-off');
+    if (!HAS_SIDE) shell.classList.add('wb-noside');
+    if (LS.get(KEY_STATUS, '1') === '0') shell.classList.add('wb-status-off');
+    DOC.body.classList.toggle('wb-shell-ribbon-on', false);
+
+    shell.appendChild(buildTop());
+    /* 工具栏已删；侧栏只给生成器 / 原件两份文档页，并挂「更多工具」折叠区 */
+    if (HAS_SIDE) {
+      var sd = buildSide();
+      sd.appendChild(buildMoreTools());
+      shell.appendChild(sd);
+    }
+    shell.appendChild(buildMain());
+    shell.appendChild(buildStatus());
+    DOC.body.appendChild(shell);
+
+    /* 设计台：把「更多工具」挂进左栏工具面板（没有侧栏时的左栏归属）。
+     * 左栏由 flow-bridge 稍后构建，故轮询最多 6 秒等待挂载点。 */
+    if (!HAS_SIDE) {
+      var attachMore = function () {
+        var host = $('.panel.tool .tools') || $('.panel.tool');
+        if (!host || host.querySelector('.wb-more')) return false;
+        host.appendChild(buildMoreTools());
+        return true;
+      };
+      if (!attachMore()) {
+        var tries = 0, iv = setInterval(function () {
+          if (attachMore() || ++tries > 20) clearInterval(iv);
+        }, 300);
+      }
+    }
+
+    /* 外壳先交付，后续任何增量失败都不影响工作台已经成立 */
+    G.TowerWorkbench = {
+      shell: shell, stage: stage,
+      go: function (group, leafIndex) { locateLeaf(group, leafIndex); },
+      view: function (v) { locateLeafByView(v); },
+      toggleSide: toggleSide,
+      mountSim: mountSim, unmountSim: unmountSim,
+      page: path
+    };
+    DOC.documentElement.setAttribute('data-wb-stage', 'shell');
+    /* 体系标记：CSS 按它收拢入口（正式模式隐藏身份二选一，已在模式门选过） */
+    DOC.body.classList.add(MODE ? ('wb-' + MODE) : 'wb-mode-none');
+
+    /* 增量层独立容错：观察后续注入、激活视图、绑定交互 */
+    try {
+      if (PARTITION && mainWrap && G.MutationObserver) {
+        var mo = new MutationObserver(function () {
+          try { partition(mainWrap); applyView(curView); } catch (ignored) {}
+        });
+        mo.observe(mainWrap, { childList: true });
+      }
+      if (!adoptBackendSeg() && G.MutationObserver) {
+        var segMo = new MutationObserver(function () {
+          if (adoptBackendSeg()) segMo.disconnect();
+        });
+        segMo.observe(DOC.body, { childList: true, subtree: true });
+      }
+      applyView(DEFAULT_VIEW);
+      updateCrumb(TREE[0].leaves[0]);
+      bindKeys();
+      refreshStatus();
+      setInterval(refreshStatus, 2500);
+      DOC.documentElement.setAttribute('data-wb-stage', 'ready');
+      /* 模式门：仅在首次访问（未保存过偏好）时显示 */
+      showModeGate();
+    } catch (e3) {
+      try { DOC.documentElement.setAttribute('data-wb-error', String(e3 && e3.message || e3)); } catch (ignored) {}
+    }
+  }
+
+  /* 本脚本固定内联在 </body> 之前，DOM 已完整；同步建壳最可靠。 */
+  try {
+    DOC.documentElement.setAttribute('data-wb-boot', '1');
+    init();
+  } catch (e) {
+    try { DOC.documentElement.setAttribute('data-wb-error', String(e && e.message || e)); } catch (e2) {}
+    if (G.console && G.console.error) G.console.error('[TowerWorkbench] init failed:', e);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<!-- TOWER-WORKBENCH:END -->
+<script src="./tour.js"></script>
+</body></html>

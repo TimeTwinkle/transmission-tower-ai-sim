@@ -1,0 +1,249 @@
+{
+  "suite": "calibration_pipeline",
+  "generated_at": "2026-11-26T15:41:57.154Z",
+  "node": "v24.18.1",
+  "policy": "只统计实际上传的试验数据；合成数据只验估计器、绝不入库；未上传参数保持 UNCALIBRATED",
+  "warehouse_status": {
+    "n_records": 0,
+    "n_synthetic_excluded": 0,
+    "E_GPa": {
+      "calibrated": false,
+      "note": "有效物理试件 <2，无法给出分布；维持建模假定 E_GPa=6.0（未标定）"
+    },
+    "tensile_MPa": {
+      "calibrated": false,
+      "note": "未收到 to_failure=true 的破坏试验数据；维持参考值 60MPa（未标定，不得作设计值）"
+    },
+    "synthetic_diagnostic": {
+      "note": "合成/测试记录（e2e、synthetic 标记）不构成试验依据，仅供管线诊断",
+      "n_records": 0,
+      "E_GPa": null,
+      "tensile_MPa": null
+    },
+    "policy": "只统计实际上传的试验数据（SYNTHETIC_TEST 记录一律排除）；未上传参数保持 UNCALIBRATED（未确认）；合成数据永不充当试验数据；云端运行时数据仓位于临时目录（TOWER_DATA_DIR），重启/重新部署后清空"
+  },
+  "gates": [
+    {
+      "id": "G1_estimator_recovery",
+      "name": "合成曲线回收 E_true=6000MPa（≤2%，含 ±2% 噪声）",
+      "tol": 0.02,
+      "actual": 0.0007794784152993088,
+      "pass": true,
+      "rationale": "验证最小二乘刚度→E 换算的估计器本身；合成数据仅过纯函数，不入库、不作为试验依据",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G2_empty_honesty",
+      "name": "空仓时全部参数 calibrated:false / UNCALIBRATED（不编造）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "未确认就是未确认——无实物数据时禁止输出任何\"已标定\"结论",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G3_sandbox_provenance",
+      "name": "沙箱入库溯源完整（sha256/时间/r²）且合成记录标 SYNTHETIC_TEST",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "标定结论必须可溯源到具体文件与拟合质量；合成数据必须显式标记",
+      "evidence_level": "PHYSICAL_TEST"
+    },
+    {
+      "id": "G3b_synthetic_excluded",
+      "name": "合成记录被排除出物理分布（params 保持 UNCALIBRATED，诊断统计单列）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "合成数据绝不充当试验数据：物理分布只统计真实上传；诊断通道保留以验证拟合数学",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G3c_warehouse_untouched",
+      "name": "验证运行不污染真实数据仓（records.json 前后一致）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "验证沙箱与真实仓隔离",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G3d_physical_path",
+      "name": "物理路径闭环（沙箱）：非合成来源 → PHYSICAL_TEST → ≥2 试件聚合出分布",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "真实上传的聚合路径必须闭环（同一 stats 代码路径，仅证据标签不同）",
+      "evidence_level": "PHYSICAL_TEST"
+    },
+    {
+      "id": "G4_bad_input_rejected",
+      "name": "缺列/非数值/点数不足的 CSV 全部显式报错（无静默 NaN）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "坏数据必须被明确拒绝并给出原因，不得悄悄产生 NaN 拟合",
+      "evidence_level": "CLOSED_FORM"
+    },
+    {
+      "id": "G5_failure_semantics",
+      "name": "未声明破坏的曲线不产生强度样本（to_failure≠true → null）",
+      "tol": 0,
+      "actual": 0,
+      "pass": true,
+      "rationale": "峰值应力≠强度：未破坏试验只给下限，不得当强度样本使用",
+      "evidence_level": "CLOSED_FORM"
+    }
+  ],
+  "cases": [
+    {
+      "id": "G1",
+      "name": "估计器回收（合成数据，声明非试验）",
+      "synthetic": true,
+      "E_true_MPa": 6000,
+      "k_true_N_per_mm": 180,
+      "n_points": 16,
+      "fit": {
+        "k_N_per_mm": 179.85969388524614,
+        "intercept_N": -0.05597793746914448,
+        "r2": 0.9995179702726124,
+        "n_points": 16
+      },
+      "E_hat_MPa": 5995.323129508204,
+      "rel_err": 0.0007794784152993088
+    },
+    {
+      "id": "G2",
+      "name": "空仓诚实性",
+      "params_at_empty": {
+        "E_GPa": {
+          "calibrated": false,
+          "evidence": "UNCALIBRATED",
+          "n_samples": 0,
+          "note": "有效物理试件 <2，无法给出分布；维持建模假定 E_GPa=6.0（未标定）"
+        },
+        "tensile_MPa": {
+          "calibrated": false,
+          "evidence": "UNCALIBRATED",
+          "n_samples": 0,
+          "note": "未收到 to_failure=true 的破坏试验数据；维持参考值 60MPa（未标定，不得作设计值）"
+        }
+      }
+    },
+    {
+      "id": "G3",
+      "name": "沙箱入库溯源 + 合成排除（合成 CSV，仅入沙箱）",
+      "synthetic": true,
+      "file_hash": "56043db5381c0effba8ed81a4cb660445b7749e7c5a539b6ec19202f0e3b5dfb",
+      "n_specimens": 3,
+      "record_evidence": "SYNTHETIC_TEST",
+      "physical_params": {
+        "E_GPa": {
+          "calibrated": false,
+          "evidence": "UNCALIBRATED",
+          "n_samples": 0,
+          "note": "有效物理试件 <2，无法给出分布；维持建模假定 E_GPa=6.0（未标定）"
+        },
+        "tensile_MPa": {
+          "calibrated": false,
+          "evidence": "UNCALIBRATED",
+          "n_samples": 0,
+          "note": "未收到 to_failure=true 的破坏试验数据；维持参考值 60MPa（未标定，不得作设计值）"
+        }
+      },
+      "synthetic_diagnostic": {
+        "note": "合成/测试记录（e2e、synthetic 标记）不构成试验依据，仅供管线诊断",
+        "n_records": 1,
+        "E_GPa": {
+          "n": 3,
+          "mean": 5.991546979575165,
+          "std": 0.03224512949605336,
+          "cov": 0.005381770285032419,
+          "min": 5.9629308431372525,
+          "max": 6.02648478186275,
+          "samples": [
+            {
+              "value": 6.02648478186275,
+              "specimen": "S1",
+              "file": "56043db5381c0eff"
+            },
+            {
+              "value": 5.9629308431372525,
+              "specimen": "S2",
+              "file": "56043db5381c0eff"
+            },
+            {
+              "value": 5.985225313725492,
+              "specimen": "S3",
+              "file": "56043db5381c0eff"
+            }
+          ]
+        },
+        "tensile_MPa": {
+          "n": 3,
+          "mean": 5.999463888888889,
+          "std": 0.09913436031025466,
+          "cov": 0.016523869823410923,
+          "min": 5.893852555555556,
+          "max": 6.090509666666667,
+          "samples": [
+            {
+              "value": 6.090509666666667,
+              "specimen": "S1",
+              "file": "56043db5381c0eff"
+            },
+            {
+              "value": 6.014029444444444,
+              "specimen": "S2",
+              "file": "56043db5381c0eff"
+            },
+            {
+              "value": 5.893852555555556,
+              "specimen": "S3",
+              "file": "56043db5381c0eff"
+            }
+          ]
+        }
+      },
+      "real_warehouse_untouched": true
+    },
+    {
+      "id": "G3d",
+      "name": "物理路径闭环（沙箱）",
+      "record_evidence": "PHYSICAL_TEST",
+      "params": {
+        "E_GPa": {
+          "mean": 6.021004289215686,
+          "n": 3
+        },
+        "tensile_MPa": {
+          "mean": 5.994266851851852,
+          "n": 3
+        }
+      }
+    },
+    {
+      "id": "G4",
+      "name": "坏输入拒绝",
+      "error_messages": [
+        "第 3 行 load_N/disp_mm 非数值: \"abc,0.2\"",
+        "CSV 表头必须包含 load_N 与 disp_mm 列（可含 specimen_id）",
+        "试件 S1 数据点 <3，不足以拟合弹性刚度"
+      ]
+    },
+    {
+      "id": "G5",
+      "name": "破坏语义",
+      "no_failure": {
+        "peak_stress_MPa": 6,
+        "strength_sample": null
+      },
+      "with_failure": {
+        "peak_stress_MPa": 6,
+        "strength_sample": 6
+      }
+    }
+  ],
+  "all_pass": true
+}

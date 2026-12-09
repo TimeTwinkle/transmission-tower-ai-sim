@@ -1,0 +1,264 @@
+{
+  "schema": "constraint_instance",
+  "schema_version": "2.0",
+  "instance_id": "INS-20261205-193819-7d64783d",
+  "created_at": "2026-12-05T11:38:19.557Z",
+  "classification": {
+    "is_constraint_doc": true,
+    "score": 0.6,
+    "hits": [
+      "输电塔",
+      "横担",
+      "塔身",
+      "挂点",
+      "荷载",
+      "竹皮",
+      "模型",
+      "加载",
+      "柱脚",
+      "螺钉",
+      "强度",
+      "砝码"
+    ],
+    "missing": [
+      "杆塔",
+      "格构",
+      "塔腿",
+      "截面",
+      "竹条",
+      "挠度",
+      "稳定",
+      "底座"
+    ],
+    "total_keywords": 20,
+    "threshold": 0.25,
+    "note": "命中 12/20（0.6），阈值 0.25"
+  },
+  "facts": {
+    "tower_height_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "base_width_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "top_width_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "arm_total_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "arm_bottom_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "arm_height_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "base_plate_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "hang_distance_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "hang_tolerance_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "overrun_penalty_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "overrun_penalty2_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "load_area_mm": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "weight_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "weight_diameter_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "weight_thickness_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "symmetric_each_kg": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "arm_end_each_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "level1_total_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "hold_time_s": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "asym_heavy_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "asym_light_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "extra_weight_count": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "level2_total_kg": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "load_penalty_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "density_g_cm3": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "tensile_MPa": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "compressive_MPa": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "E_GPa": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "screw_d_mm": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "screw_max": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "screw_per_use": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "glue_g": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "bamboo_rod_count": {
+      "present": true,
+      "sources": [
+        "河海",
+        "中南"
+      ]
+    },
+    "glue_spec_g": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    },
+    "extra_side_count": {
+      "present": true,
+      "sources": [
+        "河海"
+      ]
+    }
+  },
+  "unresolved": [],
+  "provenance": {
+    "source_file": "source.json",
+    "meta_schema": "server/data/reference/constraint-schema.json",
+    "criteria_provenance": "server/data/reference/criteria_provenance_map.json"
+  }
+}
