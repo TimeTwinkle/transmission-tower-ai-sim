@@ -298,6 +298,7 @@ node -e "const fs=require('fs');const h=fs.readFileSync('single-source/design.ht
 | 2026-12-06 | **P3 CAD 鼠标捕捉完成：`tower-editor.js` 增加命中球（14mm 量级）+ 悬停线框捕捉环 + Shift 两点连杆；拖拽仍用可见节点** | 命中球 `visibility=0` 仍参与拾取，解决小节点点不中；悬停环用线框球避免 billboard 朝向问题；Shift+点已选节点→点第二节点直接发 `add_bar`（`via:'shift_connect'`，支持草图点 `create_nodes`）。HUD 更新。静态回归 `check-ui-wiring` 13/13；浏览器桥接本次不可用，未做真人点击测试（已如实记录） |
 | 2026-12-06 | **P4 卡片接界面完成：图件卡片加「智能预填」「一键生成」** | 事实来源：`window.__LAST_MAPPED__.sources` + 左栏当前值；预填调 `/api/cards/build` 回填几何/材料；一键生成调 `/api/cards/oneclick`，回填设计值、`loadExternal` 精确模型、把六判据写入 `liveGrid/liveSummary` 并解锁右栏。实测 mapper 来源 facts：预填 17 卡（9 facts + 8 design）零缺失；一键 20 节点/71 杆，C-2 pass / C-3 fail / C-1、C-6 不可判定。`check-ui-wiring` 13/13 |
 
+| 2026-12-10 | **作业台改工程软件式框架（提交 a49c6f4）**：命令条分页（建模/视图/结果）+ 分组 + 线性图标；左舷=设计参数（结构树/参数总览/构造/求解 + 常驻属性检视），右舷=结果与交付（结论/截面/批量/交付页签）；两舷可拖宽、标题栏双击折叠、折叠成 34px 竖向图标栏、宽度与折叠态写 localStorage；画布右上 CSS 视图立方体、左下统计条、右下云图图例；顶栏与台账同构；圆角收敛到 6px，属性组自身可折叠。 | 用户：功能好但 UI 垃圾、折叠都折叠不了。旧实现拉手挂在 aside 外缘被 overflow-hidden 裁掉（点不到），折叠后变浮动胶囊乱跳，栏宽写死 320。实测：左右 316/340 → 折叠 34 → 拖拽 → 刷新保持（.tmp/consolidation/ui-verify.cjs）；check-ui-wiring 13、check-cards 57、check-oneclick 33、audit-consolidation 全绿。 |
 ---
 
 ## 9. 需求落实台账（每次动手前先读，改完立刻回填证据）
