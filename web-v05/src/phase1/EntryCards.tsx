@@ -10,7 +10,7 @@ function Card({
   return (
     <a
       href={href}
-      className={`group flex min-h-[380px] flex-col justify-between rounded-xl border bg-white p-6 text-left transition ${
+      className={`group flex min-h-[248px] flex-col justify-between rounded-xl border bg-white p-5 text-left transition ${
         primary
           ? 'border-[#0071e3] shadow-[0_1px_2px_rgba(0,32,83,0.06)] hover:shadow-[0_8px_28px_rgba(0,113,227,0.14)]'
           : 'border-[#e8e8ed] hover:border-[#0071e3]'
@@ -24,17 +24,17 @@ function Card({
         >
           {tag}
         </span>
-        <h2 className="mt-4 text-[18px] font-semibold text-[#1d1d1f]">{title}</h2>
-        <ul className="mt-3 space-y-1.5">
+        <h2 className="mt-3 text-[17px] font-semibold text-[#1d1d1f]">{title}</h2>
+        <ul className="mt-2 space-y-1">
           {lines.map((l) => (
-            <li key={l} className="text-[16px] leading-relaxed text-[#6e6e73]">
+            <li key={l} className="text-[14px] leading-relaxed text-[#6e6e73]">
               {l}
             </li>
           ))}
         </ul>
       </div>
       <span
-        className={`mt-6 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-[14px] font-semibold transition ${
+        className={`mt-5 inline-flex self-start items-center justify-center rounded-lg px-3.5 py-2 text-[13.5px] font-semibold transition ${
           primary
             ? 'bg-[#0071e3] text-white group-hover:bg-[#0077ed]'
             : 'border border-[#d2d2d7] bg-white text-[#1d1d1f] group-hover:border-[#0071e3] group-hover:text-[#0071e3]'

@@ -9,8 +9,8 @@ import './phase0/shell.css';
 export default function App() {
   return (
     <div className="v1-app v1-entry" style={{ background: '#f5f5f7' }}>
-      <Top path="/" />
-      <main className="mx-auto flex min-h-[calc(100vh-48px)] w-full flex-col gap-12 px-5 py-12">
+      <Top path="/" showNav />
+      <main className="mx-auto flex min-h-[calc(100vh-56px)] w-full flex-col gap-12 px-5 py-12">
         <EntryHero />
         <EntryCards />
         <EntryReference />

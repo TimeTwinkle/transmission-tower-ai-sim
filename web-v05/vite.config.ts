@@ -4,6 +4,13 @@ import react from '@vitejs/plugin-react';
 /* /api 代理到本地 Node 内核（8899 = npm start 默认端口），前端零跨域配置 */
 export default defineConfig({
   plugins: [react()],
+  /* Windows 上 esbuild 0.25.x 对大 chunk 做 syntax 降级 / 压缩会挂死（docx、react-dom 均复现），
+   * 目标端本来就是本机现代内核浏览器：target esnext + 关闭 esbuild 压缩，产物略大但可构建。 */
+  build: {
+    target: 'esnext',
+    minify: false,
+    chunkSizeWarningLimit: 8000,
+  },
   server: {
     port: 5175,
     strictPort: true,

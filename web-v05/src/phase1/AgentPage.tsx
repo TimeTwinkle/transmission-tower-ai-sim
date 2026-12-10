@@ -119,7 +119,7 @@ export default function AgentPage() {
       {err && <Panel title="加载失败"><div className="v1-error">{err}</div></Panel>}
 
       <Panel title="计算书分析 · NODE 复算" extra="强约束层">
-        <div className="v1-stack" style={{ marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
           <Button variant="primary" disabled={analyzing} onClick={() => { void runAnalyze(); }}>
             {analyzing ? '分析中（含真实内核求解）…' : '分析内置赛题'}
           </Button>
@@ -140,7 +140,7 @@ export default function AgentPage() {
           rows={5}
           style={{ width: '100%', resize: 'vertical', fontFamily: 'inherit' }}
         />
-        <div className="v1-stack" style={{ marginTop: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
           <Button variant="primary" disabled={inducing} onClick={() => { void runInduce(); }}>
             {inducing ? '归纳中（云端 LLM，冷启动可能较慢）…' : '归纳这段样本'}
           </Button>
