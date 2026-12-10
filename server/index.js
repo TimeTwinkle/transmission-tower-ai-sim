@@ -87,6 +87,38 @@ function resolveFactsInput(b) {
   return null;
 }
 const terms = require('./kernel/terms.js');
+/* 任务台账：实例仓库的唯一读取口。只报"仓库里真实存在的东西"，不推断建模/交付状态。 */
+const { listInstances } = require('./intake/instance-store.js');
+function readJsonSafe(p, dflt) {
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return dflt; }
+}
+function listInstanceRows() {
+  return listInstances(ROOT).map((it) => {
+    const src = readJsonSafe(path.join(it.dir, 'source.json'), {});
+    const cons = readJsonSafe(path.join(it.dir, 'constraints.json'), {});
+    const facts = cons.facts || {};
+    const keys = Object.keys(facts);
+    const withValue = keys.filter((k) => {
+      const f = facts[k] || {};
+      return f.present !== false && f.value != null && f.value !== '';
+    });
+    const cls = cons.classification || {};
+    return {
+      instance_id: it.instance_id,
+      created_at: src.created_at || cons.created_at || it.created_at,
+      filename: src.original_filename || null,
+      bytes: src.bytes != null ? src.bytes : null,
+      read_method: src.read_method || null,
+      read_quality: src.read_quality != null ? src.read_quality : null,
+      is_constraint_doc: typeof cls.is_constraint_doc === 'boolean' ? cls.is_constraint_doc : null,
+      keyword_hits: Array.isArray(cls.hits) ? cls.hits.length : null,
+      keyword_total: cls.total_keywords != null ? cls.total_keywords : null,
+      facts_total: keys.length,
+      facts_with_value: withValue.length,
+      unresolved: Array.isArray(cons.unresolved) ? cons.unresolved.length : 0,
+    };
+  }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
 const { parseDxf } = require('./parse/cad.js');
 const { parseDesignBook } = require('./parse/designBook.js');
 const { mapToModel } = require('./parse/mapper.js');
@@ -681,6 +713,16 @@ const server = http.createServer(async (req, res) => {
         topology: gate || null,
         provenance: { version: composite.VERSION, kernel: 'server/kernel/engine.js · 直接刚度法', loadcases_meta: loadcases.source() },
       });
+    }
+
+    /* 任务台账：GET /api/instances —— 只列仓库里真实存在的实例及其可核验字段 */
+    if (p === '/api/instances' && req.method === 'GET') {
+      try {
+        const rows = listInstanceRows();
+        return sendJson(res, 200, { ok: true, count: rows.length, instances: rows, computed_on: 'server' });
+      } catch (e) {
+        return sendJson(res, 500, { ok: false, error: '台账读取失败：' + e.message });
+      }
     }
 
     if (p === '/api/intake/extract' && req.method === 'POST') {

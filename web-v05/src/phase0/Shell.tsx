@@ -7,12 +7,15 @@ import VVPage from '../phase1/VVPage';
 import AgentPage from '../phase1/AgentPage';
 import './shell.css';
 
+/* 导航按业务动作排：任务是台账，作业台是干活的地方。
+ * 原件 / 校验 / Agent 属于"依据"，不是日常入口，降级成右侧小链接，不占主导航。 */
 const NAV = [
-  { href: '/', label: '入口' },
-  { href: '/design', label: '设计台' },
-  { href: '/generator', label: '生成器' },
-  { href: '/reader', label: '赛题原件' },
-  { href: '/vv-report', label: 'V&V' },
+  { href: '/', label: '任务' },
+  { href: '/design', label: '作业台' },
+];
+const NAV_REF = [
+  { href: '/reader', label: '原件' },
+  { href: '/vv-report', label: '校验' },
   { href: '/agent', label: 'Agent' },
 ];
 
@@ -54,6 +57,14 @@ export function Top({ path, showNav = false }: { path: string; showNav?: boolean
         </nav>
       )}
       <div className="v1-top-status">
+        {showNav && (
+          <span className="v1-nav-ref">
+            <span className="v1-nav-ref-k">依据</span>
+            {NAV_REF.map((n) => (
+              <a key={n.href} href={n.href} className={n.href === path ? 'on' : ''}>{n.label}</a>
+            ))}
+          </span>
+        )}
         <Lamp label="Node 内核" url="/api/health" readyClass="v1-lamp-node" />
         <Lamp label="Supabase" url="/api/supabase/health" readyClass="v1-lamp-supa" />
       </div>

@@ -393,23 +393,23 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
     return { facts, values };
   }, [env, vars, material, extract]);
 
-  const postCards = useCallback(async (path: string, over?: Record<string, number | string>) => {
+  const postCards = useCallback(async (path: string, over?: Record<string, number | string>, instanceId?: string) => {
     const { facts, values } = factsForCards();
     const body = over ? { ...values, ...over } : values;
     const res = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ facts, values: body }),
+      body: JSON.stringify(instanceId ? { instance_id: instanceId, values: body } : { facts, values: body }),
     });
     const j = await res.json();
     if (!res.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + res.status));
     return j;
   }, [factsForCards]);
 
-  const prefillCards = useCallback(async () => {
+  const prefillCards = useCallback(async (instanceId?: string) => {
     setCardBusy('prefill'); setCardNote(null); setExtractErr(null);
     try {
-      const r = await postCards('/api/cards/build');
+      const r = await postCards('/api/cards/build', undefined, instanceId);
       const cards = (r.cards || []) as Array<{ group: string; id: string; value: unknown }>;
       const pick = (group: string, id: string) => cards.find((c) => c.group === group && c.id === id)?.value;
       const numOr = (v: unknown, d: number) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -439,7 +439,13 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
         setEnv(e);
       }
       const c = r.counts || {};
-      setCardNote(`预填 ${c.total ?? cards.length} 张卡（有值 ${c.facts_with_value ?? '—'} / 缺失 ${c.facts_unresolved ?? '—'}）`);
+      /* 从台账打开某个任务：直接落到第 2 步「确认解读」，把缺口摆在最前面 */
+      if (instanceId) {
+        setWStep(2);
+        setCardNote(`${instanceId} · 要件有值 ${c.facts_with_value ?? '—'} / 缺失 ${c.facts_unresolved ?? '—'}，逐项确认后再建模`);
+      } else {
+        setCardNote(`预填 ${c.total ?? cards.length} 张卡（有值 ${c.facts_with_value ?? '—'} / 缺失 ${c.facts_unresolved ?? '—'}）`);
+      }
     } catch (e) {
       setCardNote('智能预填失败：' + String((e as Error).message || e));
     } finally {
@@ -521,6 +527,19 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
       setCardBusy('idle');
     }
   }, [postCards, vars]);
+
+  /* 从台账进来的两种入口：
+     ?instance=<INS-…>  → 载入该任务已有要件，落第 2 步逐项确认
+     ?seed=builtin       → 用内置赛题直接起一单（等于按赛题约束出塔并实算） */
+  const bootRef = useRef(false);
+  useEffect(() => {
+    if (bootRef.current) return;
+    bootRef.current = true;
+    const qs = new URLSearchParams(window.location.search);
+    const ins = qs.get('instance');
+    if (ins) { void prefillCards(ins); return; }
+    if (qs.get('seed') === 'builtin') { void oneclickCards(); }
+  }, [prefillCards, oneclickCards]);
 
   /* ---------- 版本提交 / 导出 / 批量 / DXF ---------- */
   const envForExport = (): Envelope | null => (isEnvelopeReady(env) ? env : (modelRef.current.nodes.length ? envelopeFromModel(modelRef.current, vars) : null));
