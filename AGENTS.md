@@ -7,6 +7,37 @@
 
 ## 0. 核心维护目录与部署边界（先读这一节）
 
+### 0.0 唯一主树（2026-12-10 集中后 · 最高优先）
+
+三条分叉（根目录 / `v1.0/` / `release`+`site-v2`+交付包）已合并为**一棵树**，副本全部移入 `_archive/2026-12-10-集中前副本/`（只读，不部署，不引用）。
+
+```text
+d:\AIToolboxConsole\subprojects\输电塔AI辅助设计与仿真建模\
+├─ server\          本地 Node 服务 + 内核 + 设计/抽取/报告/校验（唯一实现）
+├─ web-v05\         产品前端（Vite+React；src 为准，dist 为构建产物，均已入库/可重建）
+├─ single-source\   旧版多页静态前端（功能对照与回退，仍在服务 8899）
+├─ shared\          双端唯一真源（3 个文件；cloud 副本由脚本同步，禁手改副本）
+├─ supabase\        云端 10 个 Edge Functions（已入库；.temp 除外）
+├─ tools\           校验 / 同步 / 回归脚本 + audit-consolidation.cjs
+└─ _archive\        归档副本（git 忽略，可删可留，不当依据）
+```
+
+两条命令决定"有没有又散开"：
+
+```powershell
+node tools/audit-consolidation.cjs   # 唯一主树 / 内核同源 / 双端同源 / 幽灵引用 / 重复度
+node tools/build-supabase-core.js    # 让 core.mjs 跟上 engine.js（audit 会报落后）
+```
+
+合并后的真源分工（别再各写一份）：
+
+| 能力 | 唯一真源 | 派生/镜像 |
+|---|---|---|
+| 力学内核 | `server/kernel/engine.js` | `supabase/functions/tower-solve/core.mjs`（生成物）、`server/core/*.js`（schema/工况/稳定曲线） |
+| 抽取提示词 | `shared/extract-vision-prompt.js` | `supabase/functions/tower-extract/extract-vision-prompt.js`（整文件同步） |
+| 建塔几何 | `server/design/from-fields.js` → `towerGen.js` | 前端画布只做显示与手改 |
+| 计算书 | `server/report/docx.js` | `web-v05/src/services/report-docx.ts`（浏览器侧同构） |
+
 ### 0.1 唯一核心维护目录（绝对路径）
 
 ```text
@@ -25,11 +56,16 @@ d:\AIToolboxConsole\subprojects\输电塔AI辅助设计与仿真建模
 │   ├─ param\                            extract-context.js（L1 赛题上下文）/ derive-design.js（反推）
 │   ├─ report\ export\ verify\           计算书 / 离线包 / 自验套件
 │   └─ data\ reference\ cases\           参考数据 / 赛题包（values.json / load_cases.json）
-├─ single-source\                      ✔ 前端真源（唯一发布源）
+├─ web-v05\                           ✔ 产品前端（Vite + React + TS + Three.js）
+│   ├─ src\Root.tsx                      路由：/ = 入口，/design|/workbench，/demo，/generator|/reader|/vv-report|/agent
+│   ├─ src\pages\Workbench.tsx           设计工作台（5 步向导 · 画布 · 判据 · 导出）
+│   ├─ src\phase0|phase1\                Shell / 入口大卡 / 各页
+│   └─ src\services\                     kernel / extract / drawing / report / report-docx
+├─ single-source\                     ✔ 旧版多页静态前端（功能对照与回退，8899 默认托管）
 │   ├─ index.html / design.html / generator.html / reader.html
 │   ├─ understand.js / flow.js / flow-bridge.js / tower-editor.js / drawing.js / tour.js
 │   ├─ flow.css / workbench.css
-│   ├─ vv-report\                        V&V 报告页
+│   ├─ vv-report\                        V&V 报告页（server/verify/report.js 输出到这里）
 │   └─ pages\ original.pdf original.docx 赛题原件与切图
 ├─ shared\                             ✔ 双端同源契约（3 个文件，必须与 supabase 副本逐字一致）
 │   ├─ extract-vision-prompt.js
@@ -51,14 +87,10 @@ d:\AIToolboxConsole\subprojects\输电塔AI辅助设计与仿真建模
 
 ```text
 <归档区——只读，不维护，不部署>
-├─ archive\                    90.7MB / 229 文件   历史归档（含 2026-11-30 冻结基准，引用用只读）
-├─ .trae-html-share-packages\  36.7MB              分享包
-├─ .screenshots\               7.8MB / 185         截图
-├─ site-v2\                    6.4MB / 25          旧版静态（已被 single-source 取代）
-├─ review\ 5.5MB  back-up\ 2.9MB  tower_versions\ 1.2MB  pages\ 2.1MB（根级，与 single-source\pages 重复）
-├─ docs\ .trae\ .workbuddy\                        过程文档 / 配置
-├─ node_modules\               69.4MB              依赖
-└─ 根目录 9 个散落 .md（案例报告/配色方案/配色评审/渲染塔结构/自纠自查/V5初始稿/d8评估…）
+└─ _archive\2026-12-10-集中前副本\   ← 2026-12-10 起所有副本统一放这里（git 忽略）
+   ├─ v1.0\  release\  site-v2\  输电塔_完整交付包_…\   旧版代码副本（唯一价值已合并进主树）
+   ├─ review\  back-up\  pages\  docs\  archive\        历史评审 / 备份 / 切图 / 旧归档
+   └─ 根目录散落文档\                                   案例报告 / 配色方案 / V5 初稿等
 ```
 
 ### 0.2 五条战线（改一条必须跑对应回归，防止 UI↔内核互相丢）
@@ -253,6 +285,7 @@ node -e "const fs=require('fs');const h=fs.readFileSync('single-source/design.ht
 | 2026-12-05 | 放弃 NLP/TTS 交互，保持结构化表单 | 用户：太夸张、浮夸、过于前瞻 |
 | 2026-12-05 | 演示线与真实线必须分离 | 用户：演示方案不该让用户填数据 |
 | 2026-12-05 | 网页版定位为一体化闭环，非 skill 壳 | 用户：一般人驾驭不了离散 skill |
+| 2026-12-10 | **三路分叉合并为唯一主树（提交 d25b220）**：`v1.0/` 的增量（SPA 回退 + `/api/design/commit/glb`、独立图片 OCR、`TOWER_WRITE_DIR` 只读托管、Workbench 1887 行 + Phase0/1 页面、phase 校验脚本）并入根目录；`release/` `site-v2/` 交付包 `review/` `back-up/` `pages/` 全部移入 `_archive/2026-12-10-集中前副本/`；新增 `tools/audit-consolidation.cjs` 守门 | 用户：「三兵分三路，优秀的代码没有集中在一起」。实证发现两处真漂移：①`core.mjs` 头部 sha 停在 `0cfd56c1…`，落后 `engine.js`（`ac930a2b…`）一个内核版本，已用 `build-supabase-core.js` 重建；②`tower-extract/extract-vision-prompt.js` 物理副本仍是 14.7KB 旧版，而 `shared/` 已 18.3KB（含 facts 规范化 / 横担口径），云端此前跑的是旧提示词 —— 已整文件同步，`sync-cloud-fallback` 增加字节级复制、`check-cloud-fallback` 增加物理副本校验。另修：V&V 报告输出目录 `site-v2/vv-report` → `single-source/vv-report`；打包脚本静态目录 → `single-source/`；服务端去掉 `site-v2` 静态回退（避免"服务起来了但托管旧页面"）。回归：14 条检查全绿，内核数值 1.21271mm / C-3 26.2354 与合并前逐位一致，8899 静态 + 8910 SPA 双模式实测 0 console error |
 | 2026-12-09 | **0.9 上线：线上 Site `37mgp9yd9cc09z8tfz7` 切换为 React 工作台 + Node20 内核（部署 `dep_6b19207a8fc448bea54c2897`），GitHub main 更新到 `b0e56bc`；新增 pick-section / design-sweep / agent-induce / 独立图片 OCR；沉淀 `.trae/documents/0.9发布记录_线上与仓库对齐_20261209.md`** | 用户要求线上与仓库对齐当前功能全集。部署踩坑：①部署包须含 `single-source/supabase-adapter.js`（server 直接 require）②FunctionWeb 只读，`gltf-export.js` VER_DIR 支持 TOWER_WRITE_DIR ③本机 GitHub 直连被重置，改走 REST Git Data API 推送（本地提交 cbc7ea0 与远端 b0e56bc 内容等价，下次 `git fetch && git reset --hard github/main` 对齐） |
 | 2026-12-08 | **入口页两种真实工作机制分清：复核校验（输入=已有计算书成品→六判据判定）/ 重新设计（输入=只有约束文件→替他设计→出一份计算书）；CAD 导入已停做，入口页零出现；沉淀文件 `.trae/documents/入口页设计原理与蓝图_v4_20261208.md`（设计原理 + 自查清单 + 蓝图 v4 + 版本口径）** | 用户纠正：①"内置 vs 上传"是数据来源分类，错——入口决策的是工作机制；②上传计算书=复核校验路线，不是开始设计；③CAD 已不做；④"1.0"名号待定口径（web-v05 React 壳实为 V2 试点，single-source 谱系已 V6 灰度 / V8-V9 规划）；React 壳未迁能力：T4 逆向画布链路（understand.js）已记入沉淀文件 §3 |
 | 2026-12-05 | 建立本文件 + 诉求记录 | 用户：流程没有预案和记忆 |
