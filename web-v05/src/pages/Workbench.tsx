@@ -3,6 +3,9 @@ import Canvas2D from '../components/Canvas2D';
 import Canvas3D from '../components/Canvas3D';
 import ExtractReview from '../components/ExtractReview';
 import DrawingPanel, { type DrawingSuggestion } from '../components/DrawingPanel';
+import Dock, { useDockState } from '../components/Dock';
+import Ribbon, { Cmd, type RibbonTab } from '../components/Ribbon';
+import ViewCube from '../components/ViewCube';
 import { findDrawingPage, type DrawingMeasure } from '../services/drawing';
 import { downloadReportDocx } from '../services/report-docx';
 import {
@@ -92,9 +95,9 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
   const [full, setFull] = useState(false);
   const [env, setEnv] = useState<Envelope>(emptyEnvelope());
   const [adopted, setAdopted] = useState(false);
-  /* 全屏悬浮画布上的两块浮层侧板（纵向向导参数 / 结论与交付），可收起 */
-  const [paramsOpen, setParamsOpen] = useState(true);
-  const [concOpen, setConcOpen] = useState(true);
+  /* 左右停靠栏：可拖宽 / 双击折叠 / 折叠成 34px 图标栏 / 宽度与折叠态写 localStorage */
+  const leftDock = useDockState('wb-left', 316);
+  const rightDock = useDockState('wb-right', 340);
   const [concTab, setConcTab] = useState<'criteria' | 'section' | 'batch' | 'export'>('criteria');
   /* 入口三机制分流：?mode=check 复核校验 / ?mode=design 重新设计（两条真实使用线） */
   const mode = useMemo(() => new URLSearchParams(location.search).get('mode') || '', []);
@@ -849,7 +852,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
     setSelection({ kind: 'none' });
     setHistVer((v) => v + 1);
     setShowUnderstand(false);
-    setConcOpen(true);
+    setRightDock.setCollapsed(false);
   }, [understand, vars.section_id]);
 
   const reextract = useCallback(async () => {
@@ -1021,30 +1024,32 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
   const WIZ_NAME: Record<number, string> = { 1: '上传计算书', 2: '确认解读', 3: '几何 · 截面', 4: '材料 · 荷载', 5: '构造 · 求解' };
   return (
     <div className="flex h-screen flex-col bg-canvas" data-page="workbench">
-      {/* ===== 顶栏（slim：返回 · 机制标识 · 内核双通道状态灯） ===== */}
-      <header className="z-40 flex h-11 shrink-0 items-center gap-3 border-b border-hairline bg-white/85 px-4 backdrop-blur-xl">
-        <button
-          onClick={onBack}
-          className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-sub transition hover:bg-canvas hover:text-ink"
-        >
-          ‹ 返回
-        </button>
+      {/* ===== 顶栏：与台账同一条产品线（品牌 · 任务/作业台 · 当前单号） ===== */}
+      <header className="z-40 flex h-12 shrink-0 items-center gap-3 border-b border-hairline bg-white px-3">
+        <div className="flex items-center gap-2">
+          <span className="grid h-6 w-6 place-items-center rounded-[5px] bg-action text-[11px] font-bold text-white">塔</span>
+          <span className="text-[13px] font-semibold tracking-tight text-ink">输电塔 · 结构设计与仿真</span>
+        </div>
         <div className="h-4 w-px bg-line" />
-        <span className="text-[15px] font-semibold tracking-tight text-ink">输电塔 · 结构设计与仿真</span>
-        <span className="rounded-md bg-[#0071e3]/10 px-2 py-0.5 text-[12px] font-medium text-[#0071e3]">{laneLabel}</span>
+        <nav className="flex items-center gap-0.5">
+          <button onClick={onBack} className="rounded-[5px] px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink">任务</button>
+          <button className="rounded-[5px] bg-canvas px-2 py-1 text-[12px] font-semibold text-ink">作业台</button>
+        </nav>
+        <div className="h-4 w-px bg-line" />
+        <span className="rounded-[4px] border border-hairline px-1.5 py-0.5 font-mono text-[10.5px] text-sub">{laneLabel}</span>
         {dirty && (
-          <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-700">
-            已手改 · 未提交求解
+          <span className="rounded-[4px] bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700">
+            已手改 · 未实算
           </span>
         )}
         <div className="ml-auto flex items-center gap-4">
           <div className="flex items-center gap-1.5" title="本地 Node 内核（8899 优先）">
-            <span className={`h-2 w-2 rounded-full ${kern.probing || loading ? 'bg-amber-500' : err ? 'bg-warn' : 'bg-ok'}`} />
-            <span className="text-[12px] text-sub">{loading ? '内核求解中' : err ? '内核异常' : kern.label}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${kern.probing || loading ? 'bg-amber-500' : err ? 'bg-warn' : 'bg-ok'}`} />
+            <span className="text-[11px] text-sub">{loading ? '内核求解中' : err ? '内核异常' : kern.label}</span>
           </div>
           <div className="flex items-center gap-1.5 border-l border-line pl-4" title="云端 Supabase 兜底">
-            <span className={`h-2 w-2 rounded-full ${supa.ok ? 'bg-ok' : 'bg-warn'}`} />
-            <span className="text-[12px] text-sub">{supa.label}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${supa.ok ? 'bg-ok' : 'bg-warn'}`} />
+            <span className="text-[11px] text-sub">{supa.label}</span>
           </div>
         </div>
       </header>
@@ -1052,30 +1057,35 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-canvas">
         <div className="flex min-h-0 flex-1">
         {/* ===== 左栏：纵向向导 · 参数 ===== */}
-        {paramsOpen && (
-        <aside className="relative flex w-[320px] shrink-0 flex-col overflow-hidden border-r border-hairline bg-white">
-          {/* 标题 + 步骤指示（横向圆点；收起拉手在外缘，不在此标题行） */}
-          <div className="shrink-0 border-b border-hairline px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold tracking-wide text-ink">向导 · 参数</span>
-              <span className="ml-auto text-[12px] text-faint">{wStep} / 5</span>
-            </div>
-            <div className="mt-2.5 flex items-center">
+        {/* ===== 左舷：设计参数（可拖宽 / 双击标题折叠 / 折叠成图标栏） ===== */}
+        <Dock
+          side="left"
+          title="设计参数"
+          icon="▤"
+          width={leftDock.width}
+          onWidth={leftDock.setWidth}
+          collapsed={leftDock.collapsed}
+          onCollapsed={leftDock.setCollapsed}
+          badge={<span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-sub">{wStep}/5</span>}
+        >
+          {/* 步骤指示：横向圆点，当前步在标题栏下方固定，不随内容滚动 */}
+          <div className="shrink-0 border-b border-hairline px-3 py-2">
+            <div className="flex items-center">
               {[1, 2, 3, 4, 5].map((n, i) => {
                 const done = n < wStep && (n === 1 ? parsed != null : n === 2 ? adopted : n === 3 ? model.nodes.length > 0 : material.E_GPa > 0);
                 return (
                   <button key={n} onClick={() => setWStep(n)} title={WIZ_NAME[n]} className="flex items-center">
-                    <span className={`grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold ${wStep === n ? 'border-2 border-action bg-white text-ink' : done ? 'bg-action text-white' : 'border border-line bg-white text-sub'}`}>{n}</span>
-                    {i < 4 && <span className={`h-px w-2.5 ${done ? 'bg-action' : 'bg-line'}`} />}
+                    <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold ${wStep === n ? 'border border-action bg-actionSoft text-action' : done ? 'bg-action text-white' : 'border border-line bg-white text-faint'}`}>{n}</span>
+                    {i < 4 && <span className={`h-px w-2 ${done ? 'bg-action' : 'bg-line'}`} />}
                   </button>
                 );
               })}
+              <span className="ml-auto text-[11px] font-medium text-ink">{WIZ_NAME[wStep]}</span>
             </div>
-            <div className="mt-2 text-[13px] font-medium text-ink">{WIZ_NAME[wStep]}</div>
           </div>
 
           {/* 当前页：单页单屏，页内分层级分组卡片 */}
-          <div className="thin-scroll flex-1 overflow-y-auto p-4">
+          <div className="thin-scroll flex-1 overflow-y-auto py-1">
             {wStep === 1 && (
               <Section title="计算书来源">
                 <div
@@ -1085,7 +1095,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
                     const f = e.dataTransfer.files?.[0];
                     if (f) void handleFile(f);
                   }}
-                  className="rounded-xl border border-dashed border-line bg-white px-3 py-4 text-center transition hover:border-action/60"
+                  className="rounded-[6px] border border-dashed border-line bg-white px-3 py-4 text-center transition hover:border-action/60"
                 >
                   <div className="text-[12px] font-medium text-ink">拖入计算书 / 点击选择</div>
                   <div className="mt-0.5 text-[12px] text-faint">PDF · DOCX · 图片（≤4 图送模型）</div>
@@ -1255,21 +1265,66 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
 
             {wStep === 5 && (
               <>
+                <Section title="结构树" defaultOpen>
+                  {(() => {
+                    const groups = model.bars.reduce<Record<string, number>>((acc, b) => {
+                      const k = String(b.group || 'other');
+                      acc[k] = (acc[k] || 0) + 1;
+                      return acc;
+                    }, {});
+                    const feet = model.nodes.filter((n) => n.fixed).length;
+                    const hangs = model.nodes.filter((n) => n.hang).length;
+                    const rows: [string, string][] = [
+                      ['节点', `${model.nodes.length}`],
+                      ...Object.entries(groups).map(([k, v]) => [`杆件 · ${k}`, `${v}`] as [string, string]),
+                      ['柱脚', `${feet}`],
+                      ['挂点', `${hangs}`],
+                    ];
+                    return rows.map(([k, v]) => (
+                      <div key={k} className="flex h-6 items-center justify-between text-[11px]">
+                        <span className="truncate text-sub">{k}</span>
+                        <span className="font-mono text-ink">{v}</span>
+                      </div>
+                    ));
+                  })()}
+                </Section>
+                <Section title="参数总览">
+                  {([
+                    ['塔高', `${env.heightMm || '—'}`, 'mm'],
+                    ['底宽 / 顶宽', `${env.baseHalfMm ? env.baseHalfMm * 2 : '—'} / ${env.topHalfMm ? env.topHalfMm * 2 : '—'}`, 'mm'],
+                    ['横担离地 / 半长', `${env.armZmm || '—'} / ${env.armHalfMm || '—'}`, 'mm'],
+                    ['收分比', env.heightMm ? (((env.baseHalfMm - env.topHalfMm) / env.heightMm).toFixed(4)) : '—', ''],
+                    ['层数', `${env.levels || '—'}`, '层'],
+                    ['截面', vars.section_id, ''],
+                    ['材料', `${material.name || 'ABS'} · E${material.E_GPa}`, 'GPa'],
+                    ['配重 左 / 右', `${kgLeft} / ${kgRight}`, 'kg'],
+                  ] as [string, string, string][]).map(([k, v, u]) => (
+                    <div key={k} className="flex h-6 items-center justify-between gap-2">
+                      <span className="text-[11px] text-sub">{k}</span>
+                      <span className="font-mono text-[11px] text-ink">{v}<span className="ml-1 text-[10px] text-faint">{u}</span></span>
+                    </div>
+                  ))}
+                </Section>
                 <Section title="构造">
                   <NumField label="柱脚螺钉" unit="颗" value={vars.screw_count} min={0} max={8} step={1} onChange={(v) => setVars((p) => ({ ...p, screw_count: v }))} />
                 </Section>
                 <Section title="求解">
-                  <button
-                    onClick={resolveNow}
-                    disabled={loading}
-                    className="w-full rounded-xl border border-line bg-white py-2 text-[13px] font-semibold text-ink transition hover:border-ink/30 disabled:opacity-60"
-                  >
-                    {loading ? '求解中…' : '重新求解'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={resolveNow}
+                      disabled={loading}
+                      className="h-7 rounded-[5px] bg-action px-3 text-[11.5px] font-semibold text-white transition hover:bg-actionHover disabled:opacity-60"
+                    >
+                      {loading ? '求解中…' : '重新求解'}
+                    </button>
+                    <span className="font-mono text-[10px] text-faint">
+                      {solve?.via || sim?.via ? `通道 ${solve?.via || sim?.via}` : dirty ? '已改 · 待实算' : '结果最新'}
+                    </span>
+                  </div>
                   {dirty && (
                     <button
                       onClick={resolveNow}
-                      className="mt-2 w-full rounded-xl border border-line bg-white py-2 text-[12.5px] font-medium text-sub transition hover:border-ink/30 hover:text-ink"
+                      className="mt-1 h-6 rounded-[5px] border border-line bg-white px-2 text-[11px] text-sub transition hover:border-ink/30 hover:text-ink"
                     >
                       放弃手改 · 按参数重新生成
                     </button>
@@ -1280,52 +1335,66 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
             )}
           </div>
 
+          {/* 常驻属性检视：不随向导步骤消失，选谁看谁（工程软件的属性页） */}
+          <div className="shrink-0 border-t border-hairline bg-canvas/60">
+            <div className="flex h-6 items-center gap-1.5 px-2.5 text-[10px] uppercase tracking-[0.08em] text-faint">
+              属性
+              <span className="text-sub">
+                {selection.kind === 'node' ? `节点 ${selection.id}` : selection.kind === 'bar' ? `杆件 ${selection.id}` : '未选中'}
+              </span>
+            </div>
+            <div className="px-2.5 pb-2 font-mono text-[11px] leading-[1.7] text-sub">
+              {selNode && (
+                <>
+                  <div className="flex justify-between"><span className="text-faint">坐标</span><span className="text-ink">{selNode.x} {selNode.y} {selNode.z}</span></div>
+                  <div className="flex justify-between"><span className="text-faint">约束</span><span className="text-ink">{selNode.fixed ? '柱脚固接' : selNode.hang ? '挂点荷载' : '自由'}</span></div>
+                  <div className="flex justify-between"><span className="text-faint">连接</span><span className="text-ink">{barsOfNode(model, selNode.id).length} 根</span></div>
+                </>
+              )}
+              {selBar && (
+                <>
+                  <div className="flex justify-between"><span className="text-faint">截面</span><span className="text-ink">{selBar.section}</span></div>
+                  <div className="flex justify-between"><span className="text-faint">长度</span><span className="text-ink">{barLength(model, selBar).toFixed(1)} mm</span></div>
+                  <div className="flex justify-between"><span className="text-faint">轴力</span><span className="text-ink">{selBarSim ? `${(selBarSim.N_N ?? 0).toFixed(1)} N` : '未实算'}</span></div>
+                  <div className="flex justify-between"><span className="text-faint">应力</span><span className="text-ink">{selBarSim ? `${(selBarSim.stress_MPa ?? 0).toFixed(3)} MPa` : '—'}</span></div>
+                </>
+              )}
+              {selection.kind === 'none' && (
+                <>
+                  <div className="flex justify-between"><span className="text-faint">结构</span><span className="text-ink">{model.nodes.length} 节点 · {model.bars.length} 杆</span></div>
+                  <div className="flex justify-between"><span className="text-faint">塔高</span><span className="text-ink">{env.heightMm || '—'} mm</span></div>
+                  <div className="flex justify-between"><span className="text-faint">底 / 顶宽</span><span className="text-ink">{env.baseHalfMm ? env.baseHalfMm * 2 : '—'} / {env.topHalfMm ? env.topHalfMm * 2 : '—'} mm</span></div>
+                </>
+              )}
+            </div>
+          </div>
+
           {/* 底部：上一步 / 下一步（下一步为次级，完成为主按钮） */}
-          <div className="shrink-0 flex items-center gap-2 border-t border-hairline px-4 py-3">
+          <div className="shrink-0 flex items-center gap-2 border-t border-hairline px-3 py-2">
             <button
               onClick={() => setWStep((s) => Math.max(1, s - 1))}
               disabled={wStep === 1}
-              className="rounded-lg border border-line bg-white px-3 py-1.5 text-[12px] font-medium text-sub transition hover:border-ink/30 hover:text-ink disabled:opacity-40"
+              className="rounded-[5px] border border-line bg-white px-2.5 py-1 text-[12px] font-medium text-sub transition hover:border-ink/30 hover:text-ink disabled:opacity-40"
             >
               ‹ 上一步
             </button>
             {wStep < 5 ? (
               <button
                 onClick={() => setWStep((s) => Math.min(5, s + 1))}
-                className="ml-auto rounded-lg border border-line bg-white px-3 py-1.5 text-[12px] font-semibold text-ink transition hover:border-ink/30"
+                className="ml-auto rounded-[5px] border border-line bg-white px-2.5 py-1 text-[12px] font-semibold text-ink transition hover:border-ink/30"
               >
                 下一步 ›
               </button>
             ) : (
               <button
-                onClick={() => setParamsOpen(false)}
-                className="ml-auto rounded-lg bg-action px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-actionHover"
+                onClick={() => setLeftDock.setCollapsed(true)}
+                className="ml-auto rounded-[5px] bg-action px-3 py-1 text-[12px] font-semibold text-white transition hover:bg-actionHover"
               >
-                完成
+                完成 · 收起
               </button>
             )}
           </div>
-
-          {/* 收起拉手：外缘竖直居中（不在标题行） */}
-          <button
-            onClick={() => setParamsOpen(false)}
-            title="收起参数浮层"
-            className="absolute -right-3 top-1/2 z-30 grid h-16 w-6 -translate-y-1/2 place-items-center rounded-r-lg border border-hairline bg-white text-[15px] text-sub shadow-sm transition hover:text-ink"
-          >
-            ‹
-          </button>
-        </aside>
-        )}
-
-        {!paramsOpen && (
-          <button
-            onClick={() => setParamsOpen(true)}
-            title="展开参数浮层"
-            className="absolute left-0 top-1/2 z-20 -translate-y-1/2 rounded-r-lg border border-l-0 border-hairline bg-white px-2.5 py-3 text-[12px] font-medium text-ink shadow-sm backdrop-blur"
-          >
-            参数 ›
-          </button>
-        )}
+        </Dock>
 
         {/* ===== 中栏：命令条 + 画布 ===== */}
         <section className="relative flex min-w-0 flex-1 flex-col">
@@ -1368,8 +1437,8 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
                   {!loading && !err && (
                     <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <button
-                        onClick={() => { setParamsOpen(true); setWStep(1); }}
-                        className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08]"
+                        onClick={() => { setLeftDock.setCollapsed(false); setWStep(1); }}
+                        className="rounded-[6px] border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08]"
                       >
                         <div className="text-[13px] font-semibold text-white">① 导入计算书</div>
                         <div className="mt-1 text-[11.5px] leading-relaxed text-white/50">PDF / Word / 图，抽成事实再反还原</div>
@@ -1377,14 +1446,14 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
                       <button
                         onClick={() => void oneclickCards()}
                         disabled={cardBusy !== 'idle'}
-                        className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-60"
+                        className="rounded-[6px] border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08] disabled:opacity-60"
                       >
                         <div className="text-[13px] font-semibold text-white">{cardBusy === 'oneclick' ? '② 生成中…' : '② 内置赛题一键生成'}</div>
                         <div className="mt-1 text-[11.5px] leading-relaxed text-white/50">零输入，按赛题约束直接出塔并实算</div>
                       </button>
                       <a
                         href="/demo"
-                        className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08]"
+                        className="rounded-[6px] border border-white/15 bg-white/[0.04] px-3 py-3 text-left transition hover:border-white/35 hover:bg-white/[0.08]"
                       >
                         <div className="text-[13px] font-semibold text-white">③ 先看完整样例</div>
                         <div className="mt-1 text-[11.5px] leading-relaxed text-white/50">章节式只读，30 秒看懂全链路</div>
@@ -1396,133 +1465,192 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
               </div>
             )}
 
+            {/* 画布镀层：右上导航立方体 / 左上视角读数 / 底部统计与图例 */}
+            <ViewCube current={preset} onPick={(p) => applyPreset(p)} />
+
+            <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2 font-mono text-[11px] text-white/45">
+              <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 backdrop-blur">{dim === '2d' ? '2D' : '3D'} · {preset}</span>
+              <span>{dim === '2d' ? `${Math.round(view.yaw)}° / ${Math.round(view.pitch)}° · ${view.zoom.toFixed(2)}×` : '左键旋转 · 滚轮缩放 · 拖节点改位置'}</span>
+            </div>
+
+            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2 border border-white/10 bg-black/35 px-2 py-1 font-mono text-[11px] text-white/55 backdrop-blur">
+              <span>{model.nodes.length} 节点</span>
+              <span className="text-white/20">|</span>
+              <span>{model.bars.length} 杆</span>
+              {sim?.max_disp_mm != null && <><span className="text-white/20">|</span><span>δ {(sim.max_disp_mm as number).toFixed(3)} mm</span></>}
+              {sim?.max_stress_MPa != null && <><span className="text-white/20">|</span><span>σ {(sim.max_stress_MPa as number).toFixed(2)} MPa</span></>}
+            </div>
+
             {full && (
               <button
                 onClick={() => setFull(false)}
-                className="absolute right-3 top-3 z-20 rounded-lg border border-white/20 bg-black/50 px-3 py-1.5 text-[12px] text-white backdrop-blur"
+                className="absolute right-[76px] top-3 z-20 rounded border border-white/20 bg-black/50 px-2.5 py-1 text-[11px] text-white backdrop-blur"
               >
-                退出全屏（Esc）
+                退出全屏 Esc
               </button>
             )}
-            <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 font-mono text-[12px] leading-relaxed text-white/70 backdrop-blur">
-              {dim === '2d'
-                ? `方位 ${Math.round(view.yaw)}° · 仰角 ${Math.round(view.pitch)}° · 缩放 ${view.zoom.toFixed(2)}×`
-                : '左键旋转 · 滚轮缩放 · 拖节点改位置'}
-            </div>
 
             {colorMode !== 'group' && (
-              <div className="pointer-events-none absolute bottom-9 left-1/2 z-10 -translate-x-1/2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 backdrop-blur">
-                <div className="text-[12px] text-white/80">{colorMode === 'stress' ? '杆件应力' : '节点位移'}</div>
-                <div className="mt-1 h-1.5 w-28 rounded" style={{ background: 'linear-gradient(90deg,#38bdf8,#f59e0b,#ef4444)' }} />
-                <div className="mt-0.5 flex justify-between text-[12px] text-white/50"><span>低</span><span>高</span></div>
+              <div className="pointer-events-none absolute bottom-3 right-3 z-10 border border-white/10 bg-black/40 px-3 py-2 backdrop-blur">
+                <div className="text-[11px] text-white/70">{colorMode === 'stress' ? '杆件应力 MPa' : '节点位移 mm'}</div>
+                <div className="mt-1.5 h-1 w-32" style={{ background: 'linear-gradient(90deg,#38bdf8,#f59e0b,#ef4444)' }} />
+                <div className="mt-1 flex justify-between font-mono text-[10px] text-white/40"><span>低</span><span>高</span></div>
               </div>
             )}
           </div>
 
-          {/* 命令条（ribbon）：左边是分组命令（可横向滚动），右边钉住「实算」主操作 */}
-          <div className="order-1 flex min-w-0 shrink-0 items-stretch overflow-hidden border-b border-hairline bg-white px-4 py-2">
-            <div className="flex min-w-0 flex-1 items-end gap-4 overflow-x-auto">
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-faint">视图</span>
-                <Segmented value={dim} onChange={(v) => setDim(v as '2d' | '3d')} items={[{ v: '2d', label: '2D' }, { v: '3d', label: '3D' }]} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-faint">视角</span>
-                <Segmented
-                  value={preset}
-                  onChange={(v) => applyPreset(v as ViewPreset)}
-                  items={[{ v: 'iso', label: '轴测' }, { v: 'front', label: '正视' }, { v: 'side', label: '侧视' }, { v: 'top', label: '俯视' }]}
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-faint">云图</span>
-                <Segmented
-                  value={colorMode}
-                  onChange={(v) => setColorMode(v as 'group' | 'stress' | 'disp')}
-                  items={[{ v: 'group', label: '分组' }, { v: 'stress', label: '应力' }, { v: 'disp', label: '位移' }]}
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-faint">编辑</span>
-                <div className="flex items-center gap-0.5">
-                  <button onClick={undo} disabled={!undoRef.current.length} title="撤销" className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink disabled:opacity-35">撤销</button>
-                  <button onClick={redo} disabled={!redoRef.current.length} title="重做" className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink disabled:opacity-35">重做</button>
-                  <button
-                    onClick={() => { setModel({ nodes: [], bars: [] }); setDirty(true); setSelection({ kind: 'none' }); }}
-                    title="清空结构"
-                    className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-warn transition hover:bg-red-50"
-                  >
-                    清空
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-medium tracking-wide text-faint">画布</span>
-                <div className="flex items-center gap-0.5">
-                  <button onClick={() => setParamsOpen(true)} title="参数 · 向导" className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink">参数</button>
-                  <button onClick={() => setView({ ...VIEW_PRESETS[preset], zoom: 1, panX: 0, panY: 0 })} title="重置视图" className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink">重置</button>
-                  <button onClick={() => setFull((f) => !f)} title="全屏" className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-[12px] text-sub transition hover:bg-canvas hover:text-ink">{full ? '退出' : '全屏'}</button>
-                </div>
-              </div>
-            </div>
-            {/* 求解：右手边的"提交"动作，常驻可见，钉在滚动区之外 */}
-            <div className="flex shrink-0 flex-col gap-1 border-l border-hairline pl-4">
-              <span className="text-[10px] font-medium tracking-wide text-faint">求解</span>
+          {/* 命令条：分页（建模 / 视图 / 结果），右侧钉住「实算」，不参与滚动 */}
+          <Ribbon
+            tabs={[
+              {
+                key: 'model',
+                label: '建模',
+                groups: [
+                  {
+                    label: '实体',
+                    children: (
+                      <>
+                        <Cmd icon="sliders" onClick={() => setLeftDock.setCollapsed(false)} title="展开左侧参数向导">参数</Cmd>
+                        <Cmd icon="undo" onClick={undo} disabled={!undoRef.current.length} title="撤销">撤销</Cmd>
+                        <Cmd icon="redo" onClick={redo} disabled={!redoRef.current.length} title="重做">重做</Cmd>
+                        <Cmd danger icon="trash" onClick={() => { setModel({ nodes: [], bars: [] }); setDirty(true); setSelection({ kind: 'none' }); }} title="清空结构">清空</Cmd>
+                      </>
+                    ),
+                  },
+                  {
+                    label: '来源',
+                    children: (
+                      <>
+                        <Cmd icon="import" onClick={() => { setLeftDock.setCollapsed(false); setWStep(1); }} title="导入计算书">导入</Cmd>
+                        <Cmd icon="bolt" onClick={() => void oneclickCards()} disabled={cardBusy !== 'idle'} title="按内置赛题一键生成">
+                          {cardBusy === 'oneclick' ? '生成中…' : '一键生成'}
+                        </Cmd>
+                      </>
+                    ),
+                  },
+                ],
+              },
+              {
+                key: 'view',
+                label: '视图',
+                groups: [
+                  {
+                    label: '投影',
+                    children: (
+                      <>
+                        <Cmd icon="grid" active={dim === '2d'} onClick={() => setDim('2d')}>2D</Cmd>
+                        <Cmd icon="cube" active={dim === '3d'} onClick={() => setDim('3d')}>3D</Cmd>
+                      </>
+                    ),
+                  },
+                  {
+                    label: '标准视角',
+                    children: (
+                      <>
+                        {(['iso', 'front', 'side', 'top'] as const).map((p) => (
+                          <Cmd key={p} active={preset === p} onClick={() => applyPreset(p)}>
+                            {p === 'iso' ? '轴测' : p === 'front' ? '正视' : p === 'side' ? '侧视' : '俯视'}
+                          </Cmd>
+                        ))}
+                      </>
+                    ),
+                  },
+
+                  {
+                    label: '画布',
+                    children: (
+                      <>
+                        <Cmd icon="target" onClick={() => setView({ ...VIEW_PRESETS[preset], zoom: 1, panX: 0, panY: 0 })}>重置</Cmd>
+                        <Cmd icon="expand" onClick={() => setFull((f) => !f)}>{full ? '退出全屏' : '全屏'}</Cmd>
+                      </>
+                    ),
+                  },
+                ],
+              },
+              {
+                key: 'result',
+                label: '结果',
+                groups: [
+                  {
+                    label: '云图',
+                    children: (
+                      <>
+                        <Cmd icon="layers" active={colorMode === 'group'} onClick={() => setColorMode('group')}>分组</Cmd>
+                        <Cmd icon="eye" active={colorMode === 'stress'} onClick={() => setColorMode('stress')}>应力</Cmd>
+                        <Cmd icon="eye" active={colorMode === 'disp'} onClick={() => setColorMode('disp')}>位移</Cmd>
+                      </>
+                    ),
+                  },
+                  {
+                    label: '结果面板',
+                    children: (
+                      <>
+                        {([['criteria', '结论'], ['section', '截面'], ['batch', '批量'], ['export', '交付']] as const).map(([k, label]) => (
+                          <Cmd
+                            key={k}
+                            active={concTab === k && !rightDock.collapsed}
+                            onClick={() => { setRightDock.setCollapsed(false); setConcTab(k); }}
+                          >
+                            {label}
+                          </Cmd>
+                        ))}
+                      </>
+                    ),
+                  },
+                ],
+              },
+            ]}
+            right={
               <button
                 onClick={resolveNow}
                 disabled={loading || model.nodes.length === 0}
                 title="按当前几何与参数实算六判据"
-                className="shrink-0 whitespace-nowrap rounded-lg bg-action px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-40"
+                className="h-7 whitespace-nowrap rounded-[5px] bg-action px-3.5 text-[12px] font-semibold text-white transition hover:bg-actionHover disabled:opacity-40"
               >
                 {loading ? '求解中…' : '实算'}
               </button>
-            </div>
-          </div>
+            }
+          />
 
         </section>
 
-        {/* 未求解时的右栏占位：保持三栏宽度不跳动，同时说明这里将来会出现什么 */}
-        {concOpen && !(sim || solve) && (
-          <aside className="relative flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-hairline bg-white">
-            <div className="shrink-0 border-b border-hairline px-4 py-3">
-              <span className="text-[13px] font-semibold tracking-wide text-ink">结论 · 交付</span>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="rounded-xl border border-dashed border-hairline px-3 py-4 text-[12.5px] leading-relaxed text-sub">
-                还没有实算结果。把几何、材料、荷载走完后点右上角的「实算 · 六判据」，这里会出现：六判据逐条结论与比值、截面档次复核、批量工况、计算书与证据包导出。
-              </div>
-              <div className="mt-3 space-y-1.5 text-[12px] text-faint">
-                <div>· 结论：C-1…C-6 过 / 未过 / 不可判定，均带证据等级</div>
-                <div>· 截面：换档复算，看哪一档能过</div>
-                <div>· 交付：.docx 计算书、GLB 模型、离线证据包</div>
-              </div>
-            </div>
-          </aside>
-        )}
-
-        {/* ===== 右浮层：结论与交付（结论浮层侧板，可收起） ===== */}
-        {concOpen && (sim || solve) && (
-        <aside className="relative flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-hairline bg-white">
-          <div className="shrink-0 border-b border-hairline px-4 py-3">
-            <span className="text-[13px] font-semibold tracking-wide text-ink">结论 · 交付</span>
-          </div>
-
-          <div className="thin-scroll flex-1 overflow-y-auto p-4">
-          <div className="mb-3 flex rounded-lg bg-canvas p-0.5">
+        {/* ===== 右舷：结果与交付（页签常驻 / 可拖宽 / 折叠成图标栏） ===== */}
+        <Dock
+          side="right"
+          title="结果与交付"
+          icon="◨"
+          width={rightDock.width}
+          onWidth={rightDock.setWidth}
+          collapsed={rightDock.collapsed}
+          onCollapsed={rightDock.setCollapsed}
+          badge={solve || sim ? <span className="rounded bg-actionSoft px-1.5 py-0.5 text-[10px] font-medium text-action">已实算</span> : undefined}
+        >
+          <div className="flex h-8 shrink-0 items-stretch border-b border-hairline bg-white px-1">
             {([['criteria', '结论'], ['section', '截面'], ['batch', '批量'], ['export', '交付']] as const).map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => setConcTab(k)}
-                className={`flex-1 rounded-md py-1 text-[12px] font-medium transition ${concTab === k ? 'bg-white text-ink shadow-sm' : 'text-sub hover:text-ink'}`}
+                className={`relative flex-1 text-[12px] transition ${concTab === k ? 'font-semibold text-ink' : 'text-sub hover:text-ink'}`}
               >
                 {label}
+                {concTab === k && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-t bg-action" />}
               </button>
             ))}
           </div>
 
+          <div className="thin-scroll flex-1 overflow-y-auto p-3">
+          {!(sim || solve) && (
+            <div className="mb-3 rounded-[6px] border border-dashed border-line bg-canvas px-2.5 py-3">
+              <div className="text-[12px] font-medium text-ink">尚未实算</div>
+              <div className="mt-1 text-[11px] leading-relaxed text-sub">
+                把几何 · 材料 · 荷载走完，点命令条右侧「实算」。这里会出六判据逐条结论与比值、截面换档、批量工况、计算书与证据包。
+              </div>
+            </div>
+          )}
           {concTab === 'criteria' && (
             <>
-              <div className="rounded-xl border border-hairline bg-white p-3">
+              {selection.kind !== 'none' && (
+              <div className="rounded-[6px] border border-hairline bg-white p-3">
                 <div className="text-[12px] font-semibold tracking-wide text-faint">选中对象</div>
                 {selNode && (
                   <div className="mt-2 space-y-1.5">
@@ -1558,12 +1686,10 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
                     </select>
                   </div>
                 )}
-                {selection.kind === 'none' && (
-                  <p className="mt-2 text-[12px] leading-relaxed text-faint">在画布上点选节点或杆件，可查看坐标、约束、截面并直接编辑。</p>
-                )}
               </div>
+              )}
 
-              <div className="mt-3 rounded-xl border border-hairline bg-white p-3">
+              <div className="mt-3 rounded-[6px] border border-hairline bg-white p-3 first:mt-0">
                 <div className="text-[12px] font-semibold tracking-wide text-faint">六判据 · 实算结论</div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Metric label="最大位移" value={sim?.max_disp_mm != null ? String(sim.max_disp_mm) : '—'} unit="mm" />
@@ -1707,7 +1833,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
 
           {concTab === 'export' && (
             <>
-              <button onClick={() => void exportReport()} className="w-full rounded-xl bg-ink py-2 text-[13px] font-semibold text-white transition hover:bg-black">
+              <button onClick={() => void exportReport()} className="w-full rounded-[6px] bg-ink py-2 text-[13px] font-semibold text-white transition hover:bg-black">
                 导出计算书（.docx）
               </button>
               <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -1722,31 +1848,12 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
             </>
           )}
           </div>
-
-          {/* 收起拉手：外缘竖直居中（不在标题行） */}
-          <button
-            onClick={() => setConcOpen(false)}
-            title="收起结论浮层"
-            className="absolute -left-3 top-1/2 z-30 grid h-16 w-6 -translate-y-1/2 place-items-center rounded-l-lg border border-hairline bg-white text-[15px] text-sub shadow-sm transition hover:text-ink"
-          >
-            ›
-          </button>
-        </aside>
-        )}
-
-        {!concOpen && (sim || solve) && (
-          <button
-            onClick={() => setConcOpen(true)}
-            className="absolute right-0 top-1/2 z-20 -translate-y-1/2 rounded-l-lg border border-r-0 border-hairline bg-white px-2.5 py-3 text-[12px] font-medium text-ink shadow-sm backdrop-blur"
-          >
-            结论 · 交付
-          </button>
-        )}
+        </Dock>
 
         </div>
 
         {/* 底部状态栏：全宽贴底、分格字段 + 常驻「操作提示」快捷键图例 */}
-        <div className="relative flex shrink-0 items-center gap-3 border-t border-hairline bg-white px-4 py-1.5 text-[12px] text-sub">
+        <div className="relative flex h-7 shrink-0 items-center gap-3 border-t border-hairline bg-white px-3 text-[11px] text-sub">
           <span className="flex shrink-0 items-center gap-1.5"><span className="text-faint">坐标</span><span className="font-mono text-[12px] text-ink">{selNode ? `${selNode.x} ${selNode.y} ${selNode.z}` : '0.00 0.00 0.00'}</span></span>
           <span className="h-3.5 w-px bg-line" />
           <span className="flex shrink-0 items-center gap-1.5"><span className="text-faint">显示</span><span className="font-mono text-[12px] text-ink">{dim === '2d' ? `2D · ${preset}` : '3D'}</span></span>
@@ -1768,7 +1875,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
               {showHelp ? '收起操作提示' : '操作提示'}
             </button>
             {showHelp && (
-              <div className="absolute bottom-9 right-0 z-30 w-[280px] rounded-xl border border-hairline bg-white p-3 shadow-lift">
+              <div className="absolute bottom-9 right-0 z-30 w-[280px] rounded-[6px] border border-hairline bg-white p-3 shadow-[0_6px_20px_rgba(15,23,42,0.10)]">
                 <div className="mb-2 text-[12px] font-semibold text-ink">画布操作</div>
                 <div className="grid grid-cols-2 gap-1.5 text-[12px] leading-relaxed">
                   {([
@@ -1822,7 +1929,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4" onClick={() => setShowUnderstand(false)}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="thin-scroll max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-hairline bg-white p-5 shadow-lift"
+            className="thin-scroll max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-hairline bg-white p-5 shadow-[0_6px_20px_rgba(15,23,42,0.10)]"
           >
             <div className="mb-3 flex items-center justify-between">
               <div>
@@ -1903,7 +2010,7 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
                   <button
                     onClick={loadUnderstandModel}
                     disabled={!understand.model?.nodes?.length}
-                    className="flex-1 rounded-xl bg-action py-2 text-[13px] font-semibold text-white transition hover:bg-actionHover disabled:opacity-50"
+                    className="flex-1 rounded-[6px] bg-action py-2 text-[13px] font-semibold text-white transition hover:bg-actionHover disabled:opacity-50"
                   >
                     载入反还原结构到画布
                   </button>
@@ -1919,11 +2026,20 @@ export default function Workbench({ onBack }: { onBack: () => void }) {
 
 /* ---------- 小组件 ---------- */
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/* 属性组：可折叠（用户点名的"折叠"必须处处成立，不只是侧栏） */
+function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="mb-4">
-      <div className="mb-1.5 text-[11px] font-semibold tracking-wide text-faint">{title}</div>
-      <div className="space-y-2">{children}</div>
+    <div className="border-b border-hairline last:border-b-0">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-7 w-full items-center gap-1.5 px-2.5 text-left text-[11px] font-semibold tracking-wide text-sub transition hover:text-ink"
+      >
+        <span className={`text-[8px] text-faint transition-transform ${open ? '' : '-rotate-90'}`}>▼</span>
+        {title}
+        <span className="ml-auto text-[10px] font-normal text-faint">{open ? '−' : '+'}</span>
+      </button>
+      {open && <div className="space-y-1.5 px-2.5 pb-2.5">{children}</div>}
     </div>
   );
 }
@@ -1932,9 +2048,9 @@ function NumField({
   label, value, min, max, step, unit, onChange,
 }: { label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-[11px] text-faint">{label}</span>
-      <div className="flex items-center rounded-lg border border-line bg-white transition focus-within:border-action">
+    <label className="flex h-7 items-center justify-between gap-2">
+      <span className="text-[11px] text-sub">{label}</span>
+      <span className="flex items-center">
         <input
           type="number"
           value={value}
@@ -1942,10 +2058,10 @@ function NumField({
           max={max}
           step={step}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="min-w-0 flex-1 bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink outline-none"
+          className="h-6 w-[72px] rounded-[4px] border border-line bg-white px-1.5 text-right font-mono text-[11.5px] text-ink outline-none transition focus:border-action"
         />
-        {unit && <span className="shrink-0 pr-2.5 font-mono text-[12px] text-faint">{unit}</span>}
-      </div>
+        {unit && <span className="w-9 pl-1 font-mono text-[10px] text-faint">{unit}</span>}
+      </span>
     </label>
   );
 }
