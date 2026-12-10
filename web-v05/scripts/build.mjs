@@ -143,11 +143,11 @@ fs.writeFileSync(
 );
 
 /* ---------- 6.5 修正资源 URL 基准 ----------
-   ReaderPage 的页图经 esbuild 以 `page-01-HASH.png`（不带目录）形式内联为字符串，
-   浏览器会按站点根解析成 /page-01-HASH.png 而 404。这里把 assets 下的页图再复制一份到
+   esbuild 以 `name-HASH.png`（不带目录）的形式把图片内联成字符串，
+   浏览器按站点根解析成 /name-HASH.png 而 404。这里把 assets 下的 png 再复制一份到
    dist 根，两种 URL 同时可用（约 1.7MB，可接受；比改 import 语义更稳）。 */
 for (const f of fs.readdirSync(path.join(dist, 'assets'))) {
-  if (/^page-\d+-[A-Z0-9]+\.png$/i.test(f)) {
+  if (/\.png$/i.test(f)) {
     fs.copyFileSync(path.join(dist, 'assets', f), path.join(dist, f));
   }
 }
