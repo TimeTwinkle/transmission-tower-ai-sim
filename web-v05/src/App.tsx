@@ -10,7 +10,7 @@ export default function App() {
   return (
     <div className="v1-app v1-entry" style={{ background: '#f5f5f7' }}>
       <Top path="/" showNav />
-      <main className="mx-auto flex min-h-[calc(100vh-56px)] w-full flex-col gap-12 px-5 py-12">
+      <main className="mx-auto flex min-h-[calc(100vh-56px)] w-full flex-col gap-9 px-5 py-9">
         <EntryHero />
         <EntryCards />
         <EntryReference />
