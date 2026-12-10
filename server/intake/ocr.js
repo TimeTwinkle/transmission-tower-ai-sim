@@ -88,9 +88,38 @@ async function ocrPdf(pdfBuffer, opts) {
   };
 }
 
+/** 判断缓冲区是否为可直接 OCR 的图片（PNG / JPEG） */
+function detectImageKind(buf) {
+  if (!buf || buf.length < 4) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  return null;
+}
+
+/** 对单张图片（PNG/JPEG）做 OCR，返回结构与 ocrPdf 一致（pages 单页） */
+async function ocrImage(imageBuffer, opts) {
+  const o = opts || {};
+  const lang = o.lang || 'chi_sim+eng';
+  const started = Date.now();
+  const worker = await getWorker(lang);
+  const { data } = await worker.recognize(imageBuffer);
+  const text = (data && data.text ? data.text : '').replace(/[ \t]+/g, ' ').trim();
+  const page = {
+    index: 1, text_len: text.length,
+    confidence: data && data.confidence != null ? Math.round(data.confidence) : null,
+    text,
+  };
+  return {
+    engine: 'tesseract.js', lang, status: 'ok',
+    page_count: 1, pages: [page], consolidated_text: text, total_chars: text.length,
+    elapsed_ms: Date.now() - started,
+    note: '本地 OCR（tesseract.js chi_sim+eng）识别单张图片；识别结果属"机器识别草稿"，须人工核对后才可进入计算。',
+  };
+}
+
 /** 探测 OCR 是否可用（tesseract.js 是否已安装） */
 function ocrAvailable() {
   try { require.resolve('tesseract.js'); return true; } catch { return false; }
 }
 
-module.exports = { ocrPdf, extractJpegsFromPdf, ocrAvailable };
+module.exports = { ocrPdf, ocrImage, detectImageKind, extractJpegsFromPdf, ocrAvailable };

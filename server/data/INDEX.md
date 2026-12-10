@@ -14,8 +14,35 @@
 | **evidence** | `server/data/evidence/` | 独立基准、AI 出错档案、局限章节、证据快照 | V&V 套件、AI 审计脚本 | V&V 报告、提交材料 |
 | **raw** | `server/data/raw/` | 原始 CSV（材料级/节点级/构件级试验数据） | 用户上传（`/api/data/ingest`） | `calibrate.js` 标定 |
 | **calibrated** | `server/data/calibrated/` | 标定后的参数值 | `calibrate.js` | 下一次冻结阈值组 |
+| **reference（约束元定义）** | `server/data/reference/constraint-schema.json` | 前置约束 + 47 字段元定义 + 6 判据 + 卡片定义 | 手工维护 | `document-reader` / `doc-classifier` / 卡片装配 |
+| **instances（业务实例）** | `server/data/instances/<INS-id>/` | 每份上传生成的 source.json + constraints.json | `instance-store.js` | 卡片装配 / 复算 |
+| **cards（卡片装配）** | `server/cards/build-cards.js` + `to-model.js` | instance.facts + 元定义 + 装配矩阵 → 卡片列表（`show_when` 过滤、推荐值标档位）→ 设计参数 → towerGen 三维结构 → 内核实算 | `/api/cards/build`、`/api/cards/oneclick` | 设计台表单 / 一键预填 / 一键生成加载 |
 
 ## 文件索引
+
+### reference/ — 约束参考层
+
+| 文件 | 说明 |
+|---|---|
+| `constraint-schema.json` | **约束元定义（META）**：gate 前置约束、47 字段卡片定义、6 判据、实例规则。不含具体值 |
+| `criteria_provenance_map.json` | 判据 → 国标条文 / 赛题原文 的出处映射（10 条条文级） |
+| `contest_corpus.json` | 赛题语料库：关键词种子 + 4 份赛题文本状态 |
+| `field-union-cleaned.json` | 4 份赛题字段并集（47）与逐份贡献 |
+| `field-assembly-matrix.json` | 47 字段 × 4 赛题装配矩阵 |
+
+### instances/ — 业务实例层
+
+| 文件 | 说明 |
+|---|---|
+| `instances/<INS-id>/source.json` | 源文件凭证：原名 / sha256 / 时间 / 读取方式 |
+| `instances/<INS-id>/constraints.json` | 该次上传的分类结果 + facts + unresolved |
+
+### cards/ — 卡片装配层
+
+| 文件 | 说明 |
+|---|---|
+| `server/cards/build-cards.js` | **约束卡片装配**：`buildCards({facts}, {values, contest})` / `recommendField(field, instance)`；facts 型按装配矩阵出卡，design 型始终出卡；值带 `value_source`（DECLARED/STANDARD/DERIVED/ASSUMPTION/UNRESOLVED）与 `value_ref`；越界只标 `in_range=false`，不改值。入口 `POST /api/cards/build` |
+| `server/cards/to-model.js` | **卡片 → 三维结构 → 求解**：`oneClick({facts}, {values, solve})`；缺值用 `geometry_rules.json` / `materials.json` / `loadcases.json` 兜底并列入 `missing/warnings`（REFERENCE_DEFAULT）；结构由 towerGen 唯一生成，判据阈值读冻结判据文件。入口 `POST /api/cards/oneclick`（`solve:false` 只生成） |
 
 ### param/ — 参数层
 

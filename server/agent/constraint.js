@@ -23,6 +23,7 @@ const schema = require('../core/schema.js');
 const caseValues = require('../core/case-values.js');
 const loadcases = require('../core/loadcases.js');   /* 工况单一真源（数据驱动 · 不写死 3 段） */
 const stabilityLib = require('../core/stability.js'); /* 稳定系数曲线库（按材料体系选择） */
+const { structureFromFields } = require('../design/from-fields.js'); /* 唯一几何口径：towerGen */
 
 /* 内置赛题用例的判据参数（2026-12-01）：数值零内置后，NODE 层的判据参数
  * 必须显式传入；这里读 reference/criteria.json（内置赛题自己的参数），不写死在代码里。 */
@@ -52,13 +53,14 @@ const msSince = (a) => Math.round(Number(process.hrtime.bigint() - a) / 1e4) / 1
  * 构造合法 v1 求解请求。上传赛题抽不到的字段，用冻结组兜底并显式标注，
  * 绝不把兜底值伪装成「从该计算书抽取的值」。
  */
-function buildSolveInput(extracted, loadCase) {
+function buildSolveInput(extracted, loadCase, planInfo) {
   /* 案例取值为回退基准；任何抽取值若不满足内核契约，一律拒绝并回退，绝不硬塞给求解器 */
   const cv = caseValues.load();
-  const dv = Object.assign({}, cv.design_values || {}, {
-    taper_ratio: 0.15, arm_overhang_mm: 250, arm_height_mm: 85, section_id: '2x2', screw_count: 6,
-  });
-  const env = cv.envelope || {};
+  const plan = planInfo || structureFromFields(extracted || {}, { rootDir: path.resolve(__dirname, '..', '..') });
+  const dv = Object.assign(
+    { taper_ratio: 0.125, arm_overhang_mm: 225, arm_height_mm: 85, section_id: '2x2', screw_count: 8 },
+    cv.design_values || {}
+  );
   const e = extracted || {};
   const rejected = [];
   const provenance = {};
@@ -107,11 +109,10 @@ function buildSolveInput(extracted, loadCase) {
     load_case: loadCase,
     material,
     criteria_config: builtinCriteriaConfig(material),   /* 判据参数显式传入（数值零内置 · 2026-12-01） */
-    structure: {
-      preset: 'transmission_tower',
-      design_variables: dv,
-      envelope_from_frozen: { tower_height_mm: env.tower_height_mm || 600 },
-    },
+    structure: plan.plan.solver,
+    plan_warnings: plan.warnings,
+    plan_sources: plan.sources,
+    arm_semantics: plan.arm_semantics,
     provenance,
     rejected,
     _frozen_defaults_used: Object.keys(dv).filter(k => provenance[k] !== 'extracted'),
@@ -144,10 +145,10 @@ function runKernel(kernel, input) {
 }
 
 /** 真实塔架生成 + 排料 + 几何一致性检查。 */
-function runGeometry(planTower) {
+function runGeometry(planTower, planInfo) {
   const started = t0();
   let p;
-  try { p = planTower({}); }
+  try { p = planInfo && planInfo.plan ? planInfo.plan : planTower({}); }
   catch (e) { return { ok: false, error: e.message, elapsed_ms: msSince(started) }; }
   const rows = (p.material && p.material.rows) || [];
   return {
@@ -156,6 +157,8 @@ function runGeometry(planTower) {
     topology: p.topology,
     counts: p.counts || {},
     checks: p.checks || [],
+    warnings: (planInfo && planInfo.warnings) || [],
+    arm_semantics: planInfo && planInfo.arm_semantics,
     material: {
       total_mass_g: p.material && p.material.total_mass_g,
       screw_count: p.material && p.material.screw_count,
@@ -231,11 +234,13 @@ function enforce(ctx) {
   if (!kernel || typeof kernel.solve !== 'function') return { ok: false, error: '缺少真实计算内核', computed_on: 'server' };
   const cases = loadcases.getCaseIds();   /* 数据驱动：读 reference/loadcases.json · 不写死 3 段 */
   const started = t0();
+  /* 唯一几何口径：同一份 towerGen 结构既进求解、也进几何检查（不再 preset 600/400） */
+  const planInfo = structureFromFields(ctx.extracted || {}, { rootDir: path.resolve(__dirname, '..', '..') });
 
   const kernelResults = [];
   const inputRejections = [];
   for (const lc of cases) {
-    const input = buildSolveInput(ctx.extracted || {}, lc);
+    const input = buildSolveInput(ctx.extracted || {}, lc, planInfo);
     const r = runKernel(kernel, input);
     (input.rejected || []).forEach(x => inputRejections.push(Object.assign({ load_case: lc }, x)));
     kernelResults.push({ load_case: lc, input_provenance: input.provenance, input_rejections: input.rejected, frozen_defaults_used: input._frozen_defaults_used, validation: schema.validateInput(input), ...r });
@@ -244,7 +249,7 @@ function enforce(ctx) {
   const uniqueRejections = [];
   const seen = new Set();
   inputRejections.forEach(x => { const k = x.field + '|' + String(x.value); if (!seen.has(k)) { seen.add(k); uniqueRejections.push(x); } });
-  const geometry = planTower ? runGeometry(planTower) : { ok: false, error: 'planTower 未注入' };
+  const geometry = planTower ? runGeometry(planTower, planInfo) : { ok: false, error: 'planTower 未注入' };
   const claims = verifyClaims(ctx.llmClaims, kernelResults, geometry);
 
   const first = kernelResults[0] || {};

@@ -103,7 +103,7 @@
       "value": 225,
       "unit": "mm",
       "tol": null,
-      "quote": "由 横担总长 = top + 2·arm 反推；仅是上界表达，按关系未知处理",
+      "quote": "由 横担总长 = top + 2·arm 反推得 225；towerGen 从顶面边缘伸出，真件验证挂点 500",
       "evidence": "APPROX"
     }
   ],
@@ -115,7 +115,7 @@
     "screw_count": 8,
     "_derivation": {
       "taper_ratio": "(底宽 − 顶宽) / 2 / 塔高",
-      "arm_overhang_mm": "(横担总长 − 顶宽) / 2",
+      "arm_overhang_mm": "(横担总长 − 顶宽) / 2 = 225（towerGen 从顶面边缘伸出；真件验证挂点 500）",
       "levels": 3,
       "section_id": "原文未指定截面，取赛题原设计 2x2 作基准（ASSUMPTION）",
       "screw_count": "原文：自攻螺丝数量不得大于 8"

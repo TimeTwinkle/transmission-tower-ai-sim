@@ -1,8 +1,9 @@
 /* tools/make-runnable-zip.js — 打包"评委解压即可运行"的一键包。
  *
  * 输出：dist/transmission-tower-runnable.zip
- * 内容：server/ + site-v2/ + package.json + README.md + original.docx
+ * 内容：server/ + single-source/ + package.json + README.md
  *       评委解压后执行 `node server/index.js` 即可起服务。
+ *       （2026-12-10 集中：静态前端从旧副本 site-v2/ 改为唯一发布的 single-source/）
  *
  * 用法：node tools/make-runnable-zip.js
  */
@@ -13,8 +14,8 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const { buildZip } = require(path.join(ROOT, 'server', 'export', 'zip.js'));
 
-const INCLUDE_DIRS = ['server', 'site-v2'];
-const INCLUDE_FILES = ['package.json', 'README.md', 'original.docx'];
+const INCLUDE_DIRS = ['server', 'single-source'];
+const INCLUDE_FILES = ['package.json', 'README.md'];
 const EXCLUDE_FILES = new Set(['node_modules', '.DS_Store', 'Thumbs.db']);
 const EXCLUDE_EXT = new Set(['.git']);
 

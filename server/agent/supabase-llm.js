@@ -28,6 +28,12 @@ const A = bridge.adapter;
 
 const FN_READ = 'tower-read';
 const FN_EXTRACT = 'tower-extract';
+/* V6-C：云端四镜像函数（2026-12-02 已部署）——Node 侧 induce/match/verify/read_images 的云端对照通道，
+ * 断云时调用方回落 Node 规则基线并打标（任务必达，不静默降级）。 */
+const FN_INDUCE = 'tower-induce';
+const FN_MATCH = 'tower-match';
+const FN_VERIFY = 'tower-verify';
+const FN_READ_IMAGES = 'tower-read-images';
 const TIMEOUT_MS = 90000;      /* 云端模型超时 75s，留 15s 余量 */
 const CACHE_MAX = 40;
 
@@ -50,7 +56,7 @@ function unwrap(d) {
 /* ---------- 能力探测（只回显状态，不回显任何密钥） ---------- */
 async function health() {
   const out = { ok: false, location: 'supabase-edge-functions', project: A.config.ref, functions: {} };
-  for (const fn of [FN_READ, FN_EXTRACT]) {
+  for (const fn of [FN_READ, FN_EXTRACT, FN_INDUCE, FN_MATCH, FN_VERIFY, FN_READ_IMAGES]) {
     try {
       const d = await A.sbGet(fn, opts(15000));
       out.functions[fn] = { ok: isOk(d), service: d && d.service, engine: d && d.engine, mode: d && d.mode };
@@ -72,6 +78,10 @@ function capabilities() {
     functions: [
       { name: FN_READ, role: '赛题要求解读（LLM 驱动，非关键词正则）', output: 'gate / brief / constraints.dims 六维 / verdicts / boundary' },
       { name: FN_EXTRACT, role: '计算书结构化识别（LLM）', output: 'doc_type / design_basis / material / model / reported_results / evidence' },
+      { name: FN_INDUCE, role: '通用范式归纳（Node induce_paradigm 的云端镜像）', output: 'shape 分组 + slots + llm_summary（断云回落 Node 基线）' },
+      { name: FN_MATCH, role: '名称项匹配（Node match_paradigm 的云端镜像）', output: 'slots 逐条取值 + evidence（断云回落 matchText）' },
+      { name: FN_VERIFY, role: '结构体检 + 主张核验（不依赖 LLM 的拓扑体检 + LLM 主张复核）', output: 'topology + claims（confirmed/corrected/undecidable）' },
+      { name: FN_READ_IMAGES, role: '图片结构化（vision LLM，无 vision 模型明确回 VISION_NOT_CONFIGURED）', output: 'tables / geometry / numeric_slots / ocr_text / vision_confidence' },
     ],
     key_source: '云端 system_config：llm_api_base / llm_api_key / llm_model；密钥不下发前端、不入库、不回显',
     frontend_visible_key: false,
@@ -208,10 +218,51 @@ function toInduced(data, model) {
   };
 }
 
+/* ---------- ⑤ 云端范式归纳（tower-induce：Node induce_paradigm 的云端镜像） ---------- */
+async function induceParadigm(sampleText, baseline) {
+  const t = String(sampleText || '').slice(0, 60000);
+  const b = baseline ? String(typeof baseline === 'string' ? baseline : JSON.stringify(baseline)).slice(0, 4000) : '';
+  if (!t && !b) return { ok: false, code: 'EMPTY_INPUT', error: '示例赛题与基线摘要均为空', degraded: false };
+  const r = await postWithRetry(FN_INDUCE, { text: t, baseline: b || undefined }, '云端归纳');
+  if (!r.ok) return Object.assign(r, { degraded: true });
+  return { ok: true, source: 'llm', engine: FN_INDUCE, model: r.raw.model || null, attempts: r.attempts, data: unwrap(r.raw) };
+}
+
+/* ---------- ⑥ 云端名称项匹配（tower-match：Node match_paradigm 的云端镜像） ---------- */
+async function matchParadigm(text, shape, baseline) {
+  const t = String(text || '').slice(0, 90000);
+  if (!t.trim() || !Array.isArray(shape) || !shape.length) return { ok: false, code: 'EMPTY_INPUT', error: 'text 或 shape 缺失', degraded: false };
+  const r = await postWithRetry(FN_MATCH, { text: t, shape: shape, baseline: baseline || undefined }, '云端匹配');
+  if (!r.ok) return Object.assign(r, { degraded: true });
+  return { ok: true, source: 'llm', engine: FN_MATCH, model: r.raw.model || null, attempts: r.attempts, data: unwrap(r.raw) };
+}
+
+/* ---------- ⑦ 云端结构体检+主张核验（tower-verify：结构体检不依赖 LLM，永远可用） ---------- */
+async function verifyStructure(structure, llmClaims) {
+  const s = structure && typeof structure === 'object' ? structure : {};
+  if (!Array.isArray(s.nodes) || !Array.isArray(s.bars)) return { ok: false, code: 'EMPTY_INPUT', error: 'structure.nodes/bars 缺失' };
+  const r = await postWithRetry(FN_VERIFY, { structure: s, llm_claims: llmClaims || undefined }, '云端核验');
+  if (!r.ok) return Object.assign(r, { degraded: true });
+  return { ok: true, source: 'deno+llm', engine: FN_VERIFY, model: r.raw.model || null, attempts: r.attempts, data: unwrap(r.raw) };
+}
+
+/* ---------- ⑧ 云端图片结构化（tower-read-images：无 vision 模型时云端明确回 VISION_NOT_CONFIGURED） ---------- */
+async function readImages(images, text) {
+  const arr = Array.isArray(images) ? images : [];
+  if (!arr.length) return { ok: false, code: 'EMPTY_INPUT', error: 'images 为空' };
+  const r = await postWithRetry(FN_READ_IMAGES, { images: arr.slice(0, 6), text: String(text || '').trim() || undefined }, '云端读图');
+  if (!r.ok) return Object.assign(r, { degraded: true });
+  return { ok: true, source: 'llm-vision', engine: FN_READ_IMAGES, model: r.raw.model || null, attempts: r.attempts, data: unwrap(r.raw) };
+}
+
+/* 清空模块级缓存（e2e 断云场景 / 测试用；正常业务不感知） */
+function clearCache() { cache.clear(); }
+
 module.exports = {
-  FN_READ, FN_EXTRACT,
+  FN_READ, FN_EXTRACT, FN_INDUCE, FN_MATCH, FN_VERIFY, FN_READ_IMAGES,
   health, capabilities,
   readRequirement, extractDocument,
+  induceParadigm, matchParadigm, verifyStructure, readImages,
   toClaimItems, toInducedGroups, toInduced,
-  probeCloud,
+  probeCloud, clearCache,
 };

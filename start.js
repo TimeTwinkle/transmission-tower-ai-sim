@@ -19,12 +19,20 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = __dirname;
-const PORT = Number(process.env.PORT || 8899);
+/* --web：托管 1.0 React 构建包（web-v05/dist，单页应用 + SPA 回退），默认 8910；
+ * 不带参数：沿用 single-source 多页静态（默认 8899）。 */
+const WEB = process.argv.includes('--web');
+const PORT = Number(process.env.PORT || (WEB ? 8910 : 8899));
 const HOST = process.env.HOST || '127.0.0.1';
 const BASE = `http://${HOST}:${PORT}`;
 
 process.env.PORT = String(PORT);
-process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'single-source';
+if (WEB) {
+  process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'web-v05/dist';
+  process.env.SPA_FALLBACK = process.env.SPA_FALLBACK || '1';
+} else {
+  process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'single-source';
+}
 
 function openBrowser(url) {
   if (process.platform === 'win32') {

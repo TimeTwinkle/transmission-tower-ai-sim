@@ -1,7 +1,8 @@
 /* server/verify/report.js — V&V 报告生成器。
  *
  * 由实跑结果 server/verify/results/*-latest.json 生成自包含 HTML 报告：
- *   site-v2/vv-report/vv-report.html + assets/charts.js
+ *   single-source/vv-report/vv-report.html + assets/charts.js
+ * （2026-12-10 集中：输出目录从旧副本 site-v2/ 改到唯一发布的 single-source/）
  * 报告中的一切数值都来自结果 JSON（本脚本只做抽取与排版，不产生任何新数字）。
  * 生成时间、结果文件 sha256 摘要随报告落盘，保证可追溯可复现。
  *
@@ -13,7 +14,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const RESULTS = path.join(__dirname, 'results');
-const OUT_DIR = path.resolve(__dirname, '..', '..', 'site-v2', 'vv-report');
+const OUT_DIR = path.resolve(__dirname, '..', '..', 'single-source', 'vv-report');
 
 const load = (name) => JSON.parse(fs.readFileSync(path.join(RESULTS, `${name}-latest.json`), 'utf-8'));
 const sha12 = (name) => crypto.createHash('sha256').update(fs.readFileSync(path.join(RESULTS, `${name}-latest.json`))).digest('hex').slice(0, 12);

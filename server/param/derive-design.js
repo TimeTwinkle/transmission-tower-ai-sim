@@ -30,14 +30,17 @@ function deriveDesignVars(p, cur) {
 
   const out = { derived: {}, unable: [], conflicts: [], notes: [] };
 
-  /* ---- 1. 横担悬挑：横担总长 = 顶宽 + 2·arm ---- */
+  /* ---- 1. 横担悬挑：arm = (横担总长 − 顶宽) / 2 ----
+   * 与 towerGen 真实几何规则一致：横担端部 x = ±(top/2 + arm)，即从顶面边缘伸出。
+   * 真件验证：225 → 挂点 500（正确）；200 → 挂点 450（错误）。
+   * 注意：这不是"从横担高度处塔身表面"口径（那会得 200），towerGen 用的是顶宽。 */
   if (armTotal != null && T != null) {
     const arm = (armTotal - T) / 2;
     if (arm > 0) {
       out.derived.arm = {
         value: Math.round(arm * 10) / 10,
         unit: 'mm',
-        rule: 'arm = (横担总长 − 顶宽) / 2',
+        rule: 'arm = (横担总长 − 顶宽) / 2（towerGen 从顶面边缘伸出）',
         from: ['geom.cross_arm_length', 'geom.top_width'],
         evidence: 'DECLARED'
       };

@@ -65,18 +65,68 @@
       ] }
     ],
     design: [
-      { id: 'model', ic: '◫', t: '三维设计台', d: '主画布 + 左栏工具箱 + 右栏检查器', leaves: [
-        { v: 'canvas', t: '主画布与工具箱', d: '建模 / 求解 / 结构检查', tag: '默认' },
-        { v: 'canvas', t: '结构检查与判据', d: '聚焦右栏检查面板', target: '#checkBox' },
-        { v: 'canvas', t: '导入的硬约束', d: '来自解读结论的约束清单', target: '#constraintBox' }
+      { id: 'model', ic: '◫', t: '2D / 3D 画布', d: '双渲染底座 · 编辑 5 模式 · 视图 4 预设', subs: [
+        { t: '编辑模式', d: 'V 选择 / N 画节点 / L 连杆 / D 删除 / A 加杆 / F 柱脚', leaves: [
+          { v: 'canvas', t: '选择 / 旋转', d: 'V · 拖空白旋转 · 滚轮缩放', target: '#toolModeSec', tag: '默认' },
+          { v: 'canvas', t: '画节点 N · 加杆 A', d: 'N 草图放点（绿）· A 点两点加杆 · 10mm 吸附', target: '#toolModeSec' },
+          { v: 'canvas', t: '连杆 L · 删除 D / X', d: '连杆件 L · 删杆 Del · 删点 X（级联）', target: '#toolModeSec' },
+          { v: 'canvas', t: '柱脚 F · 批量提交 ⚓', d: 'F 切换固定支座 · ⚓ / ⏎ 提交待办批次', target: '#fCommitBtn' }
+        ] },
+        { t: '视图与交互', d: '4 预设 + 旋转 / 缩放 / 平移', leaves: [
+          { v: 'canvas', t: '视图 4 预设', d: '轴测 / 正视 / 侧视 / 俯视', target: '#viewTabs' },
+          { v: 'canvas', t: '重置视图', d: '视角归位', target: '#fitBtn' },
+          { v: 'canvas', t: '清空画布', d: '画布重置为空态', target: '#clearBtn' }
+        ] }
       ] },
-      { id: 'sim', ic: '▦', t: '仿真后处理', d: '对标 MIDAS 的位移 / 内力结果', leaves: [
-        { v: 'sim', t: 'MIDAS 位移 / 内力', d: '提升为主工作区大画布，不再挤在右栏角落', tag: '主区' },
-        { v: 'canvas', t: '返回设计画布', d: '收起后处理，回到三栏工作台' }
+      { id: 'box', ic: '⚒', t: '工具箱', d: '导入 · 模板 · 生成 · 求解 · 撤销（每功能唯一入口）', subs: [
+        { t: '资料入口', leaves: [
+          { v: 'canvas', t: '导入计算书', d: 'PDF / DOC / DOCX 服务端抽取文字与参数', target: '#impCalcBtn' },
+          { v: 'canvas', t: '导入 CAD', d: 'DXF 转可编辑节点与杆件', target: '#impCadBtn' },
+          { v: 'canvas', t: '内置模板', d: '44 节点最小模板（示例）', target: '#tplBtn' }
+        ] },
+        { t: '生成与求解', leaves: [
+          { v: 'canvas', t: '生成三维格构塔', d: '按 ③ 几何参数重建画布', target: '#genBtn' },
+          { v: 'canvas', t: '求解并验算', d: '配置未完成时禁用 · 结果只写右栏', target: '#solveBtn' },
+          { v: 'canvas', t: '撤销', d: '⌘Z 回退上一步画布状态', target: '#undoBtn' }
+        ] }
       ] },
-      { id: 'rule', ic: '✓', t: '判据与校核', d: '结论、核心尺寸、实时检查', leaves: [
-        { v: 'canvas', t: '结论 / 核心尺寸', d: '右栏提级面板', target: '#conclusionPanel' },
-        { v: 'canvas', t: '全部检查面板', d: '切到「全部面板」标签', tab: '全部面板' }
+      { id: 'cfg', ic: '⚙', t: '左栏 · 参数配置', d: '材料 → 截面 → 几何 → 荷载，一级一级找', subs: [
+        { t: '① 材料 · 3 体系', d: '竹 / 钢 / 自定义', leaves: [
+          { v: 'canvas', t: '材料体系', d: 'E / ρ / 强度 / 稳定体系与曲线', target: '#cfgMat' },
+          { v: 'canvas', t: '材料速查卡', d: '一键预填参数', target: '#matCard' }
+        ] },
+        { t: '② 截面 + ③ 几何', d: '几何 5 参', leaves: [
+          { v: 'canvas', t: '截面形状 / 尺寸', d: '箱形 / 圆管 / 实心 / 竹皮', target: '#cfgSec' },
+          { v: 'canvas', t: '几何参数 · 5 项', d: '塔高 / 底边 / 顶面 / 横担 / 层数', target: '#cfgGeo' }
+        ] },
+        { t: '④ 荷载 · 3 级', d: '工况芯片 + 容差', leaves: [
+          { v: 'canvas', t: '荷载工况 3 级', d: 'L1 4kg 对称 / L2 6kg 非对称 / L3 12kg 对称', target: '#caseChips' },
+          { v: 'canvas', t: '容差 / 螺钉上限', d: '挂点容差 mm · 螺钉颗数上限', target: '#cTol' }
+        ] }
+      ] },
+      { id: 'tree', ic: '▤', t: '结构树 · 图件', d: '层 → 面 → 组 逐级探查（节点四态）', subs: [
+        { t: '树与导出', leaves: [
+          { v: 'canvas', t: '结构树', d: '层 → 面 → 组 · 点选居中 · 柱脚/挂点/草图/自由', target: '#streeCard' },
+          { v: 'canvas', t: '图件导出', d: '正 / 侧 SVG · 计算书 HTML', target: '#figCard' }
+        ] }
+      ] },
+      { id: 'check', ic: '✓', t: '右栏 · 校核与证据', d: '判据 / 后处理 / 证据面板', subs: [
+        { t: '判据与后处理', leaves: [
+          { v: 'canvas', t: '批量探索', d: '拓扑 × 截面 × 工况 组合串行求解', target: '#comboPanel' },
+          { v: 'canvas', t: '评审调参 · 即时重算', d: '改一个数，六判据跟着变', target: '#paramPanel' },
+          { v: 'canvas', t: '核心发现 C-3', d: 'Euler 压杆稳定复核', target: '#corePanel' },
+          { v: 'canvas', t: '用材建议', d: 'K 实算 / V 参考 分工', target: '#matSugPanel' }
+        ] },
+        { t: '证据与复现', leaves: [
+          { v: 'canvas', t: '结论面板', d: '结论 / 核心尺寸', target: '#conclusionPanel' },
+          { v: 'canvas', t: '局限 / AI 工具链 / 复现', d: '证据面板组', target: '#limitPanel' }
+        ] }
+      ] },
+      { id: 'sim', ic: '▦', t: '仿真后处理', d: '对标 MIDAS 的位移 / 内力结果', subs: [
+        { t: '主区视图', leaves: [
+          { v: 'sim', t: 'MIDAS 位移 / 内力', d: '提升为主工作区大画布', tag: '主区' },
+          { v: 'canvas', t: '返回设计画布', d: '收起后处理' }
+        ] }
       ] }
     ],
     generator: [
@@ -123,12 +173,16 @@
       ] }
     ],
     design: [
-      { id: 'demo-model', ic: '◫', t: '设计台演示', d: '内置示例三栏工作台（只读浏览）', leaves: [
-        { v: 'canvas', t: '主画布演示', d: '内置示例的建模结果', tag: '默认' },
-        { v: 'canvas', t: '结构检查演示', d: '聚焦右栏检查面板', target: '#checkBox' }
+      { id: 'demo-model', ic: '◫', t: '设计台演示', d: '内置示例工作台（只读浏览）', subs: [
+        { t: '画布', leaves: [
+          { v: 'canvas', t: '主画布演示', d: '内置示例的建模结果', tag: '默认', target: '#wrap' },
+          { v: 'canvas', t: '结构树演示', d: '层 → 面 → 组 浏览', target: '#streeCard' }
+        ] }
       ] },
-      { id: 'demo-sim', ic: '▦', t: '仿真演示', d: '内置示例的位移 / 内力结果（只读）', leaves: [
-        { v: 'sim', t: 'MIDAS 结果演示', d: '主区大画布浏览，不挤在右栏角落', tag: '主区' }
+      { id: 'demo-sim', ic: '▦', t: '仿真演示', d: '内置示例的位移 / 内力结果（只读）', subs: [
+        { t: '主区视图', leaves: [
+          { v: 'sim', t: 'MIDAS 结果演示', d: '主区大画布浏览', tag: '主区' }
+        ] }
       ] }
     ],
     generator: [
@@ -144,10 +198,23 @@
   };
 
   var TREE = (MODE === 'demo' && TREES_DEMO[path]) ? TREES_DEMO[path] : (TREES[path] || TREES.index);
+  /* 扁平化：把 subs 里的叶子摊平到 g.leaves（DOM 渲染只用 g.leaves，不再用 subs） */
+  (function flattenTree() {
+    [TREES, TREES_DEMO].forEach(function (T) {
+      Object.keys(T).forEach(function (k) {
+        T[k].forEach(function (g) {
+          if (g.subs) {
+            g.leaves = g.subs.map(function (su) { return (su.leaves || []); }).reduce(function (a, b) { return a.concat(b); }, []);
+            delete g.subs;
+          }
+          if (!g.leaves || !g.leaves.length) g.leaves = [];
+        });
+      });
+    });
+  })();
   var PARTITION = (path === 'index');   // 长卷页启用视图分区；其余页保留原生三栏/文档布局
-  /* 侧栏只服务两份文档页（生成器解剖 / 原件逐页）；
-     解读页用顶部锚点目录，设计台用左栏阶段卡 + 右栏标签。 */
-  var HAS_SIDE = (path === 'generator' || path === 'reader');
+  /* 侧栏导航树：生成器 / 原件两份文档页 + 设计台（多级架构：画布/工具箱/参数/树/校核/快捷键）。 */
+  var HAS_SIDE = (path === 'generator' || path === 'reader' || path === 'design');
   var DEFAULT_GROUP = TREE[0].id;
   var DEFAULT_VIEW = TREE[0].leaves[0].v;
   var TITLE = { index: '要求解读', design: '三维设计台', generator: '生成器解剖', reader: '原件逐页' }[path];
@@ -282,6 +349,12 @@
     var seg = $('#backendSeg'), host = $('.wb-top-actions');
     if (!seg || !host) return false;
     host.insertBefore(seg, host.firstChild);
+    /* 同步搬移 sbProbeWarn（若已存在于 DOM 中）：角标可能挂在被 display:none 的 .topbar 里，
+       搬移 seg 时须一并搬移，否则角标不可见。 */
+    var badge = $('#sbProbeWarn');
+    if (badge) {
+      host.insertBefore(badge, seg.nextSibling);
+    }
     segAdopted = true;
     return true;
   }
@@ -325,8 +398,8 @@
     top.appendChild(mainTop);
 
     var acts = el('div', 'wb-top-actions');
-    var lamp = el('div', 'wb-lamp ok', '<i></i><span id="wbBackendLamp">NODE 内核</span>');
-    acts.appendChild(lamp);
+    /* 顶栏不再放静态「NODE 内核」状态灯：它与 backendSeg 的 on 按钮（⬢ Node 内核 / ☁ Supabase）
+       语义重复，且 refreshStatus 从不刷新它，纯占位；当前后端以 backendSeg 高亮为准。 */
     /* 模式徽标：当前体系（演示 / 正式）；点击回到模式选择（打开工作台的第一件事） */
     var mBadge = el('button', 'wb-tbtn wb-mode-badge' + (MODE === 'demo' ? ' on' : ''),
       MODE === 'demo' ? '<span class="ic">▣</span>演示模式'
@@ -419,18 +492,22 @@
       var h = el('button', 'wb-g-h',
         '<span class="wb-gic">' + esc(g.ic) + '</span>' +
         '<span class="wb-gtx">' + esc(g.t) + '</span>' +
-        '<span class="wb-gn">' + g.leaves.length + '</span>' +
-        '<span class="wb-chev">▶</span>');
+        '<span class="wb-gn">' + g.leaves.length + '</span>');
       h.type = 'button'; h.title = esc(g.d || g.t);
       h.onclick = function () { openGroup(g.id, true); };
       var body = el('div', 'wb-g-b');
-      g.leaves.forEach(function (lf, li) {
-        var b = el('button', 'wb-leaf' + (gi === 0 && li === 0 ? ' on' : ''),
-          '<span class="wb-ln">' + (gi + 1) + '.' + (li + 1) + '</span>' +
+      function leafBtn(lf, num) {
+        var b = el('button', 'wb-leaf',
           '<span class="wb-ltx">' + esc(lf.t) + '</span>' +
           (lf.tag ? '<span class="wb-ltag">' + esc(lf.tag) + '</span>' : ''));
         b.type = 'button'; b.title = esc(lf.d || lf.t);
         b.onclick = function (ev) { ev.stopPropagation(); activate(g, lf, b); };
+        return b;
+      }
+      var n = 0;
+      g.leaves.forEach(function (lf) {
+        var b = leafBtn(lf, (++n));
+        if (gi === 0 && n === 1) b.classList.add('on');
         body.appendChild(b);
       });
       box.appendChild(h); box.appendChild(body);
@@ -584,11 +661,11 @@
   function updateCrumb(leaf) {
     var g = TREE.filter(function (x) { return x.id === curGroup; })[0] || TREE[0];
     crumb1.textContent = g.t;
-    crumb2.textContent = leaf ? leaf.t : '选择二级条目';
+    crumb2.textContent = leaf ? (leaf.__sub ? leaf.__sub + ' · ' + leaf.t : leaf.t) : '选择二级条目';
     if (leaf) { mhTitle.textContent = leaf.t; mhDesc.textContent = leaf.d || g.d || ''; }
     else { mhTitle.textContent = g.t; mhDesc.textContent = g.d || '展开下方二级条目进入具体内容'; }
     var idx = 0;
-    TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { idx++; if (leaf && ll === leaf) statusEls.path.textContent = 'L1 / L2 · ' + gg.t + ' › ' + ll.t; }); });
+    TREE.forEach(function (gg) { gg.leaves.forEach(function (ll) { idx++; if (leaf && ll === leaf) statusEls.path.textContent = gg.t + (ll.__sub ? ' › ' + ll.__sub : '') + ' › ' + ll.t; }); });
     if (!leaf) statusEls.path.textContent = 'L1 · ' + g.t;
     if (statusEls.view) {
       var vb = $('#wbSView'); if (vb) vb.textContent = leaf ? leaf.t : g.t;
@@ -697,7 +774,8 @@
   function toggleColumn(what) {
     var ws = $('.workspace');
     if (!ws) { toast('本页没有三栏工作区'); return; }
-    var cls = what === 'left' ? 'collapsed-left' : 'collapsed-right';
+    /* 设计台两栏布局：左栏=参数浮层（ws-float-off 收拢为胶囊入口）/ 右栏=证据面板（ws-ev-rail 收拢为边缘细轨） */
+    var cls = what === 'left' ? 'ws-float-off' : 'ws-ev-rail';
     ws.classList.toggle(cls);
     try { G.dispatchEvent(new Event('resize')); } catch (e) {}
   }

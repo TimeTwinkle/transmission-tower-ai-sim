@@ -3,7 +3,7 @@
   "version": "1.0-seed",
   "generated_at": "2026-11-30T02:24:56.403Z",
   "source_file": "server/data/evidence/llm_requirement_sample.json",
-  "note": "本文件由真实 LLM 解读结果归纳，不是人工臆造；扩展时按 pack 追加，不改结构。",
+  "note": "本文件由真实 LLM 解读结果归纳，不是人工臆造；扩展时按 pack 追加，不改结构。仅河海 2026 单份样本（35 项）；跨赛题并集见 server/data/reference/constraint-schema.json（47 项）与 field-assembly-matrix.json。",
   "dims": {
     "geometry": [
       {

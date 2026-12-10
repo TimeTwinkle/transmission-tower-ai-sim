@@ -47,6 +47,7 @@ function createAgent(opt) {
   const verifier = typeof opt.verifier === 'function' ? opt.verifier : null;
   const defaultPlan = Array.isArray(opt.plan) ? opt.plan.slice() : Object.keys(tools);
   const maxSteps = opt.maxSteps || 12;
+  const replanOnError = opt.replanOnError !== false; // 工具失败时是否触发执行中重规划（默认开）
 
   /** 计划阶段：模型可用则让它列 todos，否则用默认计划（Node 侧确定，不伪造）。 */
   async function plan(goal, context) {
@@ -90,8 +91,33 @@ function createAgent(opt) {
     return name + ' → ' + keys;
   }
 
+  /** 执行中重规划：某工具失败时让 LLM 看已有 trace 重排剩余步骤（官方 agent loop 的 replan 环节）。
+   *  模型不可用 / 断云 / 解析失败 → 返回 null，调用方按既定顺序继续（兜底，任务必达）。 */
+  async function replan(goal, context, trace, done) {
+    if (!modelProvider.configured()) return null;
+    const pending = Object.keys(tools).filter((n) => !done[n]);
+    if (!pending.length) return null;
+    const r = await modelProvider.chat([
+      { role: 'system', content: system },
+      { role: 'user', content: [
+        '已执行步骤与结果：' + trace.slice(-6).map((x) => x.tool + ' → ' + (x.ok ? 'ok' : (x.error || 'fail'))).join('; '),
+        '剩余可用工具：' + pending.join(', '),
+        '目标：' + goal,
+        '请判断是否需调整后续步骤（如某工具失败改用替代工具）。输出严格 JSON：{"todos":["后续工具名",...],"reason":"一句话"}。无需调整则 {"todos":[]}',
+      ].join('\n') },
+    ], { response_format: { type: 'json_object' }, temperature: 0, timeout_ms: 20000 });
+    if (r.ok) {
+      try {
+        const j = JSON.parse(r.content);
+        const todos = (j.todos || []).map(String).filter((n) => tools[n]);
+        if (todos.length) return { todos: todos, model: r.model, reason: j.reason || '' };
+      } catch (e) { /* 解析失败 → 不重规划 */ }
+    }
+    return null;
+  }
+
   /**
-   * 主循环。
+   * 主循环（执行 → 观察 → 按需重规划 → 校验 → 收敛）。
    * @param {Object} input {goal, context, args}
    */
   async function run(input) {
@@ -101,30 +127,51 @@ function createAgent(opt) {
     const t = start();
     const p = await plan(goal, input.context);
     const trace = [];
-    const todos = p.todos.slice(0, maxSteps);
-    for (let i = 0; i < todos.length; i++) {
-      const name = todos[i];
-      const args = Object.assign({}, input.args || {}, { workspace, goal, step: i + 1 });
-      const rec = await act(name, args, workspace, i + 1);
+    const done = Object.create(null);
+    let remaining = p.todos.slice(0, maxSteps);
+    let stepsRun = 0;
+    let planMeta = p;
+    /* 执行 → 观察 → 按需重规划（官方 agent loop 的 replan 环节）：
+       某工具失败时让 LLM 看已有 trace 重排剩余步骤；LLM 不可用则按既定顺序继续，任务必达。 */
+    while (remaining.length && stepsRun < maxSteps) {
+      const name = remaining.shift();
+      if (done[name]) continue;
+      stepsRun++;
+      const args = Object.assign({}, input.args || {}, { workspace, goal, step: stepsRun });
+      const rec = await act(name, args, workspace, stepsRun);
       trace.push(rec);
-      workspace['step_' + (i + 1) + '_' + name] = rec;
-      /* 观察点：工具失败不静默吞掉，记录后继续，由最终校验判定 */
+      workspace['step_' + stepsRun + '_' + name] = rec;
+      done[name] = true;
+      if (rec.ok === false && replanOnError && stepsRun < maxSteps && remaining.length) {
+        const rp = await replan(goal, input.context, trace, done);
+        if (rp && rp.todos.length) {
+          remaining = rp.todos.filter((n) => !done[n]);
+          planMeta = { todos: remaining, source: 'replanned', reason: rp.reason || '', model: rp.model };
+        }
+        /* rp 为空（LLM 不可用/断云）→ remaining 保持既定顺序继续，不中断 */
+      }
     }
     let verification = null;
     if (verifier) {
       const v = await verifier(workspace);
       verification = v;
-      trace.push({ step: todos.length + 1, tool: 'verify', ok: v && v.ok !== false, ms: 0, summary: 'NODE 强约束层校验' });
+      trace.push({ step: stepsRun + 1, tool: 'verify', ok: v && v.ok !== false, ms: 0, summary: 'NODE 强约束层校验' });
     }
+    const okAll = verification ? verification.ok !== false : trace.every(x => x.ok);
+    let induction_mode;
+    if (planMeta.source === 'replanned') induction_mode = 'llm_replanned';
+    else if (planMeta.source === 'model') induction_mode = 'llm_planned';
+    else induction_mode = okAll ? 'deterministic_baseline' : 'model_failed_deterministic_baseline';
     return {
-      ok: verification ? verification.ok !== false : trace.every(x => x.ok),
+      ok: okAll,
       goal, system,
-      plan: { todos, source: p.source, reason: p.reason, model: p.model },
+      plan: { todos: p.todos, source: planMeta.source, reason: planMeta.reason || p.reason, model: planMeta.model || p.model, replanned: planMeta.source === 'replanned' },
       trace,
       workspace,
       verification,
+      induction_mode,
       elapsed_ms: nowMs(t),
-      orchestration: 'plan → act(真实 Node 函数) → observe → verify → 收敛（DeepAgents 简单应用范式，纯 Node 零依赖）',
+      orchestration: 'plan → act(真实 Node 函数) → observe → replan(按需) → verify → 收敛（纯 Node 零依赖）',
     };
   }
 
