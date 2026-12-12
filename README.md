@@ -1,347 +1,424 @@
-# 输电塔 AI 辅助设计与仿真建模
+# 输电塔 AI 辅助设计与仿真建模 · 功能说明
 
-> 参赛作品 ·「AI + 力学」应用案例竞赛
-> 作品形态：可运行网页工作台（本地全量计算 + 云端兜底内核）
-> 在线展示：<https://37mgp9yd9cc09z8tfz7.traesite.cn> ｜ 本地复现：<http://127.0.0.1:8000/design.html>
-> 版本发布：[v0.2（V5 发布批）](https://github.com/TimeTwinkle/transmission-tower-ai-sim/releases/tag/v0.2) ← 与下方「十三、变更编年」及在线站点互为入口
+**本文是该项目唯一的功能文档。** 只描述产品当前具备什么能力、吃什么输入、产出什么结果、边界在哪里。不描述界面、样式、布局、配色，也不叙述开发过程与历史方案。
 
----
-
-## 一、这个作品是什么
-
-把一个真实的力学赛题——**河海大学第十九届「奇思妙想」结构竞赛 · 输电塔结构设计**——
-从「人读赛题、人手算、人写下限方案」，变成一条**可复算、可举证、可迭代**的机器链路：
-
-```
-赛题 / 计算书 / CAD / MIDAS / PDF / DXF
-        ↓
-  三维模型（节点 + 杆件 + 截面 + 约束 + 荷载）
-        ↓
-  直接刚度法求解（6 DOF/节点，空间刚架/桁架）
-        ↓
-  6 条判据逐杆验算 → 利用率分带
-        ↓
-  结论 + 证据等级 + 修正记录
-```
-
-它不是一个「让大模型讲一遍结构设计」的问答演示。核心主张是：
-
-> **大模型负责提出，力学内核负责裁定。**
-> 没有实算证据的结论，不进最终输出。
+- 当前功能基线：提交 `a49c6f4`（内核、抽取、卡片、报告、V&V、云端函数均在此基线上可用）
+- 旧版营销/设计/规划类文档已全部移入 `_archive/2026-12-12-文档归档/`，不再作为依据
+- `AGENTS.md` 不属于产品文档，它是工程维护规则（目录归属、五条战线、部署单元、禁改红线）
 
 ---
 
-## 二、设计哲学（五条不可让步的信条）
+## 一、产品定位
 
-### 1. 力学是裁判，AI 是投标人
+面向输电塔结构设计任务的一条闭环业务链：**把任务书与图纸变成可复算、可举证、可交付的结构结论**。
 
-大模型的产出在本系统中一律降级为**候选主张（claim）**，不产生结论。
-每条主张必须经 `server/agent/constraint.js` 用真实直接刚度法复算，得到三种裁定之一：
+一条链路只有四个动作，每个动作都有确定输入与确定输出：
 
-| 裁定 | 含义 |
+| 阶段 | 用户做什么 | 系统产出 |
+|---|---|---|
+| 1. 任务解读 | 提交任务书 / 计算书 / 图纸 / CAD | 结构化约束字段 + 原文证据 + 可信度分档 |
+| 2. 建模 | 确认或修正参数（也可跳过，交由系统反推） | 节点 / 杆件 / 截面 / 约束 / 荷载 三维模型 |
+| 3. 求解与验算 | 提交实算 | 位移、内力、应力 + 六条判据逐条裁定 |
+| 4. 交付 | 导出 | 计算书（Word/HTML/CSV）、图件、GLB、可复跑证据包 |
+
+三种使用方式共用同一内核，不允许出现"某条路径算不了"：
+
+- **演示**：内置竞赛案例，全部参数预置，一键跑通全链路。
+- **复核**：用户已有计算书成品，系统只做解读与六判据判定。
+- **重新设计**：用户只有约束条件，系统反推参数、生成结构、给出结论。
+
+---
+
+## 二、能力总览
+
+| 编号 | 能力 | 状态 | 对外入口 |
+|---|---|---|---|
+| F1 | 文档读取（PDF / DOCX / 图片，文字层→OCR→视觉模型三级降级） | 可用 | `/api/intake/read-document` |
+| F2 | 任务约束抽取（35–47 字段，带原文证据与分档） | 可用 | `/api/intake/extract`、`/api/parse/extract-vision` |
+| F3 | 参数卡片装配（按赛题矩阵出卡 + 推荐值标档） | 可用 | `/api/cards/build` |
+| F4 | 一键成型（卡片→设计参数→三维结构→实算→六判据） | 可用 | `/api/cards/oneclick` |
+| F5 | 确定性建塔几何（层数、收分、横担、挂点由参数推导） | 可用 | `/api/template/tower`、`/api/design/auto` |
+| F6 | 图纸像素测量（正投影识别 + 分轴锚定，误差 ≤1.2%） | 可用 | 测量库 `single-source/drawing.js`；图件输出 `/api/figure/svg` |
+| F7 | DXF 与结构文档解析为节点杆件 | 可用 | `/api/parse/cad`、`/api/parse/design-book`、`/api/parse/map-to-model` |
+| F8 | 直接刚度法求解（6 DOF/节点，单工况与全工况） | 可用 | `/api/solve`、`/api/solve/all` |
+| F9 | 六判据验算（C-1…C-6，含"不可判定"判定） | 可用 | 随求解返回、`/api/domain/judge` |
+| F10 | 截面选档与批量扫档 | 可用 | `/api/design/sweep`、`/api/parse/pick-section` |
+| F11 | 结构合理性复核（几何、拓扑、边界、荷载） | 可用 | `/api/design/review` |
+| F12 | 计算书导出（Word 八段 + 图件证据 / HTML / CSV） | 可用 | `/api/kernel/calc-book.docx`、`/api/report/docx` |
+| F13 | 可复跑证据包（原始件 + 参数 + 结果 + 重算脚本 + 校验和） | 可用 | `/api/evidence/package.zip`、`/api/evidence/frozen` |
+| F14 | V&V 自验 8 套件（封闭解、交叉核对、屈曲、几何非线性、不确定性、组合、标定、第三方） | 可用（第三方可选） | `npm run verify`、`/api/verify/composite` |
+| F15 | 云端兜底内核与 LLM 网关（10 个 Edge Function） | 可用（需密钥） | `/api/supabase/*` |
+| F16 | Agent 层（范式归纳、计算书分析、主张裁定、修复闭环） | 可用（需模型密钥） | `/api/agent/*` |
+
+---
+
+## 三、输入链路（F1–F4）
+
+### 3.1 统一读取
+
+一个入口吃全部格式，内部按顺序降级，每次降级都写进返回体，不静默替换：
+
+```
+PDF（文字层直取）
+  → 文字层为空或乱码 → 页面栅格化 OCR
+  → OCR 置信不足 / 图形信息缺失 → 视觉模型读图
+```
+
+- 支持：PDF、DOCX、PNG、JPG、TXT/MD/CSV、DXF（文本组码）
+- 单次送视觉模型最多 4 页（上游硬限），超出的页按文字量排序取舍，并在返回体标注"未送模型页"
+- 返回体固定含：`text`、`pages[]`、`via`（实际读取通道）、`warnings[]`
+
+### 3.2 约束抽取
+
+抽取结果统一为字段集合，每个字段必带四件事：
+
+| 组成部分 | 含义 |
 |---|---|
-| `confirmed` | 主张与实算一致，采纳并标注证据 |
-| `corrected` | 主张与实算不一致，**以实算为准**，并记录纠正轨迹 |
-| `unverified` | 无对应实算证据，**不进入结论**，如实留空（不填 0、不猜值） |
+| `value` | 采用值（含单位规范化） |
+| `evidence` | 原文/图纸位置与原始字符串 |
+| `status` | `adopted` / `missing` / `conflict` / `assumption` |
+| `value_kind` | `design`（设计值）/ `standard`（标准值）/ `reference`（参考值）/ `derived`（推导值）/ `assumption`（假定） |
 
-指令闭环不是「让模型自我反思」，而是**外部验证器驱动**：
-`repairloop` 把驳回理由回灌云端重抽，最多 3 轮，实测主张数 `3 → 2 → 1`、纠正数 `2 → 1` 收敛。
-（参考 arXiv 2608.07978 的验证器反馈闭环思路：LLM 不做自我纠正。）
+- 一级约束（赛题硬条件）35–47 字段，按赛题装配矩阵控制出哪些字段（河海 35 / 中南 16 / 全国 4 / 吉林 5，并集 47）
+- 二级约束（设计参数）8 项恒定出卡：塔高、底宽、顶宽、横担标高、横担高、横担悬挑、层数、截面
+- 冲突不自动取大或取小，标 `conflict` 并保留两个来源，交用户裁定
+- 缺失不补零、不猜值；缺失项进入 `missing[]`，下游判据据此给"不可判定"
 
-### 2. 双范式并列，不割裂
+### 3.3 参数卡片与一键成型
 
-同一套力学链路有两种落地方式，用户视角完全一致：
-
-| 范式 | 定位 | 承担 |
-|---|---|---|
-| **Supabase 云端** | 兜底内核 + 专业数据积累 | `tower-read` 读题、`tower-extract` 抽取、`tower-solve` 云端求解；CAD/MIDAS/PDF/DXF → 三维节点（90% 还原） |
-| **LLM + Node** | 开源等效方案 | OpenAI 兼容模型（可本地/自研）+ Node 实算（`solveFrame` / `combo.js` / `criteria.js` / `review.js`） |
-
-- 云端不是「更高级的版本」，本地也不是「降级版」，两者算同一个模型、同一套判据。
-- 统一入口是新加的 `server/agent/llm-adapter.js`：默认 `cloud-first`，云端不可用时降级到本地 OpenAI 兼容通道；
-  `TOWER_LLM_PRIORITY` 可切 `local-first / cloud-only / local-only`，调用时也可单次覆盖。
-- 前端 `single-source/backend.js` 用 `probeEnv()` 探测 `/api/health` 与云端 `tower-solve/health`，
-  自动决定请求打到 Node 还是 Edge Functions，业务字段契约不变。
-
-### 3. 一切结论必须带证据等级
-
-参数与判据阈值不是「看起来合理」，而是逐条标注来源等级：
-
-`STANDARD`（规范）｜`DECLARED`（赛题明文）｜`UNCALIBRATED`（未经标定）｜`APPROX`（简化假定）｜
-`CLOSED_FORM`（闭式解）｜`SECOND_SOLVER`（第二求解器交叉验证）｜`THIRD_PARTY_SOLVER`（第三方对标）
-
-判据阈值同样分三态：`SPEC_MANDATORY`（赛题硬约束）/ `MATERIAL_REFERENCE`（同类赛题参考值）/ `MODELLING_ASSUMPTION`（建模假定，待标定）。
-这样做的目的很直接：**作品可以被质疑，而且质疑点写在明面上。**
-
-### 4. 单一真源，物理同源
-
-- 前端唯一真源是 `single-source/`，四页 HTML 由 `tools/sync-*.js` **幂等内联**同一份模块，不引入外链。
-- `server/supabase-bridge.js` 与前端 `supabase-adapter.js` 是**同一份源码**，杜绝「前端一套、后端一套」的行为分叉。
-- 视图层（`workbench.js/css`）只做骨架叠加，**不删、不改写任何业务 DOM**，只按 `data-wb-view` 显隐。
-
-### 5. 离线可复现，不靠「我这能跑」
-
-- 冻结快照 + 离线证据包 + `rerun.js`，**断网、不起服务**也能复算 186 项。
-- 所有计算在本进程内完成（`python_online:false`），Python 只做离线数值对照，不参与线上结论。
-
-### 关于界面：不做身份门禁
-
-早期版本按「评委 / 新手 / 专家」分流，这是**歧视性设计**，已彻底删除。
-现在是两个平等入口：
-
-- **演示模式**：内置河海竞赛案例，预填数据快速看到完整结果
-- **真实使用**：上传赛题 / 粘贴要求 / 从零设计，走完整工作流
-
-两者都直接进入，无强制门禁；选择只保存偏好，不改变可用功能。
+- 卡片按 `field-assembly-matrix.json` 的 `show_when` 逐赛题生成，推荐值必须标档位（`DECLARED` / `STANDARD` / `DERIVED` / `ASSUMPTION`）
+- 同名字段用 `card_id` 前缀区分语义（`facts:arm_height_mm` 是横担离地高度，`design:arm_height_mm` 是横担构造高度）
+- 一键成型：卡片值 → 设计参数 → `towerGen` 生成节点杆件 → 内核实算 → 六判据，一次调用返回结构 + 结论 + 逐项来源
+- 缺值不报错：按参考值兜底的项目标 `REFERENCE_DEFAULT` 并进 `warnings[]`
 
 ---
 
-## 三、起点案例：河海大学「奇思妙想」结构竞赛 · 输电塔
+## 四、建模与几何（F5–F7）
 
-这是产品的**第 0 个案例**，也是整条链路反复学习、复刻、深挖的对象。赛题要素（原文见 `reader.html` 逐页）：
-竹材输电塔，塔高 600 mm，底宽 200×200、顶宽 50×50，横担总宽 500 mm，
-挂点中心距 500±10 mm，螺钉 ≤ 8 颗、直径 4 mm，三档加载 4 kg / 6 kg / 12 kg。
+### 4.1 确定性建塔
 
-为什么选它做起点：它足够小（一个人能手工算完，便于对拍），又足够完整
-（几何收分、材料非线性、连接构造、稳定与挠度同时约束），是检验「AI 是否真的懂力学」的高密度样本。
+几何由参数唯一确定，同一组参数任何时候得到同一个结构：
+
+- 输入：塔高、底半宽、顶半宽、横担标高、横担构造高、横担悬挑、层数、截面、材料、配重
+- 输出：节点（含柱脚、挂点、横担端）、杆件（主材 / 斜材 / 横隔 / 横担，带 `group`）、约束、荷载工况
+- **横担悬挑口径唯一**：`悬挑 = (横担总长 − 塔顶宽) / 2`。全系统只认这一个式子，`arm_overhang_mm` 出现三种语义时以该式为准重算
+- 层数不写死：4 层 = 18 节点 / 56 杆是某案例的结果，不是常量；12 层 = 64 节点 / 238 杆同样可算
+- 几何自检 7 项（塔高、底宽、顶宽、收分比、横担标高、挂点跨度、层间连通），不通过不进求解
+
+### 4.2 解析与映射
+
+- DXF：只解析 `LINE` / `LWPOLYLINE`，端点合并为节点、线段为杆；只做几何提取，不猜工程含义，材料 / 截面 / 荷载由用户声明
+- 结构文档（计算书里的节点表/杆件表）：表格识别 → 列语义匹配 → 单位换算 → 结构模型
+- 映射结果保留来源：每个节点、杆件都带 `source`（doc / drawing / user / assumption）
+- 旧版 `.doc` 不解析：明确提示另存为 `.docx` 或 PDF，不静默返回空文本
+
+### 4.3 图纸测量
+
+- 只认"单个高瘦、收分比 ≥1.8"的黄色连通域作为正投影侧视图，透视图自动排除
+- 分轴锚定：横向用底宽、纵向用塔高分别定比例（赛题图横纵比例可差 10% 以上，单比例会系统性偏大）
+- 实测与标注偏差在 5% 内时采用标注值，并在结果里写明实测值、标注值、偏差百分比与采用理由
 
 ---
 
-## 四、设计思路：从人工复刻到强约束闭环
+## 五、求解内核（F8）
 
-| 阶段 | 做的事 | 得到的判断 |
-|---|---|---|
-| **0 · 读懂** | 人工读赛题、手算、写下限方案 | 赛题的硬约束是可枚举的，不是「文风题」 |
-| **1 · 复刻** | 把手工过程结构化：几何生成 `planTower`（R1–R13）→ 截面 `sectionFromSpec` → 刚度法 `solveFrame` → 6 判据 `evaluateCriteria` | 力学链路可以纯函数化，且必须可对拍 |
-| **2 · 对标** | 接入 CAD / ANSYS / MIDAS 计算书与 PDF/DXF，抽节点杆件表直接喂求解器 | 结构化还原能到 90%，剩下 10% 是图元歧义与标注缺失 |
-| **3 · 加固** | 云端 Edge Functions 做兜底内核；云端 LLM 负责读题与抽取 | 模型不可靠但有用——前提是它只出主张 |
-| **4 · 约束** | 加 `repairloop` + `verifier`，驳回理由回灌重抽 | 主张 3→2→1 收敛，纠正 2→1；闭环有效 |
-| **5 · 成形** | 工作台单屏化（文档高 5333px → 610px）、主题化、入口平等化 | 工程软件形态成立，不再像长卷展示页 |
+`server/kernel/engine.js` 是唯一真源（212.9 KB），云端 `tower-solve/core.mjs` 由它生成，两端数值必须逐位一致。
 
-一句话总结设计思路：**先把力学做对，再让 AI 接入；先让结果可被否证，再让它好用。**
-
----
-
-## 五、作品详情
-
-### 5.1 计算内核（唯一计算真身：`server/kernel/engine.js`）
-
-| 环节 | 实现 |
+| 项 | 规格 |
 |---|---|
-| 几何生成 | `planTower` 分 `L × bay` 层 → 收分 `b_i` → 四角主材 → X 斜撑 → 横隔环 → 横担；v1/v2/v3 三档拓扑 |
-| 截面属性 | `sectionFromSpec`：box / tube / rect / bark_single / bark_double，实算 `A`、`I_min`、`r`（不查表） |
-| 求解 | 直接刚度法 `solveFrame` / `solveTruss`，12×12 单元刚阵 + 坐标变换，`ndof = 6 × 节点数`，对角正则化防奇异 |
-| 判据 | C-1 柱脚抗拔 / C-2 杆件强度 / C-3 Euler 稳定 / C-4 整体抗倾覆 / C-5 横担挠度 L/250 / C-6 胶接节点 |
-| 荷载组合 | ULS `1.35G + 1.5Q`、SLS `1.0G + 1.0Q`；三档工况（2+2 / 4+2 / 6+6 kg） |
-| 分带 | `u < 0.30` 偏松 · `0.30–0.85` 合理 · `0.85–1.00` 临界 · `≥1.00` 超限 |
+| 单元 | 空间杆系，每节点 6 自由度（3 平动 + 3 转动） |
+| 方法 | 直接刚度法，总刚装配 + 边界条件消元 + 线性方程组求解 |
+| 输出 | 节点位移、杆件轴力/剪力/弯矩、正应力、支座反力、整体稳定指标 |
+| 工况 | 分级配重工况（一级 4 kg 对称 / 二级 6 kg 偏置 / 三级 12 kg 控制）+ 自定义工况 |
+| 组合 | ULS / SLS 组合系数按声明取值 |
+| 模型体检 | 求解前查拓扑：悬空节点、重复杆、零长度杆、缺约束、机构 —— 硬问题拒绝求解并给出原因，软问题照算但标注"需人工复核" |
 
-### 5.2 四个页面（单屏工作台）
-
-| 页面 | 作用 | 本地入口 |
-|---|---|---|
-| `index.html` | 要求解读：赛题 → 量化约束 / 判据 / 结论门；计算书分析结果与强约束证据 | <http://127.0.0.1:8000/index.html> |
-| `design.html` | 主设计台：三维轴测画布、位移矢量（50× 放大）、变形动画、V&V、离线包 | <http://127.0.0.1:8000/design.html> |
-| `generator.html` | 选型迭代：v1/v2/v3 × 8 截面 × 3 工况矩阵、赛题包络内最小方案 | <http://127.0.0.1:8000/generator.html> |
-| `reader.html` | 赛题原件逐页对照 | <http://127.0.0.1:8000/reader.html> |
-
-工作台骨架：顶栏 46px + CAD 式工具栏 76px（可开关）+ 侧栏 200px（4 组 9 叶逐级导航）+ 单屏主区 + 状态栏 26px。
-5 套主题：琥珀金（基准）/ 青石墨 / 紫暮 / 苔林 / 余烬微光，顶栏「主题」按钮循环切换。
-
-### 5.3 Agent 编排（`server/agent/service.js`）
-
-```
-输入（内置赛题 / 上传文本 / 文件 / 图片）
-  → 文档抽取（designBook / structureDoc / requirement / 文件解析）
-  → 并行云端调用：tower-read（读题）/ tower-extract（抽取）   ← 经 llm-adapter 统一调度
-  → toClaimItems → repairloop（≤3 轮）→ constraint.enforce 实算驳回 → 回灌重抽
-  → computedBaseline（不依赖 LLM 的真实基线）
-  → verifier 逐条核对 → 矛盾清单
-```
+求解返回体固定带 `via`（本地 / 云端）与 `computed_on`，切换通道不改变结论口径。
 
 ---
 
-## 六、AI 工具信息及使用方法
+## 六、六判据（F9）
 
-| 组件 | 位置 | 用法 |
-|---|---|---|
-| `tower-read` | Supabase Edge Function | 赛题要求解读（LLM 驱动，非关键词正则）→ `gate / brief / constraints.dims 六维 / verdicts / boundary` |
-| `tower-extract` | Supabase Edge Function | 计算书结构化识别 → `doc_type / design_basis / material / model / reported_results / evidence` |
-| `tower-solve` | Supabase Edge Function | 云端 FEM 兜底求解（与 Node 内核同一套判据） |
-| `supabase-llm.js` | `server/agent/` | 把云端模型请进 Node 编排层，含 90s 超时、缓存、双形态兼容 |
-| `llm-adapter.js` | `server/agent/` | **统一通道**：`cloud-first` 默认，`TOWER_LLM_PRIORITY` 或 `opts.prefer` 切换，失败自动降级 |
-| `model-provider.js` | `server/agent/` | 计算方自研 OpenAI 兼容模型注入口：`registerProvider(name, impl)` 或 `LLM_BASE_URL / LLM_MODEL` |
+六条判据全部**输入驱动**：阈值从任务约束或材料表取，取不到就是"不可判定"，不用内置数字兜底。
 
-**密钥分层（强制）**
+| ID | 名称 | 计算式 | 阈值来源 | 不可判定的条件 |
+|---|---|---|---|---|
+| C-1 | 柱脚脱开 | 单颗抗拔力 = 上拔力 / 螺钉数，与单颗抗拔承载力比 | 材料表 / 约束声明 | 螺钉数或单颗抗拔力未声明 |
+| C-2 | 强度超限 | R = σ / f_cd | 材料特性；标准值/参考值须除抗力分项系数 γ_R | 材料强度或 γ_R 缺失 |
+| C-3 | 压杆失稳 | 双控取不利：① R = σ /(φ·f_cd)（稳定曲线法，φ 按材料体系取曲线）② R = σ /(φ_imp·σ_cr)（缺陷折减 + 欧拉临界力），并按 σ/f_cd 屈服封顶 | 稳定曲线库 + 材料强度 | 材料体系无稳定曲线且无 φ_imp |
+| C-4 | 整体倾覆 | 抗倾覆稳定系数 = 抗倾覆力矩 / 倾覆力矩 | 约束声明 `overturn_FS_min` | 未声明最小稳定系数 |
+| C-5 | 横担挠度 | δ / L 与 1/n 比，或 δ 与容许值比 | 约束声明（L/n 或 mm） | 限值与构件类别均未声明 |
+| C-6 | 胶接不足 | 胶接抗剪承载力 / 实际剪力 | 材料表 / 节点声明 | 胶接强度或胶接面积未声明 |
 
-- 云端模型密钥由 Supabase `system_config` 持有（`llm_api_base / llm_api_key / llm_model`），**前端不可见、不入库、不回显**。
-- 前端唯一可入库密钥：`SUPABASE_PUBLISHABLE_KEY`（`sb_publishable_*`）。
-- `SUPABASE_ANON_KEY`（legacy `sbp_*`，会被 GitHub secret scanning 判为 Personal Access Token 而拒绝推送）
-  与 `SUPABASE_SECRET_KEY` **只放本地 `.env`**，`.gitignore` 已排除；`.env.example` 仅留空占位。
+判定结果三态，不做二值掩饰：`pass` / `fail` / `undetermined`。每条判据同时返回计算值、限值、比值、机制说明与出处（国标条文或任务书条款）。
+
+综合结论按最不利判据给，并输出破坏顺序（按比值降序），用于指出先坏哪个构件。
 
 ---
 
-## 七、实施迭代过程与结果验证
+## 七、选档与批量（F10–F11）
 
-### 7.1 关键迭代（节选）
+- **截面选档**：给定结构与工况，遍历截面库（9 种：方木 2×2 / 3×3、6×1、单层竹、双层竹、箱形 5×5×0.4 / 6×6×0.5 / 10×10×1、圆管 10×1），按六判据全通过 + 用量最小选档，返回每档的判定明细而不是只给一个结论
+- **批量扫档**：对参数区间批量求解，输出可行域与边界（哪个参数一动就从通过变不通过）
+- **结构复核**：对已有模型做几何闭合、拓扑连通、边界自由度、荷载路径四项体检，返回问题清单与修正建议；修正建议不自动应用
 
-1. **前端收敛**：以 `single-source/` 为唯一基准，移除重复的「来源三选一」全屏遮罩。
-2. **Supabase 三端同源**：`supabase-adapter.js` 唯一真源，四页幂等内联，Node 侧直接 `require` 同一份源码。
-3. **重心下沉到 NODE**：应用整体是壳子，NODE 计算是强约束层；`model-provider` 未配置时显式返回 `MODEL_NOT_CONFIGURED`，**绝不伪造输出**。
-4. **接线纠正**：模型本体在 Supabase 后端（此前误写为「本地预留」），实测 `source=llm`、`model=agnes-3.0-flash`。
-5. **验证驱动闭环**：`repairloop` 引入外部验证器反馈，实测主张 3→2→1、纠正 2→1。
-6. **工程师工作台**：文档高 5333px（9.4 屏）→ 610px（1 屏），长内容只在主区局部滚动。
-7. **命名去歧视**：删除「评委 / 新手 / 专家」话术，改为「演示模式 / 真实使用」平等入口。
-8. **统一 LLM 通道**：新增 `llm-adapter.js`，把云端与本地两条通道收敛成一个入口。
+---
 
-### 7.2 实测验证数据
+## 八、交付物（F12–F13）
 
-| 项目 | 结果 |
+### 8.1 计算书
+
+Word（`.docx`）为标准交付，零第三方依赖生成，固定八段 + 图件：
+
+```
+〇 任务要求      一 设计参数      二 荷载组合
+三 抽取证据      三·图 图件证据    四 结构模型
+五 求解结果      六 判据逐条验算   七 材料用量核对
+八 边界与假定
+```
+
+- 图件证据：内核模型自动生成的侧视投影 PNG + 任务书原件对应页
+- 求解结果段：全节点位移表、杆件分组汇总（根数 / 最大轴力 / 最大应力 / 杆长）、内力 Top10（按应力绝对值排序）
+- 判据段：逐条给机制、计算值、限值、比值、出处
+- 同源另出 HTML（可直接打开）与 CSV（可进 Excel 复算）
+
+### 8.2 证据包
+
+`package.zip` 内容固定：
+
+| 文件 | 作用 |
 |---|---|
-| 离线复算断言 | **186 项全部通过**（断网、`node rerun.js`） |
-| 功能验收 | `tools/verify-agent.js` **60 项 PASS**（工作台骨架、云端链路、四页内联块、业务 DOM 保留） |
-| 强约束生效样本 | 云端主张 `deflection_mm=0` → 实算 `0.43984`（`corrected`）；`screw_count=8` → 实算 `6`（`corrected`） |
-| 冻结组 | `criteria_frozen_genmesh_v3_mat.json` — 44/173 网格，混合截面 `3x3 / 6x1 / 2x2` |
-| 工作台单屏化 | `documentElement.scrollHeight = 610px`，控制台零错误 |
+| `source/` | 原始上传件（不裁剪、不转码） |
+| `constraints.json` | 采用的约束与逐项证据 |
+| `model.json` | 节点、杆件、截面、约束、荷载 |
+| `results.json` | 位移、内力、应力、六判据 |
+| `rerun.js` | 脱离本系统也能重算的脚本（只依赖 Node） |
+| `manifest.json` | 文件校验和 + 生成时间 + 版本号 |
+
+另可导出 GLB（三维模型交换格式），供外部软件继续处理。
 
 ---
 
-## 八、创新点与局限性
+## 九、V&V 自验（F14）
 
-### 创新点
+`npm run verify` 顺序执行 8 个套件，每个套件独立子进程，结果文件必须由本次运行刷新（防止旧报告冒充结论）。
 
-1. **把「AI 不可靠」变成可执行的工程约束**——不是靠提示词约束，而是靠外部实算驳回 + 三态裁定 + 证据等级。
-2. **双范式同源**：云端兜底内核与本地开源等效方案共用同一套判据与字段契约，切换只换路由不换语义。
-3. **可被否证的作品**：每一条阈值都标了来源等级，每一条模型主张都留了裁定记录，谁都能来驳。
-4. **离线可复现**：不依赖任何在线服务即可复算 186 项，评审不必相信「我这能跑」。
+| 套件 | 验什么 | 通过口径 |
+|---|---|---|
+| 封闭解基准 | 简支梁、悬臂梁、桁架等有解析解的算例 | 与解析解相对误差在阈值内 |
+| 整塔双求解器交叉核对 | 同一整塔模型两套求解器互算 | 位移/内力偏差在阈值内 |
+| 整体线性屈曲 LBA | 特征值屈曲荷载 | 与理论临界荷载一致 |
+| 几何非线性 GNIA | 大变形路径 | 荷载-位移曲线收敛且单调段一致 |
+| 灵敏度与不确定性 | 参数扰动对结论的影响 | 敏感度排序稳定、区间包含基准解 |
+| 荷载组合 ULS/SLS | 组合系数与包络 | 包络覆盖全部单工况 |
+| 标定管线 | 参数回标 | 回标值与输入值闭环 |
+| 第三方 PyNite | 外部求解器对照（可选） | 有环境则比对，无环境标 SKIP，不算通过 |
 
-### 局限性（如实列出）
-
-- **材料参数未实测标定**：抗拉 60 MPa / 抗压 30 MPa 来自同类赛题参考值（word_19），已按 `γ_m = 1.5` 折减，但不是本项目实测值。
-- **判据阈值多为建模假定**：单颗螺钉抗拔 100 N、胶剪 2 MPa 均为假定，待抽样标定。
-- **稳定计算取 `μ = 1.0`**：端部夹持/平铰按面束刚度假定，未做节点刚度实测。
-- **当前模型非多模态**：云端未配置 `llm_vision_model`，图片走 NODE 侧结构化解析后并入文本，不送图。
-- **云端口径不全**：荷载组合、判据分带、变形动画目前只在 Node 侧完整实现。
-- **LLM 覆盖面有限**：只覆盖「读题」与「抽取」，未覆盖「几何优化」与「截面升级建议」。
-- **结构还原非 100%**：CAD/MIDAS/PDF/DXF → 三维节点约 90%，剩余为图元歧义与标注缺失。
+退出码：全部已运行套件通过为 0，任一失败为 1，SKIP 不计通过。
 
 ---
 
-## 九、感悟与反思
+## 十、云端能力与同源契约（F15）
 
-- **先有裁判，再有选手。** 一开始我们让模型直接给结论，结果它给出的挠度是 0——看起来很笃定，实际是错的。加上实算驳回之后，模型的价值才真正显现：它擅长的是把杂乱的赛题文本变成结构化约束，而不是替你做力学。
-- **「能跑」不等于「可复现」。** 只有当别人断网也能复算出同样 186 项时，作品才站得住。
-- **界面上的每一句歧视性话术，都是设计的失败。** 「请先完成第 1 步」「评委模式」这类文案，暴露的是我们把内部流程当成了用户流程。
-- **双范式不是炫技。** 云端保证「没有本地环境也能看到结果」，本地保证「没有网络也能算出结果」，两条腿才走得稳。
-- **下一步最该做的不是加功能，而是补标定。** 阈值来自假定，结论就只能到「参考」级别；把 100 N/颗、2 MPa 这些数做实测，比再加十个面板更有价值。
+云端不是"另一个版本"，是同一内核的兜底通道。10 个 Edge Function：
 
----
+| 函数 | 职责 |
+|---|---|
+| `tower-solve` | 云端求解内核（`core.mjs` 由 `engine.js` 生成） |
+| `tower-extract` | 视觉抽取（提示词与本地逐字一致） |
+| `tower-read` / `tower-read-images` | 文档读取（文字页 / 图片页） |
+| `tower-intake` | 文件入库与分类 |
+| `tower-induce` | 范式归纳 |
+| `tower-match` | 字段匹配 |
+| `tower-commit` | 模型提交与导出（含 GLB） |
+| `tower-verify` | 结果校验 |
+| `llm-gateway` | 模型网关（密钥只留在服务端） |
 
-## 十、快速开始（本地 127.0.0.1 复现）
+双端同源靠三个共享文件，`shared/` 是唯一真源，云端副本禁止手改：
 
-**前置条件**：Node.js ≥ 18；端口默认 `8000`（`PORT` 可覆盖）；**不需要** `npm install`（核心零依赖）；**不需要**数据库。
-
-```bash
-git clone https://github.com/TimeTwinkle/transmission-tower-ai-sim.git
-cd transmission-tower-ai-sim
-node server/index.js
-# 或显式指定静态根：
-PUBLIC_DIR=single-source PORT=8000 node server/index.js
+```
+shared/extract-vision-prompt.js   → supabase/functions/tower-extract/
+shared/apply-patch.js             → supabase/functions/tower-commit/
+shared/gltf-export.js             → supabase/functions/tower-commit/
 ```
 
-PowerShell：
+同步与校验：`node tools/sync-cloud-fallback.cjs` 写副本，`node tools/check-cloud-fallback.cjs` 做字节级比对。
+
+密钥策略：模型密钥、云端密钥只在服务端环境变量，接口只回显"已接入 / 未绑定"，不回显任何密钥内容。
+
+---
+
+## 十一、Agent 层（F16）
+
+大模型的产出在本系统里是**主张（claim）**，不是结论。每条主张必须过实算校验，得到三种裁定：
+
+| 裁定 | 处理 |
+|---|---|
+| `confirmed` | 与实算一致，采纳并标证据 |
+| `corrected` | 与实算不一致，以实算为准，保留纠正记录 |
+| `unverified` | 无实算证据，不进结论，如实留空 |
+
+- 修复闭环：把驳回理由回灌重抽，最多 3 轮，收敛即停
+- 能力自检：`/api/agent/capabilities` 只回显模型与图片解析接口是否可用
+- 范式归纳：`/api/agent/induce` 从样本归纳通用建模范式；`/api/agent/analyze` 对计算书做分析与证据锚定
+
+---
+
+## 十二、API 索引
+
+### 健康与元信息
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 服务健康、内核版本、能力状态 |
+| GET | `/api/schema` | 模型契约（字段、判据、工况、截面、材料） |
+| GET | `/api/product` | 产品元信息 |
+| GET | `/api/baseline` | 基准结果 |
+| GET | `/api/builtin-cases` | 内置案例清单 |
+| GET | `/api/case/derived` | 案例反推参数 |
+| GET | `/api/instances` | 任务实例列表 |
+| GET | `/api/py/engines` | 外部求解器可用性 |
+
+### 读取与抽取
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/intake/read-document` | 统一读取入口（PDF/DOCX/图片） |
+| POST | `/api/intake/extract` | 约束抽取 |
+| POST | `/api/intake/ocr` | 单页 OCR |
+| POST | `/api/parse/extract-vision` | 视觉模型抽取 |
+| POST | `/api/parse/design-book` | 计算书表格解析 |
+| POST | `/api/parse/cad` | CAD/DXF 解析 |
+| POST | `/api/parse/map-to-model` | 字段映射为结构模型 |
+| POST | `/api/parse/pick-section` | 截面选档 |
+| POST | `/api/requirement/read` | 任务书读取 |
+| GET | `/api/requirement/builtin` | 内置任务书 |
+
+### 卡片与设计
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/cards/build` | 参数卡片装配 |
+| POST | `/api/cards/oneclick` | 一键成型并实算 |
+| POST | `/api/template/tower` | 模板塔生成 |
+| POST | `/api/design/auto` | 自动设计 |
+| POST | `/api/design/simulate` / `/all` | 结构模拟（单工况 / 全工况） |
+| POST | `/api/design/sweep` | 参数扫档 |
+| POST | `/api/design/review` | 结构复核 |
+| POST | `/api/design/apply` | 应用修正 |
+| POST | `/api/design/commit` / `/glb` | 提交模型 / 导出 GLB |
+| POST | `/api/generator/plan` / `/iteration` | 拓扑生成方案与迭代 |
+| POST | `/api/material/suggest` | 材料建议 |
+
+### 求解与研判
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/solve` | 单工况求解 + 六判据 |
+| POST | `/api/solve/all` | 全工况求解 |
+| POST | `/api/combo` | 荷载组合 |
+| POST | `/api/domain/judge` | 判据判定（可脱离求解单独调用） |
+
+### 交付与导出
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/kernel/calc-book` | 计算书（`.html` / `.csv` / `.docx` 变体） |
+| POST | `/api/report/docx` | 自定义计算书（可带任务要求与证据图） |
+| GET | `/api/figure/svg` | 图件 SVG |
+| GET | `/api/evidence/package.zip` | 证据包 |
+| GET | `/api/evidence/frozen` | 冻结证据 |
+
+### 校验与数据
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/verify/composite` | 综合校验 |
+| GET | `/api/verify/results` | 各套件最新结果 |
+| POST | `/api/data/ingest` | 数据入库 |
+| GET | `/api/data/status` | 数据状态 |
+| GET | `/api/param/library` / `/profiles` / `POST /api/param/kv` | 参数库与键值 |
+
+### Agent 与云代理
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/agent/capabilities` | 能力状态（不含密钥） |
+| GET | `/api/agent/paradigm` | 内置范式 |
+| POST | `/api/agent/analyze` / `/induce` | 计算书分析 / 范式归纳 |
+| ANY | `/api/supabase/*` | 云端代理（配置、健康、调用、求解、路由） |
+
+---
+
+## 十三、数据资产
+
+`server/data/reference/`（标准引用，只放定义与标准阈值，不放案例取值）：
+
+| 文件 | 内容 |
+|---|---|
+| `constraint-schema.json` | 一级/二级约束元定义与卡片定义 |
+| `field-assembly-matrix.json` | 47 字段 × 4 赛题装配矩阵 |
+| `field-union-cleaned.json` / `field-union-report.json` | 字段并集与清洗报告 |
+| `criteria.json` / `criteria_provenance_map.json` | 判据定义与出处映射 |
+| `geometry_rules.json` | 几何规则与容差 |
+| `loadcases.json` | 工况定义（含重力加速度） |
+| `materials.json` / `sections.json` | 材料与截面库 |
+| `stability_curves.json` | 稳定曲线库（钢结构 a/b/c/d 就绪，木/竹待录入） |
+| `units.json` / `provenance.json` | 单位规范与来源 |
+| `contest_corpus.json` / `l3-defaults.json` | 赛题语料 / 三级默认值（仅示例，不作判据） |
+
+`server/data/cases/`：案例取值（`values.json`、`derived_params.json`、`load_cases.json`）与外部赛题原件。
+`server/data/instances/`：上传实例，编号 `INS-<日期>-<时间>-<哈希8位>`，含 `source.json` 与 `constraints.json`，文件名不写死。
+`server/data/evidence/`、`server/data/archive/`：冻结证据与归档数据。
+
+---
+
+## 十四、运行与回归
 
 ```powershell
-$env:PUBLIC_DIR='single-source'; $env:PORT=8000; node server/index.js
+# 启动（SPA + API 同端口 8910）
+$env:NO_BROWSER='1'; node start.js --web
+
+# 只起后端（8899）
+$env:PORT='8899'; node server/index.js
+
+# 构建前端产物
+cd web-v05; node scripts/build.mjs
+
+# V&V 全量
+npm run verify
+
+# 关键回归
+node tools/audit-consolidation.cjs      # 唯一主树 / 内核同源 / 双端同源 / 幽灵引用
+node tools/check-kernel.js              # 内核链路
+node tools/check-from-fields.cjs        # 参数→几何
+node tools/check-cards.cjs              # 卡片装配（57 项）
+node tools/check-oneclick.cjs           # 一键成型（33 项）
+node tools/check-docx.cjs               # 计算书（38 项）
+node tools/check-drawing.cjs            # 图纸测量（26 项）
+node tools/check-cloud-fallback.cjs     # 双端逐字一致
+node tools/_solve_core_smoke.mjs        # 内核数值基线
+node tools/_solve_cloud_e2e.mjs         # 云端逐位比对
 ```
 
-打开 <http://127.0.0.1:8000/design.html> 即可。四页入口见「5.2 四个页面」。
-
-**复现断言（离线全量核对）**
-
-```bash
-curl -O http://127.0.0.1:8000/api/evidence/package.zip
-unzip tower-evidence-offline-v3-mat.zip
-node rerun.js        # 看到 [OK] 共 186 项核对全部通过 即复现成功
-```
-
-也可直接读服务内冻结数据：
-
-```bash
-curl -s http://127.0.0.1:8000/api/evidence/frozen | node -e "
-const d=JSON.parse(require('fs').readFileSync(0,'utf8'));
-console.log('冻结组:', d.frozen_group, '| 核对项:', d.checks, '| 结果:', d.status);
-"
-```
-
-**验收脚本**
-
-```bash
-node tools/verify-agent.js        # 60 项功能验收
-node server/verify/run-all.js     # 内核数值验证
-node tools/sync-workbench-module.js   # 改前端真源后幂等内联四页
-```
-
-**可选：配置云端范式**（不配也能跑，走本地 Node）
-
-```bash
-cp .env.example .env      # 只填需要的项；敏感密钥仅存本地
-```
-
-**打包给评审**
-
-```bash
-node tools/make-runnable-zip.js   # 生成 dist/transmission-tower-runnable.zip
-```
+数值基线（任何内核改动后必须复现）：位移 `1.21271 mm`、C-3 比值 `26.2354`、挂点跨距 `500 mm`。
 
 ---
 
-## 十一、常见疑问
+## 十五、能力边界（如实声明）
 
-- **直接 `file://` 打开 HTML 为什么不算？** 因为计算在 `server/` 内，需要 `/api/*`；这是预期行为，不是缺陷。
-- **本地探测不到 Supabase 会报错吗？** 不会。本地本就走 Node，探测失败静默；公网无 Node 时才提示并可兜底。
-- **怎么切后端？** 顶部「Node 内核 / ☁ Supabase」开关（存 `localStorage.tower3d_backend`），业务字段契约不变。
-- **端口被占用？** 设 `PORT` 后重启（如 `PORT=8899`）。
+1. **阈值不内置**：判据阈值必须由任务约束或材料表给出，缺声明一律"不可判定"，不拿示例数字替代。
+2. **视觉读取上限**：单次最多 4 页送视觉模型，超限页不静默丢弃，返回体标注。
+3. **手改模型**：手改节点杆件走通用结构通道实算（`preset=generic`），与参数通道结果分别标注，不混为一谈。
+4. **稳定曲线覆盖**：钢结构 a/b/c/d 已就绪；木结构、竹材曲线未录入，遇该材料回落欧拉上界并标 `upper_bound`。
+5. **第三方求解器**：PyNite 对照为可选层，环境缺失标 SKIP，不冒充通过。
+6. **云端依赖**：云端通道需网络与密钥；不可达时返回明确错误码，本地通道不受影响。
+7. **不可复算的结论不出门**：无实算证据的主张不进入计算书，如实留空。
 
 ---
 
-## 十二、目录说明
+## 十六、版本口径
 
-```
-.
-├── server/                     # Node 计算服务（唯一计算真身）
-│   ├── index.js                # HTTP 入口：静态托管 + /api/*
-│   ├── kernel/engine.js        # 直接刚度法 + 截面实算 + 六判据（内联 schema/criteria）
-│   ├── design/                 # towerGen.js（几何生成）/ combo.js（荷载组合）/ review.js（校核建议）
-│   ├── agent/                  # service.js 编排 / llm-adapter.js 统一通道 / constraint.js 强约束
-│   │                           # repairloop.js 闭环 / paradigm.js 范式 / supabase-llm.js 云端模型
-│   ├── report/                 # 计算书渲染
-│   ├── export/                 # 离线证据包（offline.js / zip.js）
-│   ├── verify/                 # 内核数值验证
-│   └── data/                   # 冻结参数、求解结果、证据 JSON
-├── single-source/              # 唯一前端真源（四页已内联计算内核与工作台模块）
-│   ├── index.html / design.html / generator.html / reader.html
-│   ├── workbench.js / workbench.css        # 工作台骨架（顶栏/工具栏/侧栏/状态栏/主题）
-│   ├── supabase-adapter.js                 # Supabase 契约唯一真源（Node 侧 require 同一份）
-│   ├── flow.js / flow-bridge.js / tour.js  # 四步流程与入口 / 演示导览
-│   ├── vv-report/                          # 独立 V&V 报告页
-│   └── pages/                              # 赛题原件逐页图
-├── tools/                      # 幂等同步 / 验收 / 打包脚本
-├── back-up/                    # 归档（旧版本 / 学习参考 / 历史快照，不入库）
-└── README.md
-```
-
-## 十三、变更编年（保留可追溯）
-
-| 日期 | 变更 |
-|---|---|
-| 2026-11-28 | 前端收敛至 `single-source/`；四页内联，`site-v2/` 归档 |
-| 2026-11-29 00:50 | 单一主 UI + Node/Supabase 双端接管；密钥分层强制 |
-| 2026-11-29 02:35 | 重心下沉 NODE：强约束层 / 范式归纳 / DeepAgents 编排 |
-| 2026-11-29 07:00 | 接线纠正：模型本体在 Supabase 后端（`tower-read` / `tower-extract`） |
-| 2026-11-29 08:55 | 工程师工作台：9.4 屏 → 1 屏；双端切换入口收编进顶栏 |
-| 2026-11-29 | 命名去歧视（演示模式 / 真实使用）；5 套主题；入口平等化 |
-| 2026-11-29 | 新增 `llm-adapter.js` 统一 LLM 通道（cloud-first + 本地兜底） |
-| **2026-12-01 · v0.1** | LLM 计算书画布渲染 + 演示体系完整闭环（44 节点自动出画布 + 自动求解 MIDAS）+ 稳定曲线库三体系转正 + 判据零内置 + UI 框架收敛（v4 §20 五项全 A）+ `/api/agent/analyze` 展平对齐 + 清理 backend.js 孤本 + 旧根目录文件归档至 `back-up/legacy-2026-12-01` |
-| **2026-12-02 · v0.2（V5 发布批）** | 「深麻纸晒图」配色全量升级（浅 #E9E3D2 亚麻纸 / 深 #1A1712 夜晒图，token 双真源 flow.css + workbench.css，表单控件纸面色）+ 399 处硬编码 hex→token 收敛 + 有限元结果色（cividis/coolwarm）与界面 token 分离、超限粗线+虚线二次编码 + 生成器三维轴测图「生成中」loading 罩（保留旧图不闪白）+ 参数 300ms 防抖 + 配色审计工具（`tools/color-audit.js`，WCAG/ΔE/色弱实测）；详见 [Release v0.2](https://github.com/TimeTwinkle/transmission-tower-ai-sim/releases/tag/v0.2) |
-
-每轮改动前的备份保存在 `back-up/<变更名>_<时间戳>/`，可整体回滚。
+- 功能基线提交：`a49c6f4`
+- 主树：`server/`（内核与业务）+ `web-v05/`（客户端外壳）+ `single-source/`（旧版静态前端，仅作对照）+ `shared/`（双端真源）+ `supabase/`（10 个 Edge Function）+ `tools/`（校验与回归）
+- 归档：`_archive/2026-12-12-文档归档/`（旧版设计、规划、发布、启动文档）+ `_archive/2026-12-10-集中前副本/`（历史代码副本）
