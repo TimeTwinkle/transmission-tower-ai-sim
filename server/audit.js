@@ -13,7 +13,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
-const AUDIT_DIR = path.join(ROOT, 'server/data/audit');
+/* 只读托管（如 FunctionWeb）用 TOWER_WRITE_DIR 指向可写临时目录；本地默认仍在仓库内 */
+const WRITE_DIR = process.env.TOWER_WRITE_DIR || '';
+const AUDIT_DIR = WRITE_DIR ? path.join(WRITE_DIR, 'audit') : path.join(ROOT, 'server/data/audit');
 const LOG_FILE = path.join(AUDIT_DIR, 'requests.jsonl');
 const MAX_RECORDS = 2000;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -97,7 +99,7 @@ function summary() {
   }
   return {
     enabled: true,
-    file: path.relative(ROOT, LOG_FILE),
+    file: WRITE_DIR ? 'audit/requests.jsonl' : path.relative(ROOT, LOG_FILE).replace(/\\/g, '/'),
     kernel_sha: kernelFingerprint(),
     records_total: recs.length,
     by_path: Object.entries(byPath).map(([k, v]) => ({ path: k, n: v })).sort((a, b) => b.n - a.n),

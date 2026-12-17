@@ -79,11 +79,12 @@ function loadKernel() {
 }
 const kernel = loadKernel();
 agentService.setKernel(kernel);   /* Agent 层共用同一份真实内核，避免重复加载 / 缓存导致拿不到 Engine */
+const { listInstances, instancesBase } = require('./intake/instance-store.js');
 /* 卡片类接口共用：请求体 → { instance_id, facts }；实例不存在返回 404 描述，缺参返回 null */
 function resolveFactsInput(b) {
   if (b.instance_id) {
     const instanceId = String(b.instance_id);
-    const consPath = path.join(ROOT, 'server/data/instances', instanceId, 'constraints.json');
+    const consPath = path.join(instancesBase(ROOT), instanceId, 'constraints.json');
     if (!fs.existsSync(consPath)) return { status: 404, error: '实例不存在：' + instanceId };
     return { instance_id: instanceId, facts: JSON.parse(fs.readFileSync(consPath, 'utf8')).facts || {} };
   }
@@ -92,7 +93,6 @@ function resolveFactsInput(b) {
 }
 const terms = require('./kernel/terms.js');
 /* 任务台账：实例仓库的唯一读取口。只报"仓库里真实存在的东西"，不推断建模/交付状态。 */
-const { listInstances } = require('./intake/instance-store.js');
 function readJsonSafe(p, dflt) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return dflt; }
 }

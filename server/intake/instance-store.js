@@ -23,8 +23,15 @@ function makeInstanceId(buffer, now) {
   return `INS-${ts}-${h}`;
 }
 
+/* 只读托管（如 FunctionWeb）用 TOWER_WRITE_DIR 指向可写临时目录；本地默认仍在仓库内 */
+function instancesBase(rootDir) {
+  const w = process.env.TOWER_WRITE_DIR;
+  if (w) return path.join(w, 'instances');
+  return path.join(rootDir || process.cwd(), 'server/data/instances');
+}
+
 function instanceDir(rootDir, id) {
-  return path.join(rootDir || process.cwd(), 'server/data/instances', id);
+  return path.join(instancesBase(rootDir), id);
 }
 
 /**
@@ -69,7 +76,7 @@ function createInstance(input) {
 }
 
 function listInstances(rootDir) {
-  const base = path.join(rootDir || process.cwd(), 'server/data/instances');
+  const base = instancesBase(rootDir);
   if (!fs.existsSync(base)) return [];
   return fs.readdirSync(base)
     .filter((n) => /^INS-\d{8}-\d{6}-[0-9a-f]{8}$/.test(n))
@@ -82,4 +89,4 @@ function listInstances(rootDir) {
     });
 }
 
-module.exports = { createInstance, makeInstanceId, listInstances, sha256 };
+module.exports = { createInstance, makeInstanceId, listInstances, instancesBase, sha256 };
