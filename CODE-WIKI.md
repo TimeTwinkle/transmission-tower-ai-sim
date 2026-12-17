@@ -565,4 +565,35 @@ node tools/acceptance-extract-real.cjs    # 真件抽取 E2E
 - 清理：`CODE-WIKI.md` 真实 VK 删除；`tools/acceptance-extract-real.cjs`、`tools/_solve_core_smoke.mjs` 相对路径；旧 single-source 工具/一次性脚本/扫描报告/工具截图移入 `../transmission-tower-out/_repo_cleanup_2026-12-18/`；`shared/supabase-adapter.js` 注释与 `service` 标签改 `web-v05`（已 sync 云端副本）；`check-document-reader.cjs` 指向 `server/data/cases/hehai-2026-tower/original.docx`。
 - 干净目录验证：`%TEMP%\tower-clean-20261218`（无 node_modules/.env）→ `check-kernel` 61/61、`check-from-fields` 39/39、`check-cloud-fallback`、`audit-consolidation` 全过；`npm --prefix web-v05 install --offline` + `npm --prefix web-v05 run build` 通过；`node start.js`（8902）→ 页面 → 内置案例 → C-3 卡，0 console error。截图 `screenshots/phase7/`。
 
-*Wiki 更新日期：2026-12-18（第七阶段）。若与 `AGENTS.md` 决策日志冲突，以 AGENTS.md 为准并同步更新本文件。*
+## 13. 2026-12-18 第八阶段：C-3 改进复算 / 只读托管写盘 / 部署与线上 E2E
+
+### 13.1 C-3 改进建议与真实复算
+
+| 模块 | 改动 | 关键符号/端点 |
+|---|---|---|
+| `server/index.js` | `/api/builtin-cases/:id/criteria-check` 返回 `improvement`：`governing_level`/`level2`/`current_section`/`required`（三级全过 `I_min`、仅 L2、`L_eff_max_mm`、`mu_max`）/`candidates`/`recommended`/`provided_best`/`note`；`solveOne(cfg, lc, planOverride)` 支持候选截面；`evalSection(sec)` 按 `towerGen` + 内核逐级实算候选截面；`ratioAtMu` 补 λ≤λc 分支（否则阈值 null） | `criteria-check` 端点、`solveOne`、`evalSection`、`ratioAtMu` |
+| `web-v05/src/pages/Workbench.tsx` | C-3 卡新增「改进建议 · 同一套口径（不改判据阈值）」块（控制杆/要过需要/赛题发放截面/建议截面三级结果）与「按建议改进并复算」；`applyImprovement` 只改截面参数：有模型时保持拓扑/几何/荷载改全部杆件 `section` 后走 `solveCurrentModel`（结构通道），无模型才回落 `run`；通过显示当前 C-3 比值与口径未改，仍不过显示差值/超限百分比；手动切截面/换路径清 `improveNote` | `applyImprovement`、`improveNote`、`caseCheck.improvement` |
+| 口径不变 | γ_R / μ / 稳定曲线不改；只改截面参数并重新走内核；发放截面内无解如实展示；建议截面 `box_6x6x0.5` 标注「自设校核档 · 赛题未发放，仅迭代演示」 | 内置案例 L1/L2/L3 C-3：3x3 1.344/3.179/4.031 未过 → box_6x6x0.5 0.164/0.390/0.492 全过 |
+
+### 13.2 只读托管（FunctionWeb）写盘与部署
+
+| 模块 | 改动 | 关键符号/环境变量 |
+|---|---|---|
+| `server/audit.js` | `TOWER_WRITE_DIR` 存在时审计写 `<dir>/audit/requests.jsonl`，`summary().file` 报 `audit/requests.jsonl`；本地默认仍在 `server/data/audit` | `WRITE_DIR`/`AUDIT_DIR` |
+| `server/intake/instance-store.js` | 新增 `instancesBase(rootDir)`：`TOWER_WRITE_DIR` 存在时写 `<dir>/instances`，否则 `rootDir/server/data/instances`；`createInstance`/`listInstances` 共用 | `instancesBase` |
+| `server/index.js` | `resolveFactsInput` 通过 `instancesBase(ROOT)` 读实例；本地行为不变 | `resolveFactsInput` |
+| 部署包（临时源，不入库） | `server/`（排除 `data/instances`、`data/audit`）+ `shared/` + `web-v05/dist/` + `package.json`/`package-lock.json` + `build.sh`/`run.sh`；`build.sh`：官方 registry `npm ci --omit=dev` → `node server/verify/report.js` → 复制到 `out/`（含 `node_modules`、`vv-report`）→ 产物校验；`run.sh`：`HOST=0.0.0.0`、`PORT=${PORT:-8000}`、`PUBLIC_DIR=web-v05/dist`、`SPA_FALLBACK=1`、`TOWER_WRITE_DIR=${TOWER_WRITE_DIR:-${TMPDIR:-/tmp}}`、`TOWER_DATA_DIR=${TOWER_WRITE_DIR}/tower-data` → `exec node server/index.js` | 站点 `37mgp9yd9cc09z8tfz7`；部署 `dep_6b24326b9085fb9de5f102fb`；URL `https://37mgp9yd9cc09z8tfz7.traesite.cn` |
+
+### 13.3 线上评委路径 E2E（2026-12-18 实测，0 console error）
+
+1. 空首屏：四路径卡齐全、0 个数值输入、无横向溢出。
+2. 上传计算书（真件 `original.docx`）：云端抽取 `llm · 字段 10 项` → 字段与反还原确认 → 采用并求解。
+3. 内置案例实算：C-3 未过如实（L1 1.344 / L2 3.179 / L3 4.031）+ 改进建议块 + 点击「按建议改进并复算」→ `3x3 → box_6x6x0.5`，C-3 0.390 通过，口径未改。
+4. 上传约束文档（真件 `original.docx`）：抽出 32 条约束 / 12 项参数 / 2 项判据阈值 → 落到参数与判据（`section_id` 原文未指定如实列待人工确认）。
+5. 从零设计：填全几何/材料/荷载/构造 → 按参数生成实算 18n/56b。
+6. 导出 Word：右栏「交付」→ 导出计算书（.docx），下载 312839B（PK 头）。
+7. V&V：`/vv-report` 7 套件；`/api/vv-report/vv-report.html` 打开 200；`?download=1` 附件下载 200。
+8. 搜索面板：Ctrl+K 打开、搜「截面」有结果、Esc 关闭。
+9. 窄窗口 1100：`scrollWidth=clientWidth`（无横向溢出）。
+
+*Wiki 更新日期：2026-12-18（第八阶段）。若与 `AGENTS.md` 决策日志冲突，以 AGENTS.md 为准并同步更新本文件。*
