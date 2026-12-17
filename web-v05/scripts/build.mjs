@@ -74,9 +74,9 @@ copyTree(srcRoot, work);
  * 因此先对 src/index.css 出 utilities，再把 shell.css 原样追加。 */
 const twOut = path.join(root, '.tmp', 'build', 'tw.css');
 const tw = spawnSync(
-  path.join(root, 'node_modules', '.bin', 'tailwindcss.cmd'),
-  ['-i', 'src/index.css', '-o', twOut, '--config', 'tailwind.config.js'],
-  { cwd: root, stdio: 'inherit', shell: true },
+  process.execPath,
+  [path.join(root, 'node_modules', 'tailwindcss', 'lib', 'cli.js'), '-i', 'src/index.css', '-o', twOut, '--config', 'tailwind.config.js'],
+  { cwd: root, stdio: 'inherit' },
 );
 if (tw.status !== 0) {
   console.error('✗ tailwind 失败，退出码 ' + tw.status);
@@ -94,10 +94,11 @@ fs.copyFileSync(
 );
 
 /* ---------- 5. JS ---------- */
-const bin = path.join(root, 'node_modules', '@esbuild', 'win32-x64', 'esbuild.exe');
+/* 跨平台：node 执行 esbuild 官方 bin 脚本（自动定位当前平台二进制，不依赖 .cmd） */
+const bin = path.join(root, 'node_modules', 'esbuild', 'bin', 'esbuild');
 const r = spawnSync(
-  bin,
-  [
+  process.execPath,
+  [bin,
     path.join(work, 'main.tsx'),
     '--bundle',
     '--outdir=' + dist,
@@ -169,3 +170,5 @@ for (const f of files.sort((a, b) => fs.statSync(b).size - fs.statSync(a).size).
 console.log(
   '✓ 构建完成 ' + files.length + ' 个文件 ' + (total / 1024 / 1024).toFixed(2) + ' MB，预处理改写 ' + rewritten + ' 个源文件，用时 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's',
 );
+/* 清理构建临时目录（产物只在 dist/） */
+fs.rmSync(path.join(root, '.tmp', 'build'), { recursive: true, force: true });

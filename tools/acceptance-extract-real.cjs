@@ -1,7 +1,7 @@
 /* tools/acceptance-extract-real.cjs — 真实赛题文件全链路验收（T4 验收：A 真件全链路 + B 识别层稳定性）
  * ---------------------------------------------------------------------
  * 用法：node tools/acceptance-extract-real.cjs [原pdf路径] [原docx路径]
- * 缺省路径 = 参考包 C:/Users/TimeTwinkle/Downloads/输电塔_完整交付包_20261128_1796353791005888604/01_前端真源_pub_当前线上版本/pub/
+ * 缺省路径 = 内置案例目录 server/data/cases/hehai-2026-tower/（original.pdf / original.docx）
  *
  * 验收内容：
  *   ① original.pdf：提取内嵌 JPEG（DCTDecode 流）→ 本地 /api/parse/extract-vision（≤6 图，前端同款限制）
@@ -14,9 +14,9 @@ const fs = require('fs');
 const zlib = require('zlib');
 const path = require('path');
 
-const PKG = 'C:/Users/TimeTwinkle/Downloads/输电塔_完整交付包_20261128_1796353791005888604/01_前端真源_pub_当前线上版本/pub';
-const PDF = process.argv[2] ? path.resolve(process.argv[2]) : path.join(PKG, 'original.pdf');
-const DOCX = process.argv[3] ? path.resolve(process.argv[3]) : path.join(PKG, 'original.docx');
+const CASE_DIR = path.join(__dirname, '..', 'server', 'data', 'cases', 'hehai-2026-tower');
+const PDF = process.argv[2] ? path.resolve(process.argv[2]) : path.join(CASE_DIR, 'original.pdf');
+const DOCX = process.argv[3] ? path.resolve(process.argv[3]) : path.join(CASE_DIR, 'original.docx');
 const API = process.env.ACCEPTANCE_API || 'http://127.0.0.1:8899';
 
 /* ---------- PDF 内嵌 JPEG 提取（DCTDecode 流，字节直取） ---------- */

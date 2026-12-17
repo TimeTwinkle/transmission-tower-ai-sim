@@ -1,8 +1,9 @@
 /* =====================================================================
  * server/supabase-bridge.js — Node 侧 Supabase 接管（与前端集中模块同构）
  * ---------------------------------------------------------------------
- * · 直接 require('../single-source/supabase-adapter.js')：同一份源码，
+ * · 直接 require('../shared/supabase-adapter.js')：同一份源码，
  *   toV2 / supaRoute / normalize* / probeHealth 与前端完全一致，杜绝三端分叉。
+ *   （2026-12-16 移出工作空间：adapter 由 single-source/ 收编进 shared/，成为双端唯一真源）
  * · 服务端敏感密钥只从本地 .env（或环境变量）读取，仅存在于本进程内存，
  *   绝不下发浏览器、绝不写入仓库；/api/supabase/config 响应中也不回显。
  * · 提供 /api/supabase/* 代理端点，使「Node 范式」也能经服务端代跑云端函数，
@@ -13,7 +14,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const ROOT = path.resolve(__dirname, '..');
-const A = require(path.join(ROOT, 'single-source', 'supabase-adapter.js'));
+const A = require(path.join(ROOT, 'shared', 'supabase-adapter.js'));
 
 /* 零依赖 .env 解析（项目不使用 dotenv） */
 function loadDotEnv() {

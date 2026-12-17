@@ -34,7 +34,7 @@ function read(rel) {
   check('中南赛题 判为约束文档', cz.is_constraint_doc === true, cz.note);
 
   /* 2. 河海 DOCX：正文可用 */
-  const d = await readDocument({ buffer: read('single-source/original.docx'), filename: 'original.docx', mode: 'text' });
+  const d = await readDocument({ buffer: read('server/data/cases/hehai-2026-tower/original.docx'), filename: 'original.docx', mode: 'text' });
   check('河海 DOCX 读取成功', d.ok === true, JSON.stringify(d.evidence));
   check('河海 DOCX method=text', d.method === 'text', d.method);
   const cd = classifyConstraintDoc(d.text, { rootDir: ROOT });

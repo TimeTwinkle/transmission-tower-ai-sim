@@ -40,9 +40,9 @@ const { extractPdfText } = require('../intake/pdf.js');
 const { extractDocText } = require('../intake/doc.js');
 const { planTower } = require('../design/towerGen.js');
 const schema = require('../core/schema.js');
-/* LLM 嵌套输出 → 前端扁平契约：复用 single-source/supabase-adapter.js 的 flattenLlmExtract（同一真源），
+/* LLM 嵌套输出 → 前端扁平契约：复用 shared/supabase-adapter.js 的 flattenLlmExtract（同一真源），
  * 让 /api/agent/analyze 的 document_extract 与 /api/parse/design-book 字段契约对齐。 */
-const flattenLlmExtract = require(path.join(__dirname, '..', '..', 'single-source', 'supabase-adapter.js')).flattenLlmExtract;
+const flattenLlmExtract = require(path.join(__dirname, '..', '..', 'shared', 'supabase-adapter.js')).flattenLlmExtract;
 
 const VERSION = '2026-11-29.1';
 

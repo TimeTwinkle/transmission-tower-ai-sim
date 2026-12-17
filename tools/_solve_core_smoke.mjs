@@ -1,14 +1,16 @@
 /* tools/_solve_core_smoke.mjs — 云端力学内核 tower-solve_core.mjs 本地跑通验证
  * 输入全部按内核契约外部注入（赛题几何/材料/截面/荷载/六判据），内核零硬编码。
- * 运行：node tools/_solve_core_smoke.mjs <core.mjs 绝对路径>
+ * 运行：node tools/_solve_core_smoke.mjs [core.mjs 路径]
+ * 缺省 = 主树云端内核 supabase/functions/tower-solve/core.mjs
  */
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 
-const corePath = process.argv[2] || path.resolve(
-  'C:/Users/TimeTwinkle/Downloads/输电塔_完整交付包_20261128_1796353791005888604/02_后端_Supabase_EdgeFunctions/tower-solve_core.mjs'
-);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const corePath = process.argv[2] && !process.argv[2].startsWith('--')
+  ? path.resolve(process.argv[2])
+  : path.resolve(HERE, '..', 'supabase', 'functions', 'tower-solve', 'core.mjs');
 if (!fs.existsSync(corePath)) {
   console.error('内核文件不存在：' + corePath);
   process.exit(1);

@@ -249,6 +249,8 @@ export type UnderstandStage = {
   found?: Array<Record<string, unknown>>;
   evidence?: string[];
   caveat?: string;
+  caveat_source_kind?: 'rule' | 'document_text' | 'engineering' | string;
+  caveat_source_label?: string;
   next?: string;
 };
 
@@ -265,6 +267,7 @@ export type UnderstandResult = {
     nodes?: Array<{ id: number | string; x: number; y: number; z: number; fixed?: boolean; hang?: string; group?: string; tag?: string }>;
     bars?: Array<{ id: number | string; a?: number; b?: number; n1?: string; n2?: string; group?: string; section?: string }>;
     stats?: Record<string, unknown>;
+    trace?: Array<{ op?: string; nodes?: number; bars?: number }>;
     assumed?: Array<Record<string, unknown>>;
     note?: string;
   } | null;
@@ -277,6 +280,27 @@ export type UnderstandResult = {
   warnings?: string[];
   elapsed_ms?: number;
 };
+
+/* 反还原模型塌缩校验：输入未截断时，服务端若仍返回 2 节点/1 杆件这类塌缩结果，
+ * 明确报失败并拒绝作为结果，不静默降级展示。 */
+export function validateUnderstandModel(model: UnderstandResult['model']): string | null {
+  if (!model) return '反还原未返回结构模型，已拒绝作为结果。';
+  const nodes = Array.isArray(model.nodes) ? model.nodes : [];
+  const bars = Array.isArray(model.bars) ? model.bars : [];
+  const traceOps = (Array.isArray(model.trace) ? model.trace : []).map((t) => String(t?.op || ''));
+  if (nodes.length < 4 || bars.length < 3) {
+    return `反还原模型塌缩：仅返回 ${nodes.length} 节点 / ${bars.length} 杆件，低于最小可用塔结构（≥4 节点 / ≥3 杆件），已拒绝作为结果。`;
+  }
+  if (model.origin === 'blueprint' && traceOps.length > 0 && !traceOps.includes('body')) {
+    return `反还原模型塌缩：blueprint 编译轨迹缺少 body 算符（仅 ${traceOps.join('、')}），已拒绝作为结果。`;
+  }
+  const stats = model.stats as { nodes?: unknown; bars?: unknown } | undefined;
+  if (stats && stats.nodes != null && stats.bars != null
+    && (Number(stats.nodes) !== nodes.length || Number(stats.bars) !== bars.length)) {
+    return `反还原模型自相矛盾：stats 记录 ${String(stats.nodes)} 节点 / ${String(stats.bars)} 杆件，与实际 ${nodes.length} / ${bars.length} 不一致，已拒绝作为结果。`;
+  }
+  return null;
+}
 
 export async function runUnderstand(doc: ParsedDoc): Promise<UnderstandResult> {
   const body = {
@@ -300,12 +324,15 @@ export async function runUnderstand(doc: ParsedDoc): Promise<UnderstandResult> {
       const stagesWrap = inner.stages as { total?: number; stages?: UnderstandStage[] } | undefined;
       const rawStages = Array.isArray(stagesWrap?.stages) ? stagesWrap!.stages
         : (Array.isArray(inner.stages) ? (inner.stages as UnderstandStage[]) : []);
+      const model = inner.model as UnderstandResult['model'];
+      const guard = validateUnderstandModel(model);
+      if (guard) return { ok: false, error: guard };
       return {
         ok: true,
         version: data.version != null ? Number(data.version) : undefined,
         mode: String(inner.mode ?? data.mode ?? ''),
         summary: String(inner.summary ?? ''),
-        model: inner.model as UnderstandResult['model'],
+        model,
         stages: rawStages,
         stageTotal: stagesWrap?.total,
         engineering: inner.engineering as UnderstandResult['engineering'],

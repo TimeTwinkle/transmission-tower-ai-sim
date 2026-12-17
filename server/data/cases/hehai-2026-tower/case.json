@@ -1,0 +1,19 @@
+{
+  "schema": "case_manifest",
+  "version": "1.0",
+  "id": "hehai-2026-tower",
+  "name": "河海大学 2026 输电塔赛题（内置案例）",
+  "contest": "hehai",
+  "contest_label": "河海 2026",
+  "year": 2026,
+  "structure_type": "tower",
+  "description": "格构式输电塔模型设计与加载赛题（赛题原件 + 包络 / 工况 / 反推参数）",
+  "files": {
+    "values": "values.json",
+    "load_cases": "load_cases.json",
+    "derived_params": "derived_params.json",
+    "source_text": "original.docx",
+    "source_pdf": "original.pdf"
+  },
+  "tags": ["tower", "bamboo", "competition"]
+}

@@ -36,17 +36,21 @@ const path = require('node:path');
 const { URL } = require('node:url');
 const supaBridge = require('./supabase-bridge.js');   /* Supabase 接管：与前端集中模块同一份源码 */
 const agentService = require('./agent/service.js');   /* Agent AI / NODE 强约束层：Node 侧唯一真身 */
+const audit = require('./audit.js');                 /* 请求审计 + 内核指纹（监管兜底：每个 /api/* 留痕，可自证"真调过"） */
 const caseValues = require('./core/case-values.js');  /* 案例取值（reference 只放定义） */
+const builtinCase = require('./core/builtin-case.js'); /* 内置案例兼容壳（唯一数据源 = case-registry 扫描 server/data/cases/*） */
+const caseRegistry = require('./core/case-registry.js'); /* 案例注册表：扫描 server/data/cases/*，新增案例不改常量 */
+const structureTypes = require('./core/structure-types.js'); /* 结构类型配置：几何/约束 schema/判据集合/单位按 type 选取 */
 const loadcases = require('./core/loadcases.js');    /* 工况单一真源（数据驱动 · 不写死 3 段） */
 const stabilityLib = require('./core/stability.js'); /* 稳定系数曲线库（按赛题选择 · 不写死） */
 
 const ROOT = path.resolve(__dirname, '..');
 /* 静态目录：优先 PUBLIC_DIR；否则 public/ 存在时用 public/（云托管打包布局），
- * 再否则用 single-source/（唯一发布源）。2026-12-10 集中：旧副本 site-v2/ 已归档，
- * 移除该回退，避免"服务跑起来了但其实托管的是旧页面"。 */
+ * 再否则用 web-v05/dist（唯一 UI，SPA 需配 SPA_FALLBACK=1）。
+ * 2026-12-16 移出工作空间：single-source/ 已移至 ../transmission-tower-out/（归档参照，不再托管）。 */
 const PUBLIC = path.resolve(process.env.PUBLIC_DIR
   || (fs.existsSync(path.join(ROOT, 'public')) ? path.join(ROOT, 'public')
-    : path.join(ROOT, 'single-source')));
+    : path.join(ROOT, 'web-v05', 'dist')));
 if (!fs.existsSync(PUBLIC)) {
   console.warn('[tower] 静态目录不存在：' + PUBLIC + '（/api/* 仍可用；页面会 404）');
 }
@@ -291,9 +295,43 @@ function send(res, code, body, type = 'application/json; charset=utf-8', headOnl
     'Access-Control-Allow-Headers': 'Content-Type',
     'Cache-Control': 'no-store',
   });
+  /* 审计留痕：JSON 响应体（<1MB 才保留，控制内存）交给 handler 的 finish 钩子算 sha */
+  if (!headOnly && type === 'application/json; charset=utf-8' && typeof buf === 'string' && buf.length < 1e6) {
+    res.__resText = buf;
+  }
   res.end(headOnly ? undefined : buf);
 }
-const sendJson = (res, code, obj, headOnly) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8', headOnly);
+const sendJson = (res, code, obj, headOnly) => send(res, code, withProvenance(res, code, JSON.stringify(obj), headOnly), 'application/json; charset=utf-8', headOnly);
+
+/* 计算类端点统一带 provenance：结果可回溯到"哪一版内核算的、何时算的、哪个通道"。
+ * 这是 UI /console 与用户自验"真算 vs 预置"的依据，缺失即审计断链。 */
+const COMPUTE_PATHS = new Set([
+  '/api/solve', '/api/solve/all',
+  '/api/design/simulate', '/api/design/simulate/all',
+  '/api/template/tower', '/api/combo',
+  '/api/kernel/calc-book', '/api/verify/composite',
+  '/api/material/suggest',
+  '/api/design/review', '/api/design/auto', '/api/design/sweep',
+  '/api/parse/pick-section', '/api/generator/plan', '/api/cards/oneclick',
+]);
+function withProvenance(res, code, json, headOnly) {
+  if (code === 200 && !headOnly && res && res.__apiPath && COMPUTE_PATHS.has(res.__apiPath)) {
+    try {
+      const o = JSON.parse(json);
+      if (o && typeof o === 'object' && !Array.isArray(o)) {
+        o.provenance = {
+          kernel_sha: audit.kernelFingerprint(),
+          kernel_file: 'server/kernel/engine.js',
+          computed_at: new Date().toISOString(),
+          channel: 'node-local',
+          service: 'tower-node-kernel',
+        };
+        return JSON.stringify(o);
+      }
+    } catch (_) { /* 非对象响应不改 */ }
+  }
+  return json;
+}
 
 const csvCell = (v) => {
   if (v == null) return '';
@@ -337,6 +375,7 @@ function readBody(req) {
     req.on('end', () => {
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
+        req.__rawText = raw;   /* 审计留痕：请求体原文（finish 钩子算 req_sha 用） */
         resolve(raw ? JSON.parse(raw) : {});
       } catch { reject(new Error('请求体不是合法 JSON')); }
     });
@@ -344,10 +383,10 @@ function readBody(req) {
   });
 }
 
-/* SPA 回退：PUBLIC_DIR 指向 Vite 构建包（web-v05/dist）时，前端是单页应用，
- * 深链接（/design、/demo…）在磁盘上没有对应文件，需回退到 index.html。
- * 默认关闭，single-source（多页 HTML）保持 404 语义不变。 */
-const SPA_FALLBACK = process.env.SPA_FALLBACK === '1';
+/* SPA 回退：PUBLIC_DIR 指向 Vite 构建包（web-v05/dist，当前唯一 UI）时，
+ * 深链接（/design、/console…）在磁盘上没有对应文件，需回退到 index.html。
+ * 显式设 SPA_FALLBACK=0 可关闭（多页 HTML 场景，如指向旧版 single-source 归档）。 */
+const SPA_FALLBACK = process.env.SPA_FALLBACK !== '0';
 
 function serveStatic(res, pathname, headOnly, base = PUBLIC) {
   let rel = pathname;
@@ -412,6 +451,21 @@ const server = http.createServer(async (req, res) => {
   const p = u.pathname;
   const headOnly = req.method === 'HEAD';
   stats.requests++;
+  res.__apiPath = p;   /* 供 withProvenance 识别计算端点 */
+
+  /* 审计：每个请求完成时留痕（时间/方法/路径/状态/耗时/请求体sha/响应体sha/内核指纹） */
+  const t0 = Date.now();
+  res.on('finish', () => {
+    audit.record({
+      method: req.method,
+      path: p + (u.search || ''),
+      status: res.statusCode,
+      ms: Date.now() - t0,
+      req_sha: req.__rawText ? audit.sha256Text(req.__rawText) : null,
+      res_sha: res.__resText ? audit.sha256Text(res.__resText) : null,
+      res_bytes: res.__resText ? Buffer.byteLength(res.__resText) : null,
+    });
+  });
 
   if (req.method === 'OPTIONS') return send(res, 204, '');
 
@@ -439,8 +493,72 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/health' && (req.method === 'GET' || headOnly))
       return sendJson(res, 200, health(), headOnly);
 
+    /* 审计监管：请求留痕查询（UI /console 与用户自验"真调过"的数据源） */
+    if (p === '/api/audit' && (req.method === 'GET' || headOnly)) {
+      const lim = Math.min(Number(u.searchParams.get('limit')) || 50, 500);
+      return sendJson(res, 200, { ok: true, summary: audit.summary(), records: audit.recent(lim) }, headOnly);
+    }
+
+    /* V&V 报告静态服务：仓库根 vv-report/（server/verify/report.js 的输出），白名单 + 防穿越 */
+    if (p.indexOf('/api/vv-report/') === 0) {
+      let rel = p.slice('/api/vv-report/'.length).replace(/^\/+/, '');
+      try { rel = decodeURIComponent(rel); } catch { /* 保留原样 */ }
+      if (rel === '' ) rel = 'vv-report.html';
+      rel = path.normalize(rel).replace(/^(\.\.[/\\])+/, '');
+      const file = path.join(ROOT, 'vv-report', rel);
+      if (!file.startsWith(path.join(ROOT, 'vv-report'))) return sendJson(res, 403, { error: '禁止访问' }, headOnly);
+      const mime = file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8';
+      const isDownload = u.searchParams.get('download') === '1';
+      fs.readFile(file, (e, data) => {
+        if (e) return sendJson(res, 404, { error: 'V&V 报告不存在，先跑 node server/verify/report.js', path: p }, headOnly);
+        res.writeHead(200, {
+          'Content-Type': mime,
+          'Content-Length': data.length,
+          'Access-Control-Allow-Origin': '*',
+          'Cache-Control': 'no-store',
+          ...(isDownload ? { 'Content-Disposition': `attachment; filename="${path.basename(file)}"` } : {}),
+        });
+        res.end(headOnly ? undefined : data);
+      });
+      return;
+    }
+
     if (p === '/api/schema' && (req.method === 'GET' || headOnly))
       return sendJson(res, 200, kernel.schema(), headOnly);
+
+    /* ---------- 数据驱动元信息（前端不写死赛事名 / 单位 / 判据名 / 截面 / 结构类型） ----------
+     * GET /api/meta → { cases[], structure_types[], units, criteria[], sections[], default_type, default_case_id } */
+    if (p === '/api/meta' && (req.method === 'GET' || headOnly)) {
+      const m = structureTypes.meta(ROOT);
+      const cases = caseRegistry.listCases(ROOT).map((c) => ({
+        id: c.id, name: c.name, description: c.desc,
+        contest: c.contest, contest_label: c.contest_label,
+        structure_type: c.structure_type, structure_type_label: c.structure_type_label,
+        structure_type_supported: c.structure_type_supported,
+        source_dir: c.source_dir,
+        has_text: !!(caseRegistry.getCaseText(c.id, ROOT) && caseRegistry.getCaseText(c.id, ROOT).text),
+        load_cases: c.load_cases,
+        design_values: c.design_values,
+      }));
+      return sendJson(res, 200, {
+        ok: true,
+        ...m,
+        cases,
+        default_case_id: cases[0] ? cases[0].id : null,
+        computed_on: 'server',
+      }, headOnly);
+    }
+
+    /* ---------- 结构类型清单（配置骨架：tower / bridge / building） ---------- */
+    if (p === '/api/structure-types' && (req.method === 'GET' || headOnly)) {
+      const l = structureTypes.load(ROOT);
+      return sendJson(res, 200, {
+        ok: true,
+        default_type: l.defaultId,
+        types: l.types.map((t) => structureTypes.summary(t)),
+        note: '新增结构类型只需在 server/data/reference/structure-types.json 加条目；config_only 类型前端明示未接生成器',
+      }, headOnly);
+    }
 
     if (p === '/api/product' && (req.method === 'GET' || headOnly))
       return sendJson(res, 200, { ...terms.PRODUCT, terms: terms.TERMS, criteria_labels: terms.CRITERIA_LABELS }, headOnly);
@@ -457,65 +575,329 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/requirement/builtin' && (req.method === 'GET' || headOnly)) {
+      const c = builtinCase.getCase(builtinCase.CASE_ID, ROOT);
+      const txt = builtinCase.getCaseText(builtinCase.CASE_ID, ROOT);
+      if (txt && txt.text) {
+        return sendJson(res, 200, {
+          ok: true, name: c ? c.name : builtinCase.CASE_NAME, text: txt.text,
+          source: 'server/data/cases/' + builtinCase.CASE_ID + '/original.docx',
+        }, headOnly);
+      }
       const b = kernel.builtin();
       return sendJson(res, 200, { ...b, source: 'server/builtin' }, headOnly);
     }
 
-    /* ---------- 内置计算书列表（演示体系专用，前端弹选择窗用） ----------
-     *  GET /api/builtin-cases           → [{id,name,desc,geom,material,note}]
-     *  GET /api/builtin-cases/:id/text  → 对应计算书的纯文本（用于演示 parse 链路） */
+    /* ---------- 内置案例（注册表：扫描 server/data/cases/*，新增案例只加目录 + case.json） ----------
+     *  GET /api/builtin-cases           → [registered cases]
+     *  GET /api/builtin-cases/:id/text  → 赛题原文纯文本 */
     if (p === '/api/builtin-cases' && (req.method === 'GET' || headOnly)) {
-      /* 每个 case 的 geom/material/load 值是从赛题原文摘录，不是我们编的。
-         provenance 指明每个值来自赛题哪一段——前端提示用。 */
-      const cases = [
-        {
-          id: 'qisimiaoxiang',
-          name: '奇思妙想 · 横担受吊挂荷载输电塔',
-          desc: '第十九届"奇思妙想"结构设计竞赛赛题（河海大学土院出品），竹木模型 / 600mm 塔高 / 4mm 自攻螺钉 ≤ 8 枚',
-          geom: { cH:600, cBase:200, cTop:50, cArm:200, cLayers:9 },
-          material: { cMaterial:'bamboo', cE:6, cRho:0.8, cTensile:60, cCompressive:30, cShape:'rect', cSecB:3, cSecH:3 },
-          load: { cTol:20, cScrew:6 },
-          note: '赛题原文摘录 · 非完整计算书',
-          provenance: {
-            source: 'kernel.BUILTIN_TEXT',
-            values: {
-              'cH=600':   '赛题第 2 页 · 模型总高度不超过 600mm',
-              'cMaterial=bamboo': '赛题第 3 页 · 材料限定竹木或纸',
-              'cE=6':     '竹木参考值 · 赛题未给 E，查林业手册',
-              'cSecB=3, cSecH=3': '赛题第 5 页 · 杆件截面不小于 3×3mm',
-              'cScrew=6': '赛题第 4 页 · 自攻螺钉不得超过 8 枚'
-            },
-            disclaimer: 'genTower 画的塔是参数化模板（四棱柱 + X 斜撑 + 固定横担），不是赛题原图还原'
-          }
-        },
-        {
-          id: 'hhu-2026-tower',
-          name: '河海2026 · 输电塔赛题包络',
-          desc: '河海大学 2026 输电塔建模赛题包络原始文档，文档版（single-source/original.docx 正文）',
-          geom: { cH:720, cBase:240, cTop:60, cArm:250, cLayers:10 },
-          material: { cMaterial:'steel', cE:210, cRho:7.85, cTensile:355, cCompressive:355, cShape:'tube', cSecD:168, cSecT:8 },
-          load: { cTol:15, cScrew:0 },
-          note: '赛题文档包含荷载工况与判据条文 · 预填几何仅作起点',
-          provenance: {
-            source: 'single-source/original.docx · 人工摘录',
-            disclaimer: '赛题文档内未给出完整几何尺寸表，以上数值为包络假设值 · 真实建模应走 parseDesignBook 链路'
-          }
-        }
-      ];
-      return sendJson(res, 200, { ok:true, cases, source:'server/kernel/engine.js BUILTIN_TEXT + single-source/original.docx', source_note:'所有预填数值均带 provenance，前端可按 provenance.disclaimer 诚实标注' }, headOnly);
+      const cases = caseRegistry.listCases(ROOT);
+      return sendJson(res, 200, {
+        ok: true, cases,
+        source: 'server/data/cases/*（注册表扫描）',
+        source_note: '案例注册表：每目录 case.json + values.json / load_cases.json / derived_params.json / 原文',
+      }, headOnly);
     }
     if (/^\/api\/builtin-cases\/([^/]+)\/text$/.test(p) && (req.method === 'GET' || headOnly)) {
       const id = p.split('/')[3];
-      let text = '', name = '';
-      if (id === 'qisimiaoxiang') {
-        const b = kernel.builtin(); text = b.text || ''; name = b.name || id;
-      } else if (id === 'hhu-2026-tower') {
-        name = '河海2026 · 赛题包络原始文档';
-        try { text = fs.readFileSync(path.join(ROOT,'single-source','original.docx'), 'utf8'); }
-        catch(e) { text = '(docx 二进制，需走 /api/intake/extract 提取)'; }
+      const c = caseRegistry.getCase(id, ROOT);
+      const t = caseRegistry.getCaseText(id, ROOT);
+      if (!c || !t || !t.text) return sendJson(res, 404, { ok: false, error: 'case not found: ' + id });
+      return sendJson(res, 200, { ok: true, id: c.id, name: c.name, text_length: t.text.length, text: t.text, notes: t.notes }, headOnly);
+    }
+
+    /* 内置案例判据口径与分级合格性（数据驱动 · 内核实算）：
+     * GET /api/builtin-cases/:id/criteria-check?section=3x3
+     * 用该案例的几何/材料/判据配置/三工况逐级实算，返回：
+     *   ① 每级最大位移/应力 + 六判据（含不可判定缺失项）② C-3 控制杆明细与保守度拆分
+     *   ③ 口径公式/出处/保守系数（reference/stability_curves.json + criteria.json）
+     *   ④ 敏感性（μ / γ_R 改动后重算，仅作口径解释）⑤ 数据与原文核对记录（values.json#verification） */
+    {
+      const m = /^\/api\/builtin-cases\/([^/]+)\/criteria-check$/.exec(p);
+      if (m && (req.method === 'GET' || headOnly)) {
+        const id = decodeURIComponent(m[1]);
+        const c = caseRegistry.getCase(id, ROOT);
+        if (!c) return sendJson(res, 404, { ok: false, error: 'case not found: ' + id });
+        const u = new URL(req.url, 'http://local');
+        const secDoc = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'reference', 'sections.json'), 'utf8'));
+        const secIds = (secDoc.sections || []).map((s) => s.id);
+        const sectionId = u.searchParams.get('section') || (c.design_values && c.design_values.section_id) || secIds[0] || '2x2';
+        if (secIds.length && !secIds.includes(sectionId)) {
+          return sendJson(res, 400, { ok: false, error: '未知截面：' + sectionId, sections: secIds });
+        }
+        const critDoc = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'reference', 'criteria.json'), 'utf8'));
+        const stabDoc = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'reference', 'stability_curves.json'), 'utf8'));
+        const c3Def = (critDoc.criteria || []).find((x) => x.id === 'C-3') || {};
+        const caseCfg = (c.criteria_config && typeof c.criteria_config === 'object') ? c.criteria_config : {};
+        const stabCfg = (caseCfg.stability && typeof caseCfg.stability === 'object')
+          ? caseCfg.stability
+          : { system: 'bamboo_custom', method: 'lambda_c' };
+        const system = stabCfg.system || 'bamboo_custom';
+        const stabResolved = stabilityLib.resolve({ system, curve: stabCfg.curve }) || null;
+        const sysDoc = (stabDoc.systems || {})[system] || {};
+        const baseCfg = Object.assign({
+          gamma_m: 1.5, gamma_R: 1.5, euler_mu: 1.0,
+          stability: Object.assign({ system, method: 'lambda_c' }, stabResolved || {}),
+        }, caseCfg, { stability: Object.assign({ system, method: 'lambda_c' }, stabResolved || {}, stabCfg) });
+        const mat = {
+          E_GPa: c.material.E_GPa, density_g_cm3: c.material.density_g_cm3,
+          tensile_MPa: c.material.tensile_MPa, compressive_MPa: c.material.compressive_MPa,
+          poisson_ratio: c.material.poisson_ratio,
+          value_kind: c.material.value_kind || 'reference',
+        };
+        const layers = c.design_values.levels || 3;
+        const plan = planTower({
+          height: c.geom.tower_height_mm, base: c.geom.base_width_mm, top: c.geom.top_width_mm,
+          arm: c.design_values.arm_overhang_mm, layers, bay: 1,
+          section: sectionId, screw: c.design_values.screw_count, topology: 'v3',
+        });
+        const loads = (c.load_cases || []).slice().sort((a, b) => Number(a.level) - Number(b.level));
+        const solveOne = (cfg, lc, planOverride) => {
+          const r = kernel.solve({
+            schema_version: '1.0', solver: 'formula', case_id: 'criteria-check-' + c.id,
+            load_case: 'custom',
+            custom_loads: { kg_left: lc.kg_left, kg_right: lc.kg_right, hold_s: lc.hold_s != null ? lc.hold_s : 10, label: lc.label || '' },
+            material: mat, criteria_config: cfg, structure: (planOverride || plan).solver,
+          });
+          if (!r || r.error) return { error: (r && r.error) || '求解失败' };
+          return r;
+        };
+        const c3Of = (r) => {
+          const c3 = (r.criteria || []).find((x) => x.id === 'C-3');
+          if (!c3) return null;
+          const t = c3.inputs_trace || {};
+          const rEuler = (t.stress_MPa != null && t.sigma_cr_MPa > 0) ? t.stress_MPa / t.sigma_cr_MPa : null;
+          return {
+            ratio: c3.ratio, pass: c3.pass == null ? null : c3.pass,
+            bar_id: t.id != null ? String(t.id) : null, L_mm: t.L_mm, section_id: t.section_id,
+            A_mm2: t.A, I_min_mm4: t.I_min, N_N: t.N_N,
+            lambda: t.lambda, lambda_c: t.lambda_c, lambda_n: t.lambda_n, phi: t.phi,
+            sigma_MPa: t.stress_MPa, sigma_cr_MPa: t.sigma_cr_MPa,
+            f_k_MPa: t.f_k_MPa, f_cd_MPa: t.f_cd_MPa, E_MPa: t.E_MPa, mu: t.mu,
+            r_stability: t.r_stability, r_yield: t.r_yield, r_euler: rEuler,
+            governing: t.governing, stability_method: t.stability_method,
+          };
+        };
+        const levels = [];
+        for (const lc of loads) {
+          const r = solveOne(baseCfg, lc);
+          if (r.error) { levels.push({ level: lc.level, case_id: lc.case_id, label: lc.label, error: r.error }); continue; }
+          /* 最大位移/应力与界面同源：走 simulateCanvas（max node |u| / max |σ|），
+           * 不用 solve.responses.deflection_mm（那是挂点挠度），避免口径表与右栏数字不一致 */
+          const simR = kernel.simulateCanvas({
+            schema_version: '1.0', case_id: 'criteria-check-' + c.id, solver: 'formula',
+            structure: plan.solver, material: mat, criteria_config: baseCfg,
+            custom_loads: { kg_left: lc.kg_left, kg_right: lc.kg_right, hold_s: lc.hold_s != null ? lc.hold_s : 10, label: lc.label || '' },
+          });
+          const criteria = (r.criteria || []).map((x) => ({
+            id: x.id, name: x.name, ratio: x.ratio, pass: x.pass == null ? null : x.pass,
+            undecidable: x.undecidable === true, missing_inputs: x.missing_inputs || [],
+          }));
+          const decided = criteria.filter((x) => x.pass === true || x.pass === false);
+          const nFail = decided.filter((x) => x.pass === false).length;
+          levels.push({
+            level: lc.level, case_id: lc.case_id, label: lc.label,
+            kg_left: lc.kg_left, kg_right: lc.kg_right,
+            max_disp_mm: simR && simR.ok ? simR.max_disp_mm : (r.responses ? r.responses.deflection_mm : null),
+            max_stress_MPa: simR && simR.ok ? simR.max_stress_MPa : (r.responses ? r.responses.member_stress_MPa : null),
+            hang_disp_mm: r.responses ? r.responses.deflection_mm : null,
+            verdict: nFail > 0 ? 'fail' : (decided.length ? 'pass' : 'undecidable'),
+            criteria, c3: c3Of(r),
+          });
+        }
+        const firstC3 = levels.map((x) => x.c3).find(Boolean) || null;
+        const sensDefs = [
+          { key: 'current', label: '当前口径（μ=1.0 两端铰支，γ_R=1.5）', patch: {} },
+          { key: 'mu_half', label: '若端部有支撑/嵌固（μ=0.5），其余不变', patch: { euler_mu: 0.5 } },
+          { key: 'no_gamma', label: '若按赛题表2参考强度不折减（γ_R=1.0），其余不变', patch: { gamma_R: 1.0 } },
+          { key: 'both', label: '两项都放开（μ=0.5，γ_R=1.0）', patch: { euler_mu: 0.5, gamma_R: 1.0 } },
+        ];
+        const sensitivity = sensDefs.map((sd) => {
+          const cfg = Object.assign({}, baseCfg, sd.patch);
+          return {
+            key: sd.key, label: sd.label, euler_mu: cfg.euler_mu, gamma_R: cfg.gamma_R,
+            levels: loads.map((lc) => {
+              const r = solveOne(cfg, lc);
+              const c3 = r.error ? null : c3Of(r);
+              return { level: lc.level, ratio: c3 ? c3.ratio : null, pass: c3 ? c3.pass : null, r_euler: c3 ? c3.r_euler : null };
+            }),
+          };
+        });
+        /* 改进建议（不改口径阈值）：按同一 criteria_config，用内核逐级实算候选截面 */
+        let improvement = null;
+        try {
+          const c3Levels = levels.filter((lv) => lv && lv.c3 && Number.isFinite(lv.c3.ratio));
+          const gov = c3Levels.reduce((a, b) => (!a || b.c3.ratio > a.c3.ratio ? b : a), null);
+          if (gov && gov.c3.ratio > 1) {
+            const govC3 = gov.c3;
+            const lv2 = levels.find((x) => Number(x.level) === 2 && x.c3) || gov;
+            const Icur = Number(govC3.I_min_mm4);
+            const ratioGov = Number(govC3.ratio);
+            const ratioL2 = Number(lv2.c3.ratio);
+            const Lcur = Number(govC3.L_mm);
+            const lamCur = Number(govC3.lambda);
+            const lamC = Number(govC3.lambda_c);
+            const sigma = Number(govC3.sigma_MPa);
+            const fcd = Number(govC3.f_cd_MPa);
+            const muCur = Number(govC3.mu != null ? govC3.mu : (baseCfg.euler_mu != null ? baseCfg.euler_mu : 1));
+            const requiredI = Icur > 0 ? Icur * ratioGov : null;
+            const requiredI_L2 = Icur > 0 ? Icur * ratioL2 : null;
+            let muReq = null, LeffReq = null;
+            if (lamCur > 0 && lamC > 0 && sigma > 0 && fcd > 0 && muCur > 0) {
+              /* 同一 λc 法下 ratio 随 μ 单调递增，反求 ratio=1 的 μ 与无支撑长度 */
+              const ratioAtMu = (mu) => {
+                const lam = lamCur * (mu / muCur);
+                const phi = lam <= lamC
+                  ? 1 - (1 / 3) * Math.pow(lam / lamC, 4)
+                  : (() => { const x = lamC / lam; return x * x * (1 - (1 / 3) * Math.pow(x, 4)); })();
+                return phi > 0 ? sigma / (phi * fcd) : Infinity;
+              };
+              let lo = 0.001, hi = muCur;
+              if (ratioAtMu(lo) <= 1) {
+                for (let k = 0; k < 48; k++) {
+                  const mid = (lo + hi) / 2;
+                  if (ratioAtMu(mid) > 1) hi = mid; else lo = mid;
+                }
+                muReq = (lo + hi) / 2;
+                LeffReq = Lcur * (muReq / muCur);
+              }
+            }
+            const secAll = (secDoc.sections || [])
+              .map((s) => ({
+                section_id: s.id, I_min_mm4: Number(s.I_min_mm4), A_mm2: Number(s.A_mm2),
+                provided: !(secDoc.not_provided || []).includes(s.id),
+                family: s.family || null, source: s.source || '', source_kind: s.source_kind || null,
+              }))
+              .filter((s) => s.section_id && Number.isFinite(s.I_min_mm4) && s.I_min_mm4 > 0);
+            const evalSection = (sec) => {
+              const p = planTower({
+                height: c.geom.tower_height_mm, base: c.geom.base_width_mm, top: c.geom.top_width_mm,
+                arm: c.design_values.arm_overhang_mm, layers, bay: 1,
+                section: sec.section_id, screw: c.design_values.screw_count, topology: 'v3',
+              });
+              const lvs = loads.map((lc) => {
+                const r = solveOne(baseCfg, lc, p);
+                if (r.error) return { level: lc.level, label: lc.label, error: r.error, ratio: null, pass: null, verdict: 'fail' };
+                const c3 = c3Of(r);
+                const cs = (r.criteria || []);
+                const decided = cs.filter((x) => x.pass === true || x.pass === false);
+                const nFail = decided.filter((x) => x.pass === false).length;
+                return {
+                  level: lc.level, label: lc.label,
+                  ratio: c3 ? c3.ratio : null,
+                  pass: c3 ? c3.pass : null,
+                  verdict: nFail > 0 ? 'fail' : (decided.length ? 'pass' : 'undecidable'),
+                  c3: c3 ? {
+                    bar_id: c3.bar_id, L_mm: c3.L_mm, lambda: c3.lambda, lambda_c: c3.lambda_c,
+                    sigma_MPa: c3.sigma_MPa, sigma_cr_MPa: c3.sigma_cr_MPa, phi: c3.phi,
+                  } : null,
+                };
+              });
+              const ratios = lvs.map((x) => x.ratio).filter((v) => Number.isFinite(v));
+              const maxRatio = ratios.length ? Math.max(...ratios) : null;
+              const allPass = lvs.every((x) => x.verdict !== 'fail');
+              return {
+                section_id: sec.section_id, I_min_mm4: sec.I_min_mm4, A_mm2: sec.A_mm2,
+                provided: sec.provided, family: sec.family, source: sec.source, source_kind: sec.source_kind,
+                levels: lvs, max_ratio: maxRatio, all_pass: allPass,
+                shortfall: maxRatio != null && maxRatio > 1 ? maxRatio - 1 : 0,
+              };
+            };
+            /* 候选：比当前更强且接近/超过所需 I 的截面，由弱到强逐档实算，命中第一档全过即停 */
+            const requiredFloor = requiredI != null ? requiredI * 0.8 : Icur;
+            let cands = secAll
+              .filter((s) => s.I_min_mm4 >= Math.max(Icur, requiredFloor) && s.section_id !== sectionId)
+              .sort((a, b) => a.I_min_mm4 - b.I_min_mm4);
+            if (!cands.length) {
+              cands = secAll.slice().sort((a, b) => b.I_min_mm4 - a.I_min_mm4).slice(0, 3);
+            }
+            const evaluated = [];
+            let recommended = null;
+            for (const sec of cands) {
+              const ev = evalSection(sec);
+              evaluated.push(ev);
+              if (ev.all_pass) { recommended = ev; break; }
+            }
+            if (!recommended && evaluated.length) {
+              recommended = evaluated.slice().sort((a, b) => {
+                const ar = a.max_ratio == null ? Infinity : a.max_ratio;
+                const br = b.max_ratio == null ? Infinity : b.max_ratio;
+                return ar - br;
+              })[0];
+            }
+            /* 赛题发放截面中的最强档（若当前不是它，补算一次，用于如实说明“发放截面内无解”） */
+            const providedBest = secAll.filter((s) => s.provided).sort((a, b) => b.I_min_mm4 - a.I_min_mm4)[0] || null;
+            let providedBestEval = null;
+            if (providedBest) {
+              if (providedBest.section_id === sectionId) {
+                providedBestEval = {
+                  section_id: sectionId, I_min_mm4: providedBest.I_min_mm4, A_mm2: providedBest.A_mm2,
+                  provided: true, family: providedBest.family, source: providedBest.source, source_kind: providedBest.source_kind,
+                  levels: levels.map((lv) => ({ level: lv.level, label: lv.label, ratio: lv.c3 ? lv.c3.ratio : null, pass: lv.c3 ? lv.c3.pass : null, verdict: lv.verdict })),
+                  max_ratio: ratioGov, all_pass: levels.every((lv) => lv.verdict !== 'fail'),
+                  shortfall: ratioGov > 1 ? ratioGov - 1 : 0,
+                };
+              } else {
+                providedBestEval = evalSection(providedBest);
+              }
+            }
+            improvement = {
+              governing_level: { level: gov.level, label: gov.label, ratio: gov.c3.ratio, c3: gov.c3 },
+              level2: { level: lv2.level, label: lv2.label, ratio: lv2.c3.ratio, c3: lv2.c3 },
+              current_section: sectionId,
+              required: {
+                I_min_mm4: requiredI, I_min_mm4_L2: requiredI_L2,
+                L_eff_max_mm: LeffReq, mu_max: muReq,
+                current_I_min_mm4: Icur, current_L_mm: Lcur,
+                current_lambda: lamCur, lambda_c: lamC, current_mu: muCur,
+                gamma_R: baseCfg.gamma_R,
+              },
+              candidates: evaluated,
+              recommended,
+              provided_best: providedBestEval,
+              note: '口径不变（γ_R / μ / 稳定曲线保持当前值）；仅改截面或计算长度参数后由内核逐级重算。',
+            };
+          }
+        } catch (_) { /* 建议失败不阻塞口径说明 */ }
+
+        /* 挂点间距（从生成的模型 load_nodes 实测，用于数据核对） */
+        let hangSpan = null;
+        try {
+          const ln = (plan.solver.load_nodes || []).map((x) => (typeof x === 'object' && x ? x.id : x));
+          const nodes = plan.solver.nodes || [];
+          const pts = ln.map((nid) => nodes.find((n) => String(n.id) === String(nid))).filter(Boolean);
+          if (pts.length >= 2) hangSpan = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y, pts[0].z - pts[1].z);
+        } catch (_) { /* 不影响主结果 */ }
+        return sendJson(res, 200, {
+          ok: true, case_id: c.id, case_name: c.name, section_id: sectionId,
+          model: {
+            nodes: (plan.solver.nodes || []).length, bars: (plan.solver.bars || []).length,
+            layers, height_mm: c.geom.tower_height_mm, base_mm: c.geom.base_width_mm,
+            top_mm: c.geom.top_width_mm, arm_total_mm: c.geom.arm_total_mm,
+            hang_span_mm: hangSpan, topology: plan.topology && plan.topology.id,
+          },
+          criteria_config: baseCfg,
+          criteria_config_source: caseCfg.source || 'case:values.json#criteria_config',
+          basis: {
+            criterion_id: 'C-3', criterion_name: '压杆稳定（双控）',
+            method: firstC3 ? firstC3.stability_method : (stabResolved && stabResolved.system ? 'lambda_c:' + system : null),
+            system, system_name: sysDoc.name || system,
+            formula: stabDoc.formula || null,
+            source: sysDoc.source || '',
+            caution: sysDoc.caution || '',
+            conservatism: sysDoc.conservatism || '',
+            conservative_factors: sysDoc.conservative_factors || [],
+            criterion_source: c3Def.source || '',
+            criterion_threshold: c3Def.threshold || null,
+            values: firstC3 ? {
+              E_MPa: firstC3.E_MPa, f_k_MPa: firstC3.f_k_MPa, f_cd_MPa: firstC3.f_cd_MPa,
+              gamma_R: baseCfg.gamma_R, mu: baseCfg.euler_mu, lambda_c: firstC3.lambda_c,
+            } : null,
+          },
+          levels, sensitivity, improvement,
+          data_check: c.verification || null,
+        }, headOnly);
       }
-      if (!text) return sendJson(res, 404, { ok:false, error:'case not found: '+id });
-      return sendJson(res, 200, { ok:true, id, name, text_length:text.length, text });
     }
 
     /* ---------- 第1层域判定（D1 · 无 LLM · 字段库驱动 · 结构化可导出） ----------
@@ -793,7 +1175,8 @@ const server = http.createServer(async (req, res) => {
         if (!input) return sendJson(res, 400, { ok: false, error: '缺少 instance_id 或 facts' });
         if (input.status) return sendJson(res, input.status, { ok: false, error: input.error });
         const { buildCards } = require('./cards/build-cards.js');
-        const r = buildCards({ facts: input.facts }, { rootDir: ROOT, values: b.values, contest: b.contest });
+        const stId = b.structure_type || (b.case_id && caseRegistry.getCase(String(b.case_id), ROOT) ? caseRegistry.getCase(String(b.case_id), ROOT).structure_type : undefined);
+        const r = buildCards({ facts: input.facts }, { rootDir: ROOT, values: b.values, contest: b.contest, structure_type: stId });
         return sendJson(res, 200, { ...r, instance_id: input.instance_id, computed_on: 'server' });
       } catch (e) {
         return sendJson(res, 500, { ok: false, error: '卡片装配失败：' + e.message });
@@ -808,17 +1191,113 @@ const server = http.createServer(async (req, res) => {
         if (!input) return sendJson(res, 400, { ok: false, error: '缺少 instance_id 或 facts' });
         if (input.status) return sendJson(res, input.status, { ok: false, error: input.error });
         const { oneClick } = require('./cards/to-model.js');
+        const caseObj = b.case_id ? caseRegistry.getCase(String(b.case_id), ROOT) : null;
+        const stId = b.structure_type || (caseObj ? caseObj.structure_type : undefined);
         const r = oneClick({ facts: input.facts }, {
           rootDir: ROOT,
           values: b.values,
           contest: b.contest,
+          structure_type: stId,
           topology: b.topology,
+          criteria_config: caseObj ? caseObj.criteria_config : undefined,
           solve: b.solve !== false,
           kernel,
         });
         return sendJson(res, 200, { ...r, instance_id: input.instance_id, computed_on: 'server' });
       } catch (e) {
         return sendJson(res, 500, { ok: false, error: '一键生成失败：' + e.message });
+      }
+    }
+
+    /* ---------- 第二条上传路径：约束文档 → 抽出约束 → 落到参数与判据 ----------
+     * POST { filename, base64, mode? } 或 { text, filename }
+     * 分步返回 steps[]：① 读文档（文字层→OCR→VLM）② 相关性分类 ③ 抽约束/参数/判据
+     * 任一步失败返回 422 + { ok:false, step, error, ... }，明确卡在哪一步，不静默降级 */
+    if (p === '/api/constraints/extract' && req.method === 'POST') {
+      const b = await readBody(req);
+      const steps = [];
+      const filename = String(b.filename || 'constraint-doc');
+      let text = typeof b.text === 'string' ? b.text : '';
+      let readInfo = null;
+      if (!text.trim()) {
+        if (!b.base64) return sendJson(res, 400, { ok: false, step: 'input', error: '缺少文件内容（base64）或文本（text）' });
+        let buf;
+        try { buf = Buffer.from(b.base64, 'base64'); } catch { return sendJson(res, 400, { ok: false, step: 'input', error: '文件内容编码无效' }); }
+        if (!buf.length) return sendJson(res, 400, { ok: false, step: 'input', error: '文件为空' });
+        if (buf.length > 25 * 1024 * 1024) return sendJson(res, 400, { ok: false, step: 'input', error: '文件超过 25MB 上限' });
+        try {
+          const { readDocument } = require('./intake/document-reader.js');
+          const r = await readDocument({ buffer: buf, filename, mode: b.mode || 'auto', maxPages: b.maxPages || 6 });
+          readInfo = { method: r.method, quality: r.quality, evidence: r.evidence, pages: r.pages, format: r.format, ok: r.ok };
+          steps.push({ step: 'read', label: '读取文档', status: r.ok ? 'done' : 'failed', method: r.method, chars: (r.text || '').length, quality: r.quality, evidence: r.evidence });
+          if (!r.ok || !(r.text || '').trim()) {
+            return sendJson(res, 422, {
+              ok: false, step: 'read',
+              error: `卡在「读取文档」：${filename} 未读出可用文字（方法 ${r.method}，${(r.text || '').length} 字）`,
+              hint: '扫描件需 OCR / VLM 通道；若为图片型 PDF 请确认 OCR 可用或上传可复制文字的文档',
+              steps, read: readInfo,
+            });
+          }
+          text = r.text;
+          /* 读取成功也落实例仓库（业务生成物） */
+          try {
+            const { createInstance } = require('./intake/instance-store.js');
+            readInfo.instance_pending = true;
+          } catch (_) { /* 实例仓库失败不阻塞抽取，下面记录 */ }
+        } catch (e) {
+          steps.push({ step: 'read', label: '读取文档', status: 'failed', error: e.message });
+          return sendJson(res, 422, { ok: false, step: 'read', error: '卡在「读取文档」：' + e.message, steps });
+        }
+      } else {
+        steps.push({ step: 'read', label: '读取文档', status: 'done', method: 'text', chars: text.length });
+      }
+
+      const { classifyConstraintDoc } = require('./intake/doc-classifier.js');
+      const classification = classifyConstraintDoc(text, { rootDir: ROOT });
+      steps.push({ step: 'classify', label: '约束文档相关性', status: classification.is_constraint_doc ? 'done' : 'failed', score: classification.score, hits: classification.hits, note: classification.note });
+      if (!classification.is_constraint_doc) {
+        return sendJson(res, 422, {
+          ok: false, step: 'classify',
+          error: `卡在「约束文档相关性」：命中 ${classification.hits.length}/${classification.total_keywords}（相似度 ${classification.score}，阈值 ${classification.threshold}），不像约束文档`,
+          classification, steps,
+        });
+      }
+
+      try {
+        const { extractFromText } = require('./param/constraint-extract.js');
+        const ex = extractFromText(text, { filename });
+        steps.push({ step: 'extract', label: '抽出约束与参数', status: ex.ok ? 'done' : 'failed', fields_count: ex.fields_count, constraints: ex.constraints.length, criteria: ex.criteria.length });
+        if (!ex.ok) {
+          return sendJson(res, 422, { ok: false, step: 'extract', error: '卡在「抽出约束与参数」：未识别到任何约束或参数（字段库别名 0 命中）', steps, classification });
+        }
+        /* 落实例仓库（同一套编号规则；facts 用抽到的参数供卡片装配） */
+        let instance = null;
+        try {
+          const { createInstance } = require('./intake/instance-store.js');
+          const facts = {};
+          const pv = ex.params.vars || {};
+          if (pv.tower_height_mm != null) facts.tower_height_mm = { present: true, value: pv.tower_height_mm };
+          if (pv.base_width_mm != null) facts.base_width_mm = { present: true, value: pv.base_width_mm };
+          if (pv.top_width_mm != null) facts.top_width_mm = { present: true, value: pv.top_width_mm };
+          if (pv.arm_overhang_mm != null) facts.arm_overhang_mm = { present: true, value: pv.arm_overhang_mm };
+          if (pv.section_id) facts.section_id = { present: true, value: pv.section_id };
+          if (pv.screw_count != null) facts.screw_count = { present: true, value: pv.screw_count };
+          const pm = ex.params.material || {};
+          for (const k of ['E_GPa', 'density_g_cm3', 'tensile_MPa', 'compressive_MPa']) if (pm[k] != null) facts[k] = { present: true, value: pm[k] };
+          if (b.base64) {
+            const buf = Buffer.from(b.base64, 'base64');
+            instance = createInstance({ rootDir: ROOT, filename, buffer: buf, readResult: readInfo || { method: 'text', quality: { total: text.length } }, classification, facts, unresolved: ex.unresolved });
+          }
+        } catch (e) { instance = { ok: false, error: e.message }; }
+        steps.push({ step: 'instance', label: '落实例仓库', status: instance && instance.ok ? 'done' : 'skipped', instance_id: instance && instance.instance_id || null, error: instance && instance.error });
+        return sendJson(res, 200, {
+          ok: true, filename, steps, classification, instance_id: instance && instance.instance_id || null,
+          ...ex, computed_on: 'server',
+          provenance: { driver: 'server/param/constraint-extract.js', steps: steps.map((s) => s.step + ':' + s.status), instance_id: instance && instance.instance_id || null },
+        });
+      } catch (e) {
+        steps.push({ step: 'extract', label: '抽出约束与参数', status: 'failed', error: e.message });
+        return sendJson(res, 500, { ok: false, step: 'extract', error: '卡在「抽出约束与参数」：' + e.message, steps, classification });
       }
     }
 
@@ -909,8 +1388,15 @@ const server = http.createServer(async (req, res) => {
     /* 扫描件 OCR：tesseract.js 本地识别（无外部 API/密钥），识别结果为草稿须人工核对 */
     if (p === '/api/intake/ocr' && req.method === 'POST') {
       const b = await readBody(req);
-      if (!b.base64) return sendJson(res, 400, { error: '缺少 base64' });
       if (!ocr.ocrAvailable()) return sendJson(res, 503, { error: 'OCR 引擎未安装（tesseract.js）', hint: 'npm i tesseract.js' });
+      /* 未提供扫描件时如实回能力状态（不是伪造 OCR 结果），供控制台卡片做能力探针 */
+      if (!b.base64) {
+        return sendJson(res, 200, {
+          ok: true, status: 'no_input', ocr_available: true,
+          note: '未提供扫描件（base64）；OCR 引擎可用，提供 PDF / 图片后执行识别',
+          computed_on: 'server',
+        });
+      }
       try {
         const buf = Buffer.from(b.base64, 'base64');
         const docReader = require('./intake/document-reader.js');
@@ -1260,19 +1746,19 @@ const server = http.createServer(async (req, res) => {
     /* 离线证据包：三层 JSON + 计算内核 + 离线重跑脚本 + README 打成 zip。
      * 评委断网、服务器关闭时可解压后 node rerun.js 自行复算并核对数字。 */
     if (p === '/api/evidence/package.zip' && (req.method === 'GET' || headOnly)) {
+      const u = new URL(req.url, 'http://local');
+      const caseId = u.searchParams.get('case') || null;
       let zip;
       try {
-        zip = buildOfflinePackage();
+        zip = buildOfflinePackage(caseId);
       } catch (e) {
-        return sendJson(res, 409, {
-          ok: false,
-          error: '离线包依赖的旧结果已归档，待本次运行产出新结果后再打包：' + e.message,
-        });
+        return sendJson(res, 500, { ok: false, error: '离线证据包生成失败：' + e.message });
       }
+      const fname = 'tower-evidence-offline-' + String(caseId || 'case').replace(/[^\w.-]/g, '') + '.zip';
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Length': zip.length,
-        'Content-Disposition': 'attachment; filename="tower-evidence-offline-v3-mat.zip"',
+        'Content-Disposition': `attachment; filename="${fname}"`,
         'Cache-Control': 'no-store',
         'Access-Control-Allow-Origin': '*',
       });
@@ -1455,7 +1941,7 @@ const server = http.createServer(async (req, res) => {
           }));
         } catch (_) { /* 无案例取值文件时不出证据表，不编造 */ }
         const images = [];
-        const page6 = path.join(ROOT, 'single-source/pages/page-06.png');
+        const page6 = path.join(ROOT, 'server/data/cases/hehai-2026-tower/pages-page-06.png');
         if (fs.existsSync(page6)) images.push({ label: '赛题原件第 6 页 · 正投影侧视图', note: '仅作原文对照；结构投影见上图', path: page6 });
         const docx = buildCalcBookDocx(t, {
           title: '输电塔结构计算书',
@@ -1629,7 +2115,8 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/case/derived' && (req.method === 'GET' || headOnly)) {
       const u = new URL(req.url, 'http://local');
-      const id = String(u.searchParams.get('case') || 'hehai-2026-tower').replace(/[^\w.-]/g, '');
+      const defCase = caseRegistry.getCase(null, ROOT);
+      const id = String(u.searchParams.get('case') || (defCase && defCase.id) || '').replace(/[^\w.-]/g, '');
       const file = path.join(__dirname, 'data', 'cases', id, 'derived_params.json');
       try {
         if (!fs.existsSync(file)) return sendJson(res, 404, { ok: false, error: '该案例尚无推导参数：' + id });
@@ -1718,7 +2205,7 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     const shownHost = (HOST === '0.0.0.0' || HOST === '::') ? '127.0.0.1' : HOST;
     console.log(`[tower] Node 计算服务启动 http://${shownHost}:${PORT}`);
-    console.log('[tower] 工作顺序：① 要求解读 / → ② 三维设计台 /design.html → ③ 生成器解剖 /generator.html → ④ 原件逐页 /reader.html');
+    console.log('[tower] 唯一入口：工作台 / （三路径卡：上传计算书 / 内置案例 / 从零设计）· 控制台 /console · 原件 /reader · 校验 /vv-report');
     console.log(`[tower] 静态目录 ${PUBLIC}`);
     console.log('[tower] API: /api/health /api/schema /api/solve /api/design/simulate /api/parse/* /api/requirement/*');
     console.log('[tower] Supabase 接管: /api/supabase/{config,health,probe,invoke,solve,route} · 模块 ' + supaBridge.VERSION + ' · 服务端敏感密钥 ' + (supaBridge.secretLoaded ? '已从 .env 载入（不下发浏览器）' : '未配置（走公开直调）'));

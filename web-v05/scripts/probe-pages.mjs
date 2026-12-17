@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import JSZip from 'jszip';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const PDF = path.resolve(ROOT, '../single-source/original.pdf');
-const DOCX = path.resolve(ROOT, '../single-source/original.docx');
+const PDF = path.resolve(ROOT, '../server/data/cases/hehai-2026-tower/original.pdf');
+const DOCX = path.resolve(ROOT, '../server/data/cases/hehai-2026-tower/original.docx');
 
 /* ---------- DOCX media 清单 ---------- */
 const zip = await JSZip.loadAsync(fs.readFileSync(DOCX));

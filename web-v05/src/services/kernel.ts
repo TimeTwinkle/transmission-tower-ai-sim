@@ -38,6 +38,16 @@ export type SimResult = {
   meta?: { evidence_note?: string; model?: Record<string, unknown> };
   /** 本次实算实际走的通道（UI 必须显式展示，禁止静默降级） */
   via?: string;
+  /** 结果出处（内核指纹 / 计算时间 / 通道）——由服务端统一注入 */
+  provenance?: Provenance;
+};
+
+export type Provenance = {
+  kernel_sha?: string;
+  kernel_file?: string;
+  computed_at?: string;
+  channel?: string;
+  service?: string;
 };
 
 export type Criterion = {
@@ -51,6 +61,10 @@ export type Criterion = {
   limit?: number | null;
   undecidable?: boolean;
   note?: string;
+  /** 不可判定时缺失的 L1 输入名（界面逐项展示） */
+  missing_inputs?: string[];
+  /** 判据计算明细（C-3 等：λ、φ、σ、σ_cr、控制杆 id） */
+  inputs_trace?: Record<string, unknown>;
 };
 
 export type SolveResult = {
@@ -62,6 +76,8 @@ export type SolveResult = {
   meta?: { failure_sequence?: string[]; model?: Record<string, unknown> };
   /** 本次实算实际走的通道（UI 必须显式展示，禁止静默降级） */
   via?: string;
+  /** 结果出处（内核指纹 / 计算时间 / 通道）——由服务端统一注入 */
+  provenance?: Provenance;
 };
 
 const CLOUD_ENDPOINT = 'https://rivhytrowwwdmdylghvn.supabase.co/functions/v1/tower-solve';
@@ -101,23 +117,7 @@ export async function detectKernel(): Promise<'local' | 'cloud'> {
   return 'cloud';
 }
 
-/* 赛题材料（竹）默认值；上传计算书后被抽取结果覆盖 */
-export const DEFAULT_MATERIAL: Material = {
-  E_GPa: 6,
-  density_g_cm3: 0.8,
-  poisson_ratio: 0.3,
-  tensile_MPa: 60,
-  compressive_MPa: 30,
-};
-
-export const DEFAULT_VARS: DesignVars = {
-  taper_ratio: 0.125,
-  arm_overhang_mm: 200, // 250 − 50（横担高处塔身半宽）
-  arm_height_mm: 85,
-  section_id: '2x2',
-  screw_count: 8,
-};
-
+/* 截面清单是通用参考项（来自内核 schema），不是赛题参数；赛题/案例数值只从服务端数据源读取。 */
 export const SECTION_OPTIONS = [
   { id: '2x2', label: '2×2 竹条' },
   { id: '3x3', label: '3×3 竹条' },
@@ -126,15 +126,27 @@ export const SECTION_OPTIONS = [
   { id: 'bark_double', label: '双层竹皮' },
 ];
 
-function criteriaConfig(screwCount: number) {
-  return {
+export type CriteriaOverrides = Record<string, unknown>;
+
+function criteriaConfig(screwCount: number, overrides?: CriteriaOverrides) {
+  const base = {
     gamma_m: 1.5,
     euler_mu: 1.0,
     gamma_R: 1.5,
     screw_count: screwCount,
     screws_per_foot: screwCount,
-    stability: { system: 'bamboo_custom', method: 'lambda_c' },
+    stability: { system: 'bamboo_custom', method: 'lambda_c' } as Record<string, unknown>,
   };
+  if (!overrides) return base;
+  const o = { ...overrides } as Record<string, unknown>;
+  const stab = o.stability && typeof o.stability === 'object'
+    ? { ...base.stability, ...(o.stability as Record<string, unknown>) }
+    : base.stability;
+  delete o.stability;
+  const merged = { ...base, ...o, stability: stab } as typeof base;
+  /* 约束文档落到判据：螺钉数同时作用于 screw_count / screws_per_foot */
+  if (o.screw_count != null && o.screws_per_foot == null) merged.screws_per_foot = Number(o.screw_count);
+  return merged;
 }
 
 async function post<T>(endpoint: string, path: string, body: unknown, signal?: AbortSignal, retry = 1): Promise<T> {
@@ -182,7 +194,7 @@ async function viaBoth<T extends { ok?: boolean; error?: string }>(
 }
 
 /* ---------- 参数通道 ---------- */
-function paramBody(vars: DesignVars, material: Material, kgLeft: number, kgRight: number) {
+function paramBody(vars: DesignVars, material: Material, kgLeft: number, kgRight: number, criteria?: CriteriaOverrides) {
   return {
     schema_version: '1.0',
     case_id: 'v05-live',
@@ -190,21 +202,21 @@ function paramBody(vars: DesignVars, material: Material, kgLeft: number, kgRight
     source: 'v05_web',
     structure: { preset: 'transmission_tower', design_variables: vars },
     material,
-    criteria_config: criteriaConfig(vars.screw_count),
+    criteria_config: criteriaConfig(vars.screw_count, criteria),
     custom_loads: { kg_left: kgLeft, kg_right: kgRight, hold_s: 10, label: 'L2 不对称' },
   };
 }
 
-export function simulateTower(vars: DesignVars, kgLeft = 4, kgRight = 2, material: Material = DEFAULT_MATERIAL, signal?: AbortSignal) {
-  return viaBoth<SimResult>('/api/design/simulate', '/simulate', paramBody(vars, material, kgLeft, kgRight), signal);
+export function simulateTower(vars: DesignVars, kgLeft: number, kgRight: number, material: Material, signal?: AbortSignal, criteria?: CriteriaOverrides) {
+  return viaBoth<SimResult>('/api/design/simulate', '/simulate', paramBody(vars, material, kgLeft, kgRight, criteria), signal);
 }
 
-export function solveTower(vars: DesignVars, kgLeft = 4, kgRight = 2, material: Material = DEFAULT_MATERIAL, signal?: AbortSignal) {
-  return viaBoth<SolveResult>('/api/solve', '/solve', paramBody(vars, material, kgLeft, kgRight), signal);
+export function solveTower(vars: DesignVars, kgLeft: number, kgRight: number, material: Material, signal?: AbortSignal, criteria?: CriteriaOverrides) {
+  return viaBoth<SolveResult>('/api/solve', '/solve', paramBody(vars, material, kgLeft, kgRight, criteria), signal);
 }
 
 /* ---------- 结构通道（手改几何真求解） ---------- */
-function structureBody(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number) {
+function structureBody(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number, criteria?: CriteriaOverrides) {
   const fixed = model.nodes.filter((n) => n.fixed).map((n) => n.id);
   const loads = model.nodes.filter((n) => n.hang).map((n) => ({ id: n.id }));
   return {
@@ -221,15 +233,15 @@ function structureBody(model: Model, material: Material, kgLeft: number, kgRight
       design_variables: { screw_count: screwCount },
     },
     material,
-    criteria_config: criteriaConfig(screwCount),
+    criteria_config: criteriaConfig(screwCount, criteria),
     custom_loads: { kg_left: kgLeft, kg_right: kgRight, hold_s: 10, label: 'L2 不对称' },
   };
 }
 
-export function simulateStructure(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number, signal?: AbortSignal) {
-  return viaBoth<SimResult>('/api/design/simulate', '/simulate', structureBody(model, material, kgLeft, kgRight, screwCount), signal);
+export function simulateStructure(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number, signal?: AbortSignal, criteria?: CriteriaOverrides) {
+  return viaBoth<SimResult>('/api/design/simulate', '/simulate', structureBody(model, material, kgLeft, kgRight, screwCount, criteria), signal);
 }
 
-export function solveStructure(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number, signal?: AbortSignal) {
-  return viaBoth<SolveResult>('/api/solve', '/solve', structureBody(model, material, kgLeft, kgRight, screwCount), signal);
+export function solveStructure(model: Model, material: Material, kgLeft: number, kgRight: number, screwCount: number, signal?: AbortSignal, criteria?: CriteriaOverrides) {
+  return viaBoth<SolveResult>('/api/solve', '/solve', structureBody(model, material, kgLeft, kgRight, screwCount, criteria), signal);
 }

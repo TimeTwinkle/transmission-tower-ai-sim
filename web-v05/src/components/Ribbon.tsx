@@ -15,31 +15,31 @@ export default function Ribbon({
   const cur = tabs.find((t) => t.key === active) ?? tabs[0];
 
   return (
-    <div className="order-1 shrink-0 border-b border-hairline bg-white">
-      <div className="flex h-[30px] items-stretch">
-        <div className="flex items-stretch">
+    <div className="order-1 min-w-0 shrink-0 border-b border-hairline bg-white">
+      <div className="flex min-h-[38px] flex-wrap items-stretch">
+        <div className="flex min-w-0 items-stretch">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setActive(t.key)}
-              className={`relative px-3 text-[12px] transition ${active === t.key ? 'font-semibold text-ink' : 'text-sub hover:text-ink'}`}
+              className={`relative px-4 text-[14px] transition-colors duration-150 ${active === t.key ? 'font-semibold text-ink' : 'text-sub hover:text-ink'}`}
             >
               {t.label}
-              {active === t.key && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-t bg-action" />}
+              {active === t.key && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-t bg-action ui-anim-fade" />}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2 pr-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 pr-2">
           {hint}
           {right}
         </div>
       </div>
 
-      <div className="flex h-[50px] items-stretch gap-3 overflow-x-auto border-t border-hairline px-2">
+      <div className="flex min-h-[52px] flex-wrap items-stretch gap-x-3 gap-y-1 border-t border-hairline px-3 py-1.5">
         {cur?.groups.map((g, i) => (
-          <div key={g.label + i} className="flex shrink-0 flex-col justify-center gap-0.5 border-r border-hairline pr-3 last:border-r-0">
-            <span className="select-none pl-1 text-[9px] uppercase tracking-[0.08em] text-faint">{g.label}</span>
-            <div className="flex items-center gap-1">{g.children}</div>
+          <div key={g.label + i} className="flex max-w-full shrink-0 flex-col justify-center gap-1 border-r border-hairline pr-3 last:border-r-0">
+            <span className="select-none pl-1 text-[10.5px] uppercase tracking-[0.09em] text-faint">{g.label}</span>
+            <div className="flex flex-wrap items-center gap-1">{g.children}</div>
           </div>
         ))}
       </div>
@@ -54,6 +54,7 @@ const PATHS: Record<string, string> = {
   redo: 'M13 7h3v-3M16 7a8 8 0 1 0 1 7',
   trash: 'M4 6h12M7 6V4h6v2M6 6l1 12h6l1-12',
   import: 'M10 3v9m0 0 3-3m-3 3L7 9M4 15v3h12v-3',
+  doc: 'M5 3h7l3 3v11H5V3Zm7 0v3h3M7 9h6M7 12h6M7 15h4',
   bolt: 'M11 3 4 12h5l-1 7 7-9h-5l1-7Z',
   grid: 'M3 8h14M3 12h14M8 3v14M12 3v14',
   cube: 'M10 3l6 3.5v7L10 17l-6-3.5v-7L10 3Zm0 0v7m6-3.5-6 3.5-6-3.5',
@@ -63,6 +64,13 @@ const PATHS: Record<string, string> = {
   expand: 'M4 7V4h3M16 7V4h-3M4 13v3h3m9-3v3h-3',
   check: 'M4 10l4 4 8-9',
   layers: 'M10 3 3 7l7 4 7-4-7-4Zm-7 8 7 4 7-4',
+  search: 'M8.5 3a5.5 5.5 0 1 0 3.4 9.8l4.6 4.7 1.5-1.5-4.6-4.6A5.5 5.5 0 0 0 8.5 3Z',
+  chevronDown: 'M5 8l5 5 5-5',
+  chevronLeft: 'M12 4l-6 6 6 6',
+  chevronRight: 'M8 4l6 6-6 6',
+  panelLeft: 'M3 4h14v12H3V4Zm5 0v12',
+  panelRight: 'M3 4h14v12H3V4Zm9 0v12',
+  upload: 'M10 14V4m0 0L6 8m4-4 4 4M4 16h12',
 };
 
 export function Ico({ name, size = 14 }: { name: keyof typeof PATHS | string; size?: number }) {
@@ -75,7 +83,7 @@ export function Ico({ name, size = 14 }: { name: keyof typeof PATHS | string; si
   );
 }
 
-/* 命令按钮：24px 高，图标 + 文字；激活态用底色，不用大圆角 */
+/* 命令按钮：32px 高，图标 + 文字；激活态用底色，不用大圆角 */
 export function Cmd({
   children, onClick, active, disabled, title, danger, icon,
 }: { children?: ReactNode; onClick?: () => void; active?: boolean; disabled?: boolean; title?: string; danger?: boolean; icon?: string }) {
@@ -84,7 +92,7 @@ export function Cmd({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] px-1.5 text-[12px] transition ${
+      className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2 text-[14px] transition-colors duration-150 ${
         active ? 'bg-actionSoft font-medium text-action' : danger ? 'text-warn hover:bg-red-50' : 'text-sub hover:bg-canvas hover:text-ink'
       } disabled:opacity-35`}
     >

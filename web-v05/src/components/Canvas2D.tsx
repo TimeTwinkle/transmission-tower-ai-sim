@@ -6,22 +6,22 @@ import { heat } from '../model/color';
 import type { Model, ModelNode, Selection, ViewState } from '../model/types';
 
 const COLOR = {
-  bg: '#0b1220',
-  grid: '#162031',
-  gridMajor: '#1f2c3f',
+  bg: '#f6f7f9',
+  grid: '#e5e9f0',
+  gridMajor: '#d5dbe5',
   bar: {
-    column: '#93a4bb',
-    ring: '#6b7c93',
-    brace: '#4a5a70',
-    arm_cone: '#38bdf8',
-    arm_tie: '#7dd3fc',
+    column: '#94a3b8',
+    ring: '#64748b',
+    brace: '#475569',
+    arm_cone: '#0284c7',
+    arm_tie: '#38bdf8',
   } as Record<string, string>,
-  node: '#cbd5e1',
-  fixed: '#34d399',
-  hang: '#fbbf24',
-  selected: '#60a5fa',
-  dim: '#5b6b80',
-  text: '#8ea1b8',
+  node: '#64748b',
+  fixed: '#059669',
+  hang: '#d97706',
+  selected: '#2563eb',
+  dim: '#94a3b8',
+  text: '#475569',
 };
 
 type Props = {
@@ -112,17 +112,17 @@ export default function Canvas2D({
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    /* 径向景深：让塔从背景里浮起来（参考 Apple 产品页暗场打光） */
+    /* 浅色现代底：中心微亮，避免纯白刺眼 */
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 60, w * 0.5, h * 0.52, Math.max(w, h) * 0.78);
-    bg.addColorStop(0, '#111d30');
-    bg.addColorStop(0.55, '#0c1524');
-    bg.addColorStop(1, '#070c15');
+    bg.addColorStop(0, '#ffffff');
+    bg.addColorStop(0.55, '#f6f7f9');
+    bg.addColorStop(1, '#eef1f5');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
     const proj = buildProjector(w, h);
     if (!proj) {
-      ctx.fillStyle = '#3b4b60';
+      ctx.fillStyle = '#64748b';
       ctx.font = '500 13px ui-sans-serif, system-ui';
       ctx.textAlign = 'center';
       ctx.fillText('画布空白 · 先在左侧完成配置并生成结构', w / 2, h / 2);
@@ -202,13 +202,13 @@ export default function Canvas2D({
           : n.fixed ? COLOR.fixed : n.hang ? COLOR.hang : COLOR.node;
       ctx.fill();
       if (sel) {
-        ctx.strokeStyle = 'rgba(96,165,250,.35)';
+        ctx.strokeStyle = 'rgba(37,99,235,.28)';
         ctx.lineWidth = 6;
         ctx.stroke();
       }
-      /* 悬停捕捉：CAD 端点捕捉黄色方框（鼠标优先于肉眼找点） */
+      /* 悬停捕捉：CAD 端点捕捉琥珀方框（鼠标优先于肉眼找点） */
       if (hoverId.current === n.id && !sel) {
-        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 1.4;
         ctx.strokeRect(p.x - 8, p.y - 8, 16, 16);
       }
@@ -228,7 +228,7 @@ export default function Canvas2D({
     for (const yy of [topY.y, baseY.y]) {
       ctx.beginPath(); ctx.moveTo(leftX - 4, yy); ctx.lineTo(leftX + 4, yy); ctx.stroke();
     }
-    ctx.font = '500 11px ui-monospace, Consolas, monospace';
+    ctx.font = '500 13px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(`${Math.round(maxZ)}`, leftX - 13, (topY.y + baseY.y) / 2);
 

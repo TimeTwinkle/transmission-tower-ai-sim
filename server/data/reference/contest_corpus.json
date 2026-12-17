@@ -11,7 +11,7 @@
     {
       "id": "hehai-2026-tower",
       "title": "河海大学第十九届奇思妙想结构竞赛 · 输电塔模型设计与加载",
-      "local": "single-source/original.docx",
+      "local": "server/data/cases/hehai-2026-tower/original.docx",
       "text_layer": true,
       "chars": 3419,
       "status": "可用（DOCX 正文）",

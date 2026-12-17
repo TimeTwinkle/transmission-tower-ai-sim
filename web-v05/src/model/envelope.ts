@@ -29,7 +29,7 @@ export function emptyEnvelope(): Envelope {
   return {
     heightMm: 0, baseHalfMm: 0, topHalfMm: 0,
     armZmm: 0, armHeightMm: 0, armHalfMm: 0,
-    levels: 4, section: '',
+    levels: 0, section: '',
     source: {}, warnings: [],
   };
 }
@@ -61,7 +61,7 @@ export function envelopeFromExtraction(res: ExtractResult | null, prev?: Envelop
     armZmm: armZ ?? base.armZmm,
     armHeightMm: armThick ?? base.armHeightMm,
     armHalfMm: armHalf ?? base.armHalfMm,
-    levels: levels ?? base.levels,
+    levels: levels ?? (base.levels > 0 ? base.levels : 4),
     section: section ?? base.section,
     source,
     warnings,
@@ -122,7 +122,7 @@ export function envelopeFromModel(model: { nodes: Array<{ x: number; y: number; 
     baseHalfMm: Math.round(halfOf(atBase)),
     topHalfMm: Math.round(halfOf(atTop)),
     armZmm: Math.round(armZ),
-    armHeightMm: vars.arm_height_mm,
+    armHeightMm: Number.isFinite(vars.arm_height_mm) ? vars.arm_height_mm : 0,
     armHalfMm: Math.round(armHalf),
     levels: 4,
     section: vars.section_id,

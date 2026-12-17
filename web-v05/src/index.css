@@ -2,18 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===========================================================================
+ * 视觉层级规则（2026-12-18 第六阶段）
+ * 1) 主操作：大（36–40px）、实心 action、每个上下文只出现一个
+ * 2) 分组容器：可折叠卡片（chevron 收起/展开），不铺成一排同款小横条
+ * 3) 参数细节：下三角 disclosure（▾ 展开 / ▸ 收起），用于次级信息
+ * 4) 状态与单位：小（11–13px）、弱化（faint/sub）、等宽数字，不抢主内容
+ * 颜色语义：通过=ok / 未过=warn / 不可判定=undecided / 警告=caution / 中性=neutral
+ * 动效：150–180ms、ease-out，只做透明度与 2–6px 位移，不遮挡、不阻断
+ * ======================================================================== */
+:root {
+  --ui-ink: #1d1d1f;
+  --ui-sub: #6e6e73;
+  --ui-faint: #86868b;
+  --ui-line: #e8e8ed;
+  --ui-line-strong: #d2d2d7;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #fbfbfd;
+  --ui-canvas: #f4f5f7;
+  --ui-action: #0071e3;
+  --ui-action-hover: #0077ed;
+  --ui-action-soft: #e8f2fd;
+  --ui-ok: #1a7f37;
+  --ui-ok-soft: #e9f6ee;
+  --ui-fail: #b3261e;
+  --ui-fail-soft: #fdeceb;
+  --ui-caution: #9a6700;
+  --ui-caution-soft: #fff6e0;
+  --ui-undecided: #6e6e73;
+  --ui-undecided-soft: #f1f2f4;
+  --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-fast: 150ms;
+  --ui-mid: 170ms;
+}
+
 html,
 body,
 #root {
   height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 桌面端：滚动条隐藏但滚轮/键盘仍可用（"滑得动但看不见滑"） */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 body {
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
-  color: #1d1d1f;
-  background: #f5f5f7;
+  color: var(--ui-ink);
+  background: var(--ui-canvas);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -30,34 +78,236 @@ body {
   background-size: 28px 28px;
 }
 
-/* 细滚动条 */
+/* 滚动区：保留滚轮/键盘滚动能力，视觉上不显示滚动条 */
+.thin-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
 .thin-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.thin-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.16);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-.thin-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  width: 0;
+  height: 0;
+  display: none;
 }
 
-/* 数值输入统一外观 */
+/* 数值输入统一外观（base 字号 16px） */
 .field {
   width: 100%;
-  border: 1px solid #d2d2d7;
+  border: 1px solid var(--ui-line-strong);
   background: #fff;
   border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 13px;
+  padding: 8px 12px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease);
 }
 .field:focus {
-  border-color: #0071e3;
+  border-color: var(--ui-action);
   box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+}
+
+/* 入口四路径卡：<1600 两列（2×2），≥1600 四列并排，避免 3+1 失衡
+ * （1440 带双侧停靠栏时画布约 690px，四列会把「上传约束文档」标题挤出卡片，故四列阈值取 1600）
+ * 等高：行高统一 1fr + 卡片 h-full；窄屏 560 以下单列，标题始终不断行 */
+.ui-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: 12px;
+}
+@media (min-width: 1600px) {
+  .ui-entry-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ui-entry-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- 语义色：只按真实状态使用，不做装饰 ---------- */
+.ui-tone-pass { color: var(--ui-ok); background: var(--ui-ok-soft); border-color: #c6e6d1; }
+.ui-tone-fail { color: var(--ui-fail); background: var(--ui-fail-soft); border-color: #f3c6c2; }
+.ui-tone-undecided { color: var(--ui-undecided); background: var(--ui-undecided-soft); border-color: var(--ui-line); }
+.ui-tone-warn { color: var(--ui-caution); background: var(--ui-caution-soft); border-color: #f0dba6; }
+.ui-tone-neutral { color: var(--ui-sub); background: var(--ui-surface-2); border-color: var(--ui-line); }
+
+/* ---------- 按钮：主操作大而明确，次级动作克制 ---------- */
+.ui-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--ui-action);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.22);
+  transition: background var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+}
+.ui-btn-primary:hover { background: var(--ui-action-hover); }
+.ui-btn-primary:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+
+.ui-btn-primary-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--ui-action);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.2);
+  transition: background var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+}
+.ui-btn-primary-sm:hover { background: var(--ui-action-hover); }
+.ui-btn-primary-sm:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+
+.ui-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ui-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color var(--ui-fast) var(--ui-ease), background var(--ui-fast) var(--ui-ease), color var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+}
+.ui-btn-secondary:hover { border-color: #b8b8bf; background: var(--ui-surface-2); }
+.ui-btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ui-btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 113, 227, 0.32);
+  border-radius: 9px;
+  background: var(--ui-action-soft);
+  color: var(--ui-action);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color var(--ui-fast) var(--ui-ease), background var(--ui-fast) var(--ui-ease), opacity var(--ui-fast) var(--ui-ease);
+}
+.ui-btn-soft:hover { border-color: var(--ui-action); background: #dcebfb; }
+.ui-btn-soft:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- 分组容器：白卡片 + 折叠 chevron ---------- */
+.ui-card {
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+.ui-card-soft {
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+}
+
+/* ---------- 参数细节：下三角 disclosure ---------- */
+details.ui-details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+details.ui-details > summary::-webkit-details-marker { display: none; }
+details.ui-details > summary::before {
+  content: '▾';
+  display: inline-block;
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ui-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--ui-fast) var(--ui-ease);
+}
+details.ui-details[open] > summary::before { transform: none; }
+details.ui-details[open] > .ui-details-body { animation: ui-section-in var(--ui-fast) var(--ui-ease) both; }
+
+/* ---------- 克制动效（≤180ms，只做透明度/轻微位移） ---------- */
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ui-panel-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-section-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-dialog-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+.ui-anim-fade { animation: ui-fade-in var(--ui-fast) var(--ui-ease) both; }
+.ui-anim-panel { animation: ui-panel-in var(--ui-mid) var(--ui-ease) both; }
+.ui-anim-section { animation: ui-section-in var(--ui-fast) var(--ui-ease) both; }
+.ui-anim-dialog { animation: ui-dialog-in var(--ui-mid) var(--ui-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 手机 375：三栏改为「画布在上、配置/结果在下」纵向滚动，不糊成一团 */
+@media (max-width: 767px) {
+  [data-page="workbench"] [data-dock] {
+    width: 100% !important;
+    height: auto;
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid #e8e8ed;
+  }
+  [data-page="workbench"] [data-dock] > div[class*="cursor-col-resize"] {
+    display: none;
+  }
+  [data-page="workbench"] [data-dock][data-collapsed="1"] {
+    flex-direction: row;
+    height: 48px;
+    align-items: stretch;
+  }
+  [data-page="workbench"] [data-dock][data-collapsed="1"] button:first-child {
+    width: 48px;
+    height: 48px;
+    border-bottom: 0;
+    border-right: 1px solid #e8e8ed;
+  }
+  [data-page="workbench"] [data-dock][data-collapsed="1"] button:last-child {
+    writing-mode: horizontal-tb !important;
+    flex: 1;
+    padding: 0 12px;
+    justify-content: flex-start;
+  }
+  [data-page="workbench"] .thin-scroll {
+    overflow-y: visible;
+  }
+  [data-page="workbench"] .field {
+    min-height: 44px;
+  }
 }

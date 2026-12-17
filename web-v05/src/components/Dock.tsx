@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Ico } from './Ribbon';
 
 /* Dock —— 工程软件式侧栏停靠
  * 解决旧版三个硬伤：
@@ -11,7 +12,7 @@ export type DockProps = {
   side: 'left' | 'right';
   title: string;
   badge?: ReactNode;
-  icon: string;
+  icon?: string;
   width: number;
   min?: number;
   max?: number;
@@ -22,7 +23,7 @@ export type DockProps = {
 };
 
 export default function Dock({
-  side, title, badge, icon, width, min = 240, max = 620, onWidth, collapsed, onCollapsed, children,
+  side, title, badge, width, min = 240, max = 620, onWidth, collapsed, onCollapsed, children,
 }: DockProps) {
   const dragging = useRef(false);
   const startX = useRef(0);
@@ -51,23 +52,28 @@ export default function Dock({
     try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch (_) { /* 指针已释放 */ }
   }, []);
 
+  const iconName = side === 'left' ? 'panelLeft' : 'panelRight';
+  /* 窄桌面自适应：用户拖出的宽度不超视口 27–28%，保证 1100 宽下中栏仍有 490px 以上 */
+  const adaptiveWidth = `min(${Math.round(width)}px, ${side === 'left' ? '27vw' : '28vw'})`;
+
   if (collapsed) {
     return (
-      <div data-dock={side} data-collapsed="1" className={`relative flex w-[34px] shrink-0 flex-col items-center border-hairline bg-white ${side === 'left' ? 'border-r' : 'border-l'}`}>
+      <div data-dock={side} data-collapsed="1" className={`relative flex w-[44px] shrink-0 flex-col items-center border-hairline bg-white ${side === 'left' ? 'border-r' : 'border-l'}`}>
         <button
           onClick={() => onCollapsed(false)}
           title={`展开${title}`}
-          className="flex h-10 w-full items-center justify-center border-b border-hairline text-[13px] text-sub transition hover:bg-canvas hover:text-ink"
+          aria-label={`展开${title}`}
+          className="flex h-12 w-full items-center justify-center border-b border-hairline text-sub transition-colors duration-150 hover:bg-actionSoft hover:text-action"
         >
-          {side === 'left' ? '›' : '‹'}
+          <Ico name={side === 'left' ? 'chevronRight' : 'chevronLeft'} size={16} />
         </button>
         <button
           onClick={() => onCollapsed(false)}
           title={`展开${title}`}
-          className="flex flex-1 items-center justify-center py-3 text-[11px] tracking-[0.18em] text-faint transition hover:text-ink"
+          className="flex flex-1 items-center justify-center gap-2 py-3 text-[12px] font-medium tracking-[0.18em] text-faint transition-colors duration-150 hover:text-ink"
           style={{ writingMode: 'vertical-rl' }}
         >
-          {icon} {title}
+          <Ico name={iconName} size={14} /> {title}
         </button>
       </div>
     );
@@ -77,28 +83,33 @@ export default function Dock({
     <div
       data-dock={side}
       data-collapsed="0"
-      className={`relative flex shrink-0 flex-col overflow-visible border-hairline bg-white ${side === 'left' ? 'border-r' : 'border-l'}`}
-      style={{ width }}
+      className={`ui-anim-fade relative flex shrink-0 flex-col overflow-visible border-hairline bg-white ${
+        side === 'left'
+          ? 'border-r shadow-[2px_0_14px_-10px_rgba(15,23,42,0.16)]'
+          : 'border-l shadow-[-2px_0_14px_-10px_rgba(15,23,42,0.16)]'
+      }`}
+      style={{ width: adaptiveWidth, maxWidth: side === 'left' ? '30vw' : '30vw' }}
     >
-      {/* 标题栏：双击折叠（工程软件惯例），右侧一个明确的折叠箭头 */}
+      {/* 标题栏：双击折叠（工程软件惯例），右侧一个明确的大号折叠按钮 */}
       <div
         onDoubleClick={() => onCollapsed(true)}
         title="双击折叠"
-        className="flex h-9 shrink-0 select-none items-center gap-2 border-b border-hairline px-2.5"
+        className="flex h-12 shrink-0 select-none items-center gap-2 border-b border-hairline bg-white px-3"
       >
-        <span className="text-[11px] text-faint">{icon}</span>
-        <span className="text-[12px] font-semibold tracking-wide text-ink">{title}</span>
+        <span className="text-faint"><Ico name={iconName} size={15} /></span>
+        <span className="text-[15px] font-semibold tracking-tight text-ink">{title}</span>
         {badge}
         <button
           onClick={() => onCollapsed(true)}
-          title="折叠"
-          className="ml-auto grid h-5 w-5 place-items-center rounded text-[11px] text-faint transition hover:bg-canvas hover:text-ink"
+          title={`折叠${title}`}
+          aria-label={`折叠${title}`}
+          className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-hairline bg-white text-sub shadow-sm transition-colors duration-150 hover:border-action/40 hover:bg-actionSoft hover:text-action"
         >
-          {side === 'left' ? '‹' : '›'}
+          <Ico name={side === 'left' ? 'chevronLeft' : 'chevronRight'} size={16} />
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col bg-surface2">{children}</div>
 
       {/* 拖拽分隔条：4px 命中区 + 1px 视觉线，hover 高亮；双击复位 */}
       <div

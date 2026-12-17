@@ -22,13 +22,32 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT_DEFAULT = path.join(__dirname, '..', '..');
-const CONTESTS = ['hehai', 'zhongnan', 'nscs', 'jilin'];
-const CONTEST_LABEL = {
-  hehai: '河海 2026',
-  zhongnan: '中南第 5 届',
-  nscs: '全国 2019',
-  jilin: '吉林 2019',
-};
+const structureTypes = require('../core/structure-types.js');
+
+/* 赛题键不再写死在代码：从装配矩阵 fields 的布尔列动态发现；标签从案例注册表清单取 */
+function discoverContests(matrix) {
+  const fields = (matrix && Array.isArray(matrix.fields)) ? matrix.fields : [];
+  const keys = [];
+  for (const f of fields) {
+    for (const [k, v] of Object.entries(f || {})) {
+      if (k === 'id' || k === 'sources' || k === 'label') continue;
+      if (typeof v === 'boolean' && !keys.includes(k)) keys.push(k);
+    }
+  }
+  return keys;
+}
+function contestLabels(rootDir) {
+  const out = {};
+  try {
+    const cases = require('../core/case-registry.js').listCases(rootDir);
+    for (const c of cases) {
+      if (c.contest) out[c.contest] = c.contest_label || c.name || c.contest;
+    }
+  } catch (_) { /* 注册表不可用时回退键名 */ }
+  return out;
+}
+const CONTESTS = discoverContests(readJson(path.join(ROOT_DEFAULT, 'server/data/reference/field-assembly-matrix.json')));
+const CONTEST_LABEL = contestLabels(ROOT_DEFAULT);
 
 /* 赛题/案例取值 → facts_meta.id 的别名（values.json 与 l3-defaults 用点号键） */
 const KEY_ALIAS = {
@@ -88,18 +107,22 @@ function readJson(p) {
 }
 
 const META_CACHE = new Map();
-function resolveMeta(rootDir, override) {
+function resolveMeta(rootDir, override, structureType) {
   if (override) return override;
   const root = rootDir || ROOT_DEFAULT;
-  if (META_CACHE.has(root)) return META_CACHE.get(root);
+  const st = structureType || structureTypes.defaultId(root);
+  const key = root + '|' + st;
+  if (META_CACHE.has(key)) return META_CACHE.get(key);
   const meta = {
-    schema: readJson(path.join(root, 'server/data/reference/constraint-schema.json')),
+    structure_type: st,
+    /* 约束 schema 按结构类型配置选取（structure-types.json#constraint_schema），不写死 tower */
+    schema: structureTypes.constraintSchema(st, root),
     matrix: readJson(path.join(root, 'server/data/reference/field-assembly-matrix.json')),
-    materials: readJson(path.join(root, 'server/data/reference/materials.json')),
-    sections: readJson(path.join(root, 'server/data/reference/sections.json')),
+    materials: structureTypes.materials(st, root),
+    sections: structureTypes.sections(st, root),
     l3: readJson(path.join(root, 'server/data/reference/l3-defaults.json')),
   };
-  META_CACHE.set(root, meta);
+  META_CACHE.set(key, meta);
   return meta;
 }
 
@@ -337,7 +360,7 @@ function buildDesignCard(field, ctx) {
  */
 function recommendField(field, instance, opts) {
   opts = opts || {};
-  const meta = resolveMeta(opts.rootDir, opts.meta);
+  const meta = resolveMeta(opts.rootDir, opts.meta, opts.structure_type);
   const facts = normalizeFacts(instance && instance.facts ? instance.facts : instance);
   const provided = collectProvided(opts.values, meta.schema);
   const l3 = l3Index(meta);
@@ -355,11 +378,13 @@ function recommendField(field, instance, opts) {
  */
 function buildCards(input, opts) {
   opts = opts || {};
-  const meta = resolveMeta(opts.rootDir, opts.meta);
+  const root = opts.rootDir || ROOT_DEFAULT;
+  const meta = resolveMeta(root, opts.meta, opts.structure_type);
   const schema = meta.schema;
   const facts = normalizeFacts(input && input.facts ? input.facts : input);
   const factIds = Object.keys(facts).filter((id) => facts[id].present !== false);
   const contest = opts.contest || inferContest(factIds, meta.matrix);
+  const labels = Object.keys(CONTEST_LABEL).length ? CONTEST_LABEL : contestLabels(root);
   const provided = collectProvided(opts.values, schema);
   const l3 = l3Index(meta);
   const matRef = (meta.materials && meta.materials.reference) || {};
@@ -389,7 +414,8 @@ function buildCards(input, opts) {
   return {
     ok: true,
     contest,
-    contest_label: contest ? CONTEST_LABEL[contest] : null,
+    contest_label: contest ? (labels[contest] || contest) : null,
+    structure_type: meta.structure_type,
     counts: {
       total: cards.length,
       facts_total: factsCards.length,

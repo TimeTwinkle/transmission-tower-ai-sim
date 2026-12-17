@@ -103,7 +103,7 @@
     {
       "id": "hehai-2026-tower",
       "title": "河海大学第十九届奇思妙想结构竞赛 · 输电塔模型设计与加载",
-      "local": ["single-source/original.docx", "single-source/original.pdf", "single-source/pages/page-01~12.png"],
+      "local": ["server/data/cases/hehai-2026-tower/original.docx", "server/data/cases/hehai-2026-tower/original.pdf", "web-v05/src/assets/reader/page-01~12.png"],
       "material": "竹条 / 竹皮 + 502 胶",
       "evidence": "CONTEST_DECLARED"
     },

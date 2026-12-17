@@ -21,7 +21,7 @@ const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest
 const sha16 = (p) => sha(p).slice(0, 16);
 
 const ALLOWED_TOP = new Set([
-  'server', 'shared', 'single-source', 'supabase', 'tools', 'web-v05', 'tower_versions',
+  'server', 'shared', 'supabase', 'tools', 'web-v05', 'tower_versions', 'vv-report',
   '_archive', 'node_modules', '.git', '.tmp', '.trae', '.workbuddy', '.claude', '.github',
 ]);
 const CODE_EXT = new Set(['.js', '.cjs', '.mjs', '.ts', '.tsx', '.jsx', '.html', '.py', '.ps1']);
@@ -83,7 +83,7 @@ for (const [a, b] of PAIRS) {
 
 /* ④ 幽灵引用 */
 console.log('\n[4] 运行代码不得引用已归档副本');
-const SCAN_DIRS = ['server', 'shared', 'single-source', 'tools', 'web-v05/src', 'supabase/functions'];
+const SCAN_DIRS = ['server', 'shared', 'tools', 'web-v05/src', 'supabase/functions'];
 const SKIP_FILE = new Set(['audit-consolidation.cjs', 'apply_consolidation_20261129.js']);
 /* 只认"真的会去读这个目录"的写法：path.join(...,'xxx') / require() / import / src= / href=
  * 注释里写"来自 site-v2/generator.html"属于历史出处说明，不算幽灵引用（记为 note）。 */
@@ -116,6 +116,19 @@ for (const dir of SCAN_DIRS) {
 }
 if (ghost) bad(ghost + ' 处真实路径引用已归档目录');
 else ok('无幽灵路径引用' + (notes ? '（' + notes + ' 个文件只在注释里提到旧目录名，属出处说明）' : ''));
+
+/* ⑥ 云端函数完整性（部署单元 = supabase/functions/<name>/ 整目录） */
+console.log('\n[6] 云端函数完整性（supabase/functions/<name>/index.ts）');
+const CLOUD_FUNCTIONS = [
+  'tower-solve', 'tower-extract', 'tower-commit', 'tower-intake', 'tower-read',
+  'tower-read-images', 'tower-induce', 'tower-match', 'tower-verify', 'tower-understand', 'llm-gateway',
+];
+let missingFn = 0;
+for (const fn of CLOUD_FUNCTIONS) {
+  const entry = path.join(ROOT, 'supabase', 'functions', fn, 'index.ts');
+  if (!fs.existsSync(entry) || fs.statSync(entry).size < 50) { bad('缺云端函数入口：supabase/functions/' + fn + '/index.ts'); missingFn++; }
+}
+if (!missingFn) ok('云端函数入口齐全（' + CLOUD_FUNCTIONS.length + ' 个，含 tower-understand）');
 
 /* ⑤ 重复度（只报告） */
 console.log('\n[5] 重复实现统计（仅报告）');

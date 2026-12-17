@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, DataTable, Panel, Stat } from '../phase0/ui';
+import { fmtDisp, fmtMass, fmtRatio, fmtStress } from '../model/format';
 
 type Caps = {
   ok?: boolean; version?: string;
@@ -280,11 +281,11 @@ function AnalysisView({ r }: { r: unknown }) {
         const failed = crit.filter((x) => !x.pass);
         return (
           <Panel key={c.load_case || i} title={c.load_case || `工况 ${i + 1}`} extra={
-            c.model_meta ? `${c.model_meta.n_nodes ?? '?'} 节点 / ${c.model_meta.n_bars ?? '?'} 杆 · ${(c.model_meta.mass_g ?? 0).toFixed(1)} g` : ''
+            c.model_meta ? `${c.model_meta.n_nodes ?? '?'} 节点 / ${c.model_meta.n_bars ?? '?'} 杆 · ${fmtMass(c.model_meta.mass_g ?? 0)} g` : ''
           }>
             <div className="v1-stats v1-stats-4" style={{ marginBottom: 8 }}>
-              <Stat label="位移" value={c.responses?.deflection_mm != null ? c.responses.deflection_mm.toFixed(3) : '—'} unit="mm" />
-              <Stat label="最大应力" value={c.responses?.member_stress_MPa != null ? c.responses.member_stress_MPa.toFixed(3) : '—'} unit="MPa" />
+              <Stat label="位移" value={fmtDisp(c.responses?.deflection_mm)} unit="mm" />
+              <Stat label="最大应力" value={fmtStress(c.responses?.member_stress_MPa)} unit="MPa" />
               <Stat label="未过判据" value={failed.length ? failed.map((f) => f.id).join(' ') : '无'} />
               <Stat label="破坏顺序" value={(c.failure_sequence || []).join(' → ') || '—'} />
             </div>
@@ -293,7 +294,7 @@ function AnalysisView({ r }: { r: unknown }) {
               rows={crit.map((x) => [
                 x.id, x.name,
                 x.pass ? <Badge tone="ok">通过</Badge> : <Badge tone="bad">未过</Badge>,
-                x.ratio != null ? Number(x.ratio).toFixed(4) : '—',
+                fmtRatio(x.ratio),
                 x.source_kind || '—',
               ])}
             />

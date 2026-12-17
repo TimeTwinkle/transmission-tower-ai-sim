@@ -1,0 +1,82 @@
+{
+  "schema": "structure_types",
+  "version": "1.0",
+  "note": "结构类型配置唯一真源：几何生成器 / 约束 schema / 判据集合 / 单位 / 截面与材料参考 全部按 type 选取。新增一种结构类型只需在本文件加条目（必要时在 server/design/ 补对应生成器并在 geometry.module 登记），不改前端文案与编译期常量。status=config_only 表示配置骨架已就位、生成器/判据尚未接入，前端必须明示不支持，不得静默降级。",
+  "default_type": "tower",
+  "types": [
+    {
+      "id": "tower",
+      "label": "输电塔（格构塔）",
+      "short_label": "输电塔",
+      "status": "supported",
+      "description": "格构式输电塔：四角柱脚 + 横担挂点，towerGen 按包络生成三维网格",
+      "geometry": {
+        "generator": "towerGen",
+        "module": "server/design/towerGen.js",
+        "preset": "transmission_tower",
+        "design_vars": ["taper_ratio", "arm_overhang_mm", "arm_height_mm", "section_id", "screw_count"],
+        "envelope_ref": "reference/geometry_rules.json"
+      },
+      "constraint_schema": "reference/constraint-schema.json",
+      "criteria_set": "reference/criteria.json#criteria",
+      "criteria_ids": ["C-1", "C-2", "C-3", "C-4", "C-5", "C-6"],
+      "sections_ref": "reference/sections.json",
+      "materials_ref": "reference/materials.json",
+      "units_ref": "reference/units.json",
+      "field_profile": "t2_upload",
+      "units": { "length": "mm", "mass": "kg", "force": "N", "stress": "MPa", "modulus": "GPa", "density": "g/cm³", "time": "s", "angle": "°" }
+    },
+    {
+      "id": "bridge",
+      "label": "桥梁（桁架 / 梁桥）",
+      "short_label": "桥梁",
+      "status": "config_only",
+      "description": "结构类型骨架：已声明配置位，尚未接几何生成器与判据集合",
+      "geometry": {
+        "generator": "generic-truss",
+        "module": null,
+        "preset": "generic",
+        "design_vars": ["span_mm", "truss_height_mm", "bay_count", "section_id"],
+        "envelope_ref": null
+      },
+      "constraint_schema": "reference/constraint-schema.json",
+      "criteria_set": "reference/criteria.json#criteria",
+      "criteria_ids": [],
+      "sections_ref": "reference/sections.json",
+      "materials_ref": "reference/materials.json",
+      "units_ref": "reference/units.json",
+      "field_profile": "t2_upload",
+      "units": { "length": "mm", "mass": "kg", "force": "N", "stress": "MPa", "modulus": "GPa", "density": "g/cm³", "time": "s", "angle": "°" },
+      "missing": [
+        "几何生成器 generic-truss 未实现：在 server/design/ 提供生成器并登记 geometry.module 后把 status 改为 supported",
+        "判据集合未绑定：在 criteria_ids 填入该结构类型适用的判据 id（criteria.json 或独立 criteria 文件）"
+      ]
+    },
+    {
+      "id": "building",
+      "label": "房屋（框架 / 排架）",
+      "short_label": "房屋",
+      "status": "config_only",
+      "description": "结构类型骨架：已声明配置位，尚未接几何生成器与判据集合",
+      "geometry": {
+        "generator": "generic-frame",
+        "module": null,
+        "preset": "generic",
+        "design_vars": ["bays", "stories", "story_height_mm", "section_id"],
+        "envelope_ref": null
+      },
+      "constraint_schema": "reference/constraint-schema.json",
+      "criteria_set": "reference/criteria.json#criteria",
+      "criteria_ids": [],
+      "sections_ref": "reference/sections.json",
+      "materials_ref": "reference/materials.json",
+      "units_ref": "reference/units.json",
+      "field_profile": "t2_upload",
+      "units": { "length": "mm", "mass": "kg", "force": "N", "stress": "MPa", "modulus": "GPa", "density": "g/cm³", "time": "s", "angle": "°" },
+      "missing": [
+        "几何生成器 generic-frame 未实现：在 server/design/ 提供生成器并登记 geometry.module 后把 status 改为 supported",
+        "判据集合未绑定：在 criteria_ids 填入该结构类型适用的判据 id"
+      ]
+    }
+  ]
+}

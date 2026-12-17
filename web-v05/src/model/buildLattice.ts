@@ -7,12 +7,12 @@ import type { Model, ModelBar, ModelNode } from './types';
 const round = (v: number) => Math.round(v * 100) / 100;
 
 export function buildLattice(env: Envelope, sectionOverride?: string): Model {
-  const H = Math.max(1, env.heightMm);
-  const baseHalf = Math.max(1, env.baseHalfMm);
-  const topHalf = Math.max(0, env.topHalfMm);
+  const H = Number.isFinite(env.heightMm) && env.heightMm > 0 ? env.heightMm : 1;
+  const baseHalf = Number.isFinite(env.baseHalfMm) && env.baseHalfMm > 0 ? env.baseHalfMm : 1;
+  const topHalf = Number.isFinite(env.topHalfMm) && env.topHalfMm >= 0 ? env.topHalfMm : 0;
   const taper = (baseHalf - topHalf) / H;
   const half = (z: number) => Math.max(1, baseHalf - taper * z);
-  const levels = Math.max(2, Math.min(30, Math.round(env.levels)));
+  const levels = Number.isFinite(env.levels) ? Math.max(2, Math.min(30, Math.round(env.levels))) : 4;
   const section = sectionOverride || env.section || '2x2';
 
   const nodes: ModelNode[] = [];
@@ -35,10 +35,12 @@ export function buildLattice(env: Envelope, sectionOverride?: string): Model {
   /* 层标高：均匀 + 强制插入横担底/顶标高，保证挂点落在节点上 */
   const zSet = new Set<number>();
   for (let k = 0; k <= levels; k += 1) zSet.add(round((H * k) / levels));
-  const armZ = Math.min(Math.max(env.armZmm, 1), H - 1);
+  const armZ = Number.isFinite(env.armZmm) ? Math.min(Math.max(env.armZmm, 1), H - 1) : H * 2 / 3;
   zSet.add(round(armZ));
-  const hasArm = env.armHalfMm > 0;
-  if (hasArm && env.armHeightMm > 0) zSet.add(round(Math.min(H, armZ + env.armHeightMm)));
+  const armHalf = Number.isFinite(env.armHalfMm) ? env.armHalfMm : 0;
+  const armH = Number.isFinite(env.armHeightMm) && env.armHeightMm > 0 ? env.armHeightMm : 0;
+  const hasArm = armHalf > 0;
+  if (hasArm && armH > 0) zSet.add(round(Math.min(H, armZ + armH)));
   const zs = Array.from(zSet).sort((a, b) => a - b);
 
   const corners: Array<[number, number]> = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
@@ -64,14 +66,14 @@ export function buildLattice(env: Envelope, sectionOverride?: string): Model {
   if (!hasArm) return { nodes, bars };
 
   const zB = round(armZ);
-  const zT = round(Math.min(H, armZ + Math.max(env.armHeightMm, 1)));
+  const zT = round(Math.min(H, armZ + Math.max(armH, 1)));
   const ziB = zs.findIndex((z) => Math.abs(z - zB) < 1e-6);
   const ziT = zs.findIndex((z) => Math.abs(z - zT) < 1e-6);
 
   ([-1, 1] as const).forEach((side) => {
     const tag = side > 0 ? 'R' : 'L';
-    const tipB = addNode(`${tag}tipB`, side * env.armHalfMm, 0, zB, { hang: 'load' });
-    const tipT = addNode(`${tag}tipT`, side * env.armHalfMm, 0, zT);
+    const tipB = addNode(`${tag}tipB`, side * armHalf, 0, zB, { hang: 'load' });
+    const tipT = addNode(`${tag}tipT`, side * armHalf, 0, zT);
     const rootB = addNode(`${tag}rootB`, side * half(zB), 0, zB);
     const rootT = addNode(`${tag}rootT`, side * half(zT), 0, zT);
 

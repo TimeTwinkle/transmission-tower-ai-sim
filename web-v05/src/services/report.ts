@@ -5,6 +5,7 @@
 import type { DesignVars, Material, SimResult, SolveResult } from './kernel';
 import type { Model } from '../model/types';
 import type { MappedField } from './extract';
+import { fmtDisp, fmtForce, fmtLen, fmtRatio, fmtStress } from '../model/format';
 
 export type ReportInput = {
   vars: DesignVars;
@@ -21,6 +22,10 @@ export type ReportInput = {
   requirement?: string;
   /** 图件证据（原件侧视图 / 图纸测量页等，dataURL 自包含嵌入 docx/HTML） */
   images?: Array<{ label: string; dataUrl: string; w?: number; h?: number }>;
+  /** Word 计算书云图：当前分量 / 变形放大 / 结果出处 */
+  field?: string;
+  deformScale?: number;
+  provenance?: { kernel_sha?: string; kernel_file?: string; computed_at?: string; channel?: string; service?: string };
 };
 
 const esc = (s: unknown) =>
@@ -46,7 +51,7 @@ export function buildReportHtml(input: ReportInput): string {
   const groupRows = Array.from(groupAgg.entries())
     .sort((a, b) => b[1].maxAbsS - a[1].maxAbsS)
     .map(([g, a]) =>
-      `<tr><td>${esc(g)}</td><td class="num">${a.n}</td><td class="num">${fmt(a.maxN, 1)}</td><td class="num">${fmt(a.maxAbsS)}</td><td class="num">${fmt(a.maxL, 0)}</td></tr>`
+      `<tr><td>${esc(g)}</td><td class="num">${a.n}</td><td class="num">${fmtForce(a.maxN)}</td><td class="num">${fmtStress(a.maxAbsS)}</td><td class="num">${fmtLen(a.maxL)}</td></tr>`
     ).join('');
   const topBars = simBars
     .filter((b) => byId.has(b.id))
@@ -55,13 +60,13 @@ export function buildReportHtml(input: ReportInput): string {
     .map((b) => {
       const mb = byId.get(b.id)!;
       const s = mb.section || '—';
-      return `<tr><td class="num">${esc(b.id)}</td><td>${esc(mb.group || '—')}</td><td class="num">${esc(s)}</td><td class="num">${fmt(b.L_mm, 0)}</td><td class="num">${fmt(b.N_N, 1)}</td><td class="num">${fmt(b.stress_MPa)}</td></tr>`;
+      return `<tr><td class="num">${esc(b.id)}</td><td>${esc(mb.group || '—')}</td><td class="num">${esc(s)}</td><td class="num">${fmtLen(b.L_mm)}</td><td class="num">${fmtForce(b.N_N)}</td><td class="num">${fmtStress(b.stress_MPa)}</td></tr>`;
     }).join('');
   const nodeRoles = new Map(model.nodes.map((n) => [n.id, (n.fixed ? '柱脚 ' : '') + (n.hang ? '挂点' : '')]));
   const nodeRows = (sim?.nodes ?? [])
     .slice(0, 24)
     .map((n) =>
-      `<tr><td class="num">${esc(n.id)}</td><td class="num">${fmt(n.x, 0)}</td><td class="num">${fmt(n.y, 0)}</td><td class="num">${fmt(n.z, 0)}</td><td>${esc(nodeRoles.get(n.id) || '')}</td><td class="num">${n.mag != null ? fmt(n.mag) : '—'}</td></tr>`
+      `<tr><td class="num">${esc(n.id)}</td><td class="num">${fmtLen(n.x)}</td><td class="num">${fmtLen(n.y)}</td><td class="num">${fmtLen(n.z)}</td><td>${esc(nodeRoles.get(n.id) || '')}</td><td class="num">${n.mag != null ? fmtDisp(n.mag) : '—'}</td></tr>`
     ).join('');
 
   /* ---- 六、判据逐条验算 ---- */
@@ -76,7 +81,7 @@ export function buildReportHtml(input: ReportInput): string {
   ${c.mechanism ? `<p class="muted">${esc(c.mechanism)}</p>` : ''}
   <table class="kv">
     <tr><td>计算值</td><td class="num">${fmt(c.value)}</td><td>限值</td><td class="num">${c.limit != null ? fmt(c.limit) : '—'}</td></tr>
-    <tr><td>比值</td><td class="num">${fmt(c.ratio)}</td><td>说明</td><td>${esc(c.note || '—')}</td></tr>
+    <tr><td>比值</td><td class="num">${fmtRatio(c.ratio)}</td><td>说明</td><td>${esc(c.note || '—')}</td></tr>
   </table>
 </div></div>`;
   }).join('');
@@ -142,9 +147,9 @@ ${images.length ? `<h2>三·图 图件证据</h2>${images.map((im) => `<figure s
 
 <h2>五、求解结果（${esc(loadCases.find((l) => l.note?.includes('控制'))?.label || '本次实算')}）</h2>
 <div class="grid">
-<div class="card">最大位移 <b class="mono">${sim?.max_disp_mm != null ? Number(sim.max_disp_mm).toFixed(5) : '—'} mm</b></div>
-<div class="card">最大应力 <b class="mono">${sim?.max_stress_MPa != null ? Number(sim.max_stress_MPa).toFixed(3) : '—'} MPa</b></div>
-<div class="card">顶部侧移 <b class="mono">${solve?.responses?.top_sway_mm != null ? Number(solve.responses.top_sway_mm).toFixed(3) : '—'} mm</b></div>
+<div class="card">最大位移 <b class="mono">${fmtDisp(sim?.max_disp_mm)} mm</b></div>
+<div class="card">最大应力 <b class="mono">${fmtStress(sim?.max_stress_MPa)} MPa</b></div>
+<div class="card">顶部侧移 <b class="mono">${fmtDisp(solve?.responses?.top_sway_mm)} mm</b></div>
 <div class="card">破坏顺序 <b class="mono" style="font-size:11px">${esc((solve?.meta?.failure_sequence || []).join(' → ') || '未触发')}</b></div>
 </div>
 

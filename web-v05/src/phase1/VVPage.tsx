@@ -96,9 +96,25 @@ export default function VVPage() {
           <div className="v1-vv-title">V&amp;V 验证报告</div>
           <div className="v1-muted">每项结论带证据等级；未运行/未通过不得当作已验证。</div>
         </div>
-        <Badge tone={totals.fail ? 'bad' : totals.undecided ? 'warn' : 'ok'}>
-          {totals.fail ? `${totals.fail} 项未通过` : totals.undecided ? `${totals.undecided} 项不可判定` : '全部通过'}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={totals.fail ? 'bad' : totals.undecided ? 'warn' : 'ok'}>
+            {totals.fail ? `${totals.fail} 项未通过` : totals.undecided ? `${totals.undecided} 项不可判定` : '全部通过'}
+          </Badge>
+          <a
+            href="/api/vv-report/vv-report.html"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center rounded-lg border border-hairline bg-white px-3 py-1.5 text-[14px] font-medium text-ink transition hover:bg-canvas"
+          >
+            打开完整报告（HTML）
+          </a>
+          <a
+            href="/api/vv-report/vv-report.html?download=1"
+            className="inline-flex items-center rounded-lg bg-action px-3 py-1.5 text-[14px] font-semibold text-white transition hover:bg-actionHover"
+          >
+            下载完整报告（HTML）
+          </a>
+        </div>
       </div>
 
       {error && <Panel title="加载失败"><div className="v1-error">{error}</div></Panel>}
@@ -187,7 +203,7 @@ export default function VVPage() {
 
       <footer className="v1-statusbar">
         <span>{active ? `当前套件：${active}` : '加载中…'}</span>
-        <span>只读 · 本地内核 8900</span>
+        <span>只读 · 结果来自 server/verify/results/*-latest.json</span>
       </footer>
     </div>
   );

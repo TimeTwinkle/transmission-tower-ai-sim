@@ -37,3 +37,23 @@ if (fb === EVP.EXTRACT_SCHEMA) {
   console.log('sc: ' + JSON.stringify(EVP.EXTRACT_SCHEMA.slice(Math.max(0, k - 30), k + 40)));
   process.exit(1);
 }
+
+/* ③ tower-understand 已回主树 + 反还原 caveat 契约门禁 */
+const TU = path.join(ROOT, 'supabase', 'functions', 'tower-understand', 'index.ts');
+if (!fs.existsSync(TU)) {
+  console.error('FAIL: 缺少 supabase/functions/tower-understand/index.ts（云端函数必须回主树）');
+  process.exit(1);
+}
+const tu = fs.readFileSync(TU, 'utf8');
+const tuChecks = [
+  ['反还原 caveat 来源字段 caveat_source_label', tu.includes('caveat_source_label')],
+  ['caveat 来源映射（规则推导/原文直读/工程假定）', tu.includes('规则推导') && tu.includes('原文直读') && tu.includes('工程假定')],
+  ['② 俯视图 caveat 去除对话口吻', !tu.includes('上一版的问题')],
+  ['④ 三视图融合 caveat 条件输出并指向 assumed[]', tu.includes('depthAssumed') && tu.includes('assumed[')],
+];
+let tuFail = 0;
+for (const [name, ok] of tuChecks) {
+  if (ok) console.log('PASS: tower-understand · ' + name);
+  else { console.error('FAIL: tower-understand · ' + name); tuFail++; }
+}
+if (tuFail) process.exit(1);

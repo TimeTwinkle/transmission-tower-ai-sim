@@ -55,27 +55,32 @@ function cardPick(cards, group, id) {
   return { value: c.value, source: c.value_source, ref: c.value_ref };
 }
 
-/* 冻结判据配置：与 section-pick 同源，读不到则用前端缺省并如实标注 */
-function criteriaConfig(rootDir, screwCount) {
+/* 判据配置：案例自带 criteria_config 优先（数据驱动）；否则按 reference/criteria.json 的
+ * design_factors 与默认竹材 λc 法给建模假定，并如实标注来源。 */
+function criteriaConfig(rootDir, screwCount, overrides) {
   const root = resolveRoot(rootDir);
-  const file = path.join(root, 'server/data/archive/2026-11-30/param/criteria_frozen_genmesh_v3_mat.json');
-  let df = null;
-  let src = null;
-  try { df = readJson(file).design_factors || null; src = 'archive/2026-11-30/param/criteria_frozen_genmesh_v3_mat.json#design_factors'; } catch (_) { /* 缺文件走缺省 */ }
-  const d = df || {};
-  return {
-    config: {
-      gamma_m: d.gamma_m != null ? Number(d.gamma_m) : 1.5,
-      euler_mu: d.euler_mu != null ? Number(d.euler_mu) : 1.0,
-      gamma_R: 1.5,
-      overturn_FS_min: d.fs_overturn_req != null ? Number(d.fs_overturn_req) : null,
-      deflection_ratio_den: d.deflection_ratio_den != null ? Number(d.deflection_ratio_den) : null,
-      stability: { system: 'bamboo_custom', method: 'lambda_c' },
-      screw_count: screwCount,
-      screws_per_foot: screwCount,
-    },
-    source: src || 'fallback: front-end defaults（冻结判据源缺失）',
+  const critDoc = readJson(path.join(root, 'server/data/reference/criteria.json'));
+  const df = critDoc.design_factors || {};
+  const base = {
+    gamma_m: df.gamma_m != null ? Number(df.gamma_m) : 1.5,
+    euler_mu: df.euler_mu != null ? Number(df.euler_mu) : 1.0,
+    gamma_R: df.gamma_m != null ? Number(df.gamma_m) : 1.5,
+    stability: { system: 'bamboo_custom', method: 'lambda_c' },
+    screw_count: screwCount,
+    screws_per_foot: screwCount,
   };
+  const o = (overrides && typeof overrides === 'object') ? overrides : null;
+  if (!o) {
+    return {
+      config: base,
+      source: 'fallback: reference/criteria.json#design_factors + 默认竹材 λc 法（案例未声明 criteria_config）',
+    };
+  }
+  const stab = o.stability && typeof o.stability === 'object'
+    ? { ...base.stability, ...o.stability }
+    : base.stability;
+  const merged = { ...base, ...o, stability: stab, screw_count: screwCount, screws_per_foot: screwCount };
+  return { config: merged, source: o.source || 'case:values.json#criteria_config' };
 }
 
 let KERNEL_CACHE = null;
@@ -108,7 +113,7 @@ function oneClick(input, opts) {
   const { planTower } = require('../design/towerGen.js');
   const ref = referenceDefaults(root);
 
-  const cardRes = buildCards(input, { rootDir: root, values: opts.values, contest: opts.contest });
+  const cardRes = buildCards(input, { rootDir: root, values: opts.values, contest: opts.contest, structure_type: opts.structure_type });
   const cards = cardRes.cards;
   const warnings = [];
   const missing = [];
@@ -191,7 +196,7 @@ function oneClick(input, opts) {
   });
   for (const note of plan.adjusted || []) warnings.push('生成器参数修正：' + note);
 
-  const crit = criteriaConfig(root, screwCount);
+  const crit = criteriaConfig(root, screwCount, opts.criteria_config);
   const request = {
     schema_version: '1.0',
     solver: 'formula',

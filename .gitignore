@@ -7,11 +7,15 @@ pnpm-debug.log*
 *.log
 
 # === 构建产物 ===
+# 唯一 UI 的 dist 随仓库提供（离线零依赖 node start.js 即可打开页面）；
+# 修改 web-v05/src 后执行 npm --prefix web-v05 run build 重建并更新 web-v05/dist
 dist/
 build/
 .next/
 out/
 .cache/
+!web-v05/dist/
+!web-v05/dist/**
 
 # === 临时文件 ===
 *.tmp
@@ -34,11 +38,12 @@ Thumbs.db
 *password*
 *credential*
 
-# === IDE ===
+# === IDE / 本机记忆 ===
 .vscode/
 .idea/
 *.code-workspace
 .trae/
+.workbuddy/
 .history/
 
 # === 部署 / 远端配置 ===
@@ -74,7 +79,17 @@ release/
 # V0.5 前端（Vite）本地构建临时目录
 web-v05/.tmp/
 # 2026-12-10 集中：副本目录一律归档到 _archive/，不再参与运行，也不入库
+# 2026-12-16 移出工作空间：_archive/、single-source/、design-demos/ 已整体外移至
+#   ../transmission-tower-out/（归档参照，不随仓库）；本行保留防误建
 _archive/
+# V&V 报告（server/verify/report.js 生成物，可重建，经 /api/vv-report/* 服务）
+vv-report/
+# Node 请求审计日志（运行时 JSONL 留痕，监管产物，不入库）
+server/data/audit/
+# 实例运行数据（用户/测试运行时生成，不入库；目录保留在本地）
+server/data/instances/
+# 阶段截图证据（本地留存，不入库）
+screenshots/
 
 # === 设计台版本仓（GLB 生成物：本地兜底 + 补传清单，云端 bucket tower-revs 为权威） ===
 tower_versions/

@@ -120,5 +120,26 @@
       "section_id": "原文未指定截面，取赛题原设计 2x2 作基准（ASSUMPTION）",
       "screw_count": "原文：自攻螺丝数量不得大于 8"
     }
+  },
+  "criteria_config": {
+    "gamma_m": 1.5,
+    "gamma_R": 1.5,
+    "euler_mu": 1,
+    "stability": {
+      "system": "bamboo_custom",
+      "method": "lambda_c",
+      "source": "竹材无统一国家级压杆稳定曲线，沿用 GB 50005《木结构设计标准》轴心受压稳定系数 λc 法（reference/stability_curves.json#systems.bamboo_custom）"
+    },
+    "source": "赛题原文未给稳定曲线与分项系数：γ_R=1.5（参考强度→设计值折减，criteria.json#design_factors）与 μ=1.0（两端铰支）为建模假定，非赛题规定；可在界面 C-3 口径说明中查看保守度拆分"
+  },
+  "verification": {
+    "load_cases_match_original": true,
+    "load_cases_quote": "赛题原文 5.1：第一级对称（每边2kg，总重4kg）；第二级不对称（一边4kg、另一边2kg，总重6kg）；第三级对称（每边6kg，总重12kg）；每级持荷10s",
+    "material_match_original": true,
+    "material_quote": "赛题原文表2：密度 0.8 g/cm³、顺纹抗拉强度 60 MPa、抗压强度 30 MPa、弹性模量 6 GPa",
+    "geometry_match_original": true,
+    "geometry_quote": "赛题原文二：塔身高度600mm、底面200×200mm、顶面50×50mm、横担水平总长500mm、横担底部距地400mm、横担高度85mm、挂点中心距500mm±10mm、底板300×300mm、自攻螺钉直径4mm且数量≤8",
+    "section_note": "原文未指定杆件截面；design_values.section_id=2x2 为基准假定，一键生成按 2x2→3x3→6x1 逐档实算取最接近通过的一档",
+    "layers_note": "原文未给分层数；3 层由横担距地 400mm 反推 z_arm=H·(n−1)/n（APPROX，算子未回原文确认）"
   }
 }

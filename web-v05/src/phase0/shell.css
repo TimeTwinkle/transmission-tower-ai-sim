@@ -1,20 +1,21 @@
 /* Phase 0 React 壳样式：只作用于 .v1-app，不覆盖现有 Demo/Workbench */
 .v1-app {
-  --v1-bg: #f6f7f9;
+  /* 与工作台同一套语义 token（2026-12-18 第六阶段统一视觉语言） */
+  --v1-bg: #f4f5f7;
   --v1-surface: #ffffff;
-  --v1-surface-2: #f1f3f5;
-  --v1-line: #e2e5ea;
-  --v1-line-strong: #cbd5e1;
-  --v1-ink: #111827;
-  --v1-ink-2: #4b5563;
-  --v1-ink-3: #9ca3af;
-  --v1-brand: #1d4ed8;
-  --v1-brand-hover: #1e40af;
-  --v1-brand-soft: #eff4ff;
-  --v1-brand-line: #c7d7fe;
-  --v1-ok: #0f766e;
-  --v1-warn: #b45309;
-  --v1-bad: #b91c1c;
+  --v1-surface-2: #f5f5f7;
+  --v1-line: #e8e8ed;
+  --v1-line-strong: #d2d2d7;
+  --v1-ink: #1d1d1f;
+  --v1-ink-2: #6e6e73;
+  --v1-ink-3: #86868b;
+  --v1-brand: #0071e3;
+  --v1-brand-hover: #0077ed;
+  --v1-brand-soft: #e8f2fd;
+  --v1-brand-line: #b9d8f8;
+  --v1-ok: #1a7f37;
+  --v1-warn: #9a6700;
+  --v1-bad: #b3261e;
   --v1-mono: Consolas, "SFMono-Regular", Menlo, monospace;
   min-height: 100vh;
   background: var(--v1-bg);
@@ -28,19 +29,19 @@
 .v1-app button { font: inherit; }
 
 .v1-top {
-  height: 56px;
+  height: 48px;
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 0 24px;
+  gap: 24px;
+  padding: 0 16px;
   background: var(--v1-surface);
   border-bottom: 1px solid var(--v1-line);
   position: sticky;
   top: 0;
   z-index: 20;
 }
-.v1-brand { display: flex; align-items: center; gap: 9px; font-weight: 650; font-size: 15px; white-space: nowrap; }
-.v1-logo { width: 28px; height: 28px; border-radius: 7px; background: var(--v1-brand); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.v1-brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; white-space: nowrap; }
+.v1-logo { width: 24px; height: 24px; border-radius: 6px; background: var(--v1-brand); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .v1-nav { display: flex; align-items: center; gap: 4px; }
 .v1-nav a { padding: 6px 10px; border-radius: 6px; color: var(--v1-ink-2); font-size: 14px; }
 .v1-nav a:hover { background: var(--v1-surface-2); color: var(--v1-ink); }
@@ -63,9 +64,9 @@
 .v1-lamp-idle { background: #d2d2d7; animation: v1pulse 1s ease-in-out infinite; }
 @keyframes v1pulse { 0%,100% { opacity: .5 } 50% { opacity: 1 } }
 
-.v1-main { min-height: calc(100vh - 56px); }
-.v1-design { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; min-height: calc(100vh - 56px); }
-.v1-two-col { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 56px); }
+.v1-main { min-height: calc(100vh - 48px); }
+.v1-design { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; min-height: calc(100vh - 48px); }
+.v1-two-col { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 48px); }
 .v1-one-col { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .v1-rail { border-right: 1px solid var(--v1-line); background: var(--v1-surface); padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
 .v1-canvascol { display: flex; flex-direction: column; min-width: 0; }
@@ -166,7 +167,7 @@
 .v1-error { color: var(--v1-bad); font-size: 12.5px; }
 
 /* ---------- Generator ---------- */
-.v1-gen { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: calc(100vh - 56px); }
+.v1-gen { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: calc(100vh - 48px); }
 .v1-gen-main { display: flex; flex-direction: column; min-width: 0; }
 .v1-gen-counts { font-family: var(--v1-mono); font-size: 12.5px; color: var(--v1-ink-2); }
 .v1-gen-body { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
@@ -201,7 +202,7 @@
 
 /* ---------- 入口：两条业务线全屏二选一 ---------- */
 .v1-entry-main {
-  min-height: calc(100vh - 56px);
+  min-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
   gap: clamp(18px, 2.4vw, 30px);

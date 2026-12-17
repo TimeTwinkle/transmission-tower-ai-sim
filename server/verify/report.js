@@ -1,8 +1,9 @@
 /* server/verify/report.js — V&V 报告生成器。
  *
  * 由实跑结果 server/verify/results/*-latest.json 生成自包含 HTML 报告：
- *   single-source/vv-report/vv-report.html + assets/charts.js
- * （2026-12-10 集中：输出目录从旧副本 site-v2/ 改到唯一发布的 single-source/）
+ *   <仓库根>/vv-report/vv-report.html + assets/charts.js
+ * （2026-12-16 移出工作空间：single-source/ 已外移至 ../transmission-tower-out/，
+ *   报告改输出到仓库根 vv-report/，经 /api/vv-report/* 静态路由服务）
  * 报告中的一切数值都来自结果 JSON（本脚本只做抽取与排版，不产生任何新数字）。
  * 生成时间、结果文件 sha256 摘要随报告落盘，保证可追溯可复现。
  *
@@ -14,7 +15,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const RESULTS = path.join(__dirname, 'results');
-const OUT_DIR = path.resolve(__dirname, '..', '..', 'single-source', 'vv-report');
+const OUT_DIR = path.resolve(__dirname, '..', '..', 'vv-report');
 
 const load = (name) => JSON.parse(fs.readFileSync(path.join(RESULTS, `${name}-latest.json`), 'utf-8'));
 const sha12 = (name) => crypto.createHash('sha256').update(fs.readFileSync(path.join(RESULTS, `${name}-latest.json`))).digest('hex').slice(0, 12);
@@ -125,6 +126,9 @@ function main() {
     v2, v3, c2, c130, c3runs, u2, combo, uls, sls, g0 });
 
   fs.mkdirSync(path.join(OUT_DIR, 'assets'), { recursive: true });
+  /* 随报告输出离线可读依赖（echarts / 字体），来自仓库内 server/verify/vv-assets/_shared */
+  const sharedSrc = path.join(__dirname, 'vv-assets', '_shared');
+  if (fs.existsSync(sharedSrc)) fs.cpSync(sharedSrc, path.join(OUT_DIR, '_shared'), { recursive: true });
   fs.writeFileSync(path.join(OUT_DIR, 'vv-report.html'), html, 'utf-8');
   fs.writeFileSync(path.join(OUT_DIR, 'assets', 'charts.js'), buildCharts(chart1, chart2, chart3), 'utf-8');
   console.log('报告已生成:', path.relative(path.join(__dirname, '..', '..'), path.join(OUT_DIR, 'vv-report.html')).replace(/\\/g, '/'));

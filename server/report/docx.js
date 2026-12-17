@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { buildZip } = require('../export/zip.js');
 const { renderTowerProjection, pngSize } = require('./png.js');
+const { fmtDisp, fmtStress, fmtRatio, fmtLen, fmtForce, fmtMass, fmtMat } = require('./fmt.js');
 
 const CM_TO_EMU = 360000;
 const MAX_W_EMU = 15 * CM_TO_EMU;
@@ -109,7 +110,7 @@ function groupRows(bars) {
     by[g].sections.add(String(b.section_id || b.section || '—'));
   }
   const rows = [['杆件组', '根数', '最大杆长 mm', '截面']];
-  for (const [g, v] of Object.entries(by)) rows.push([g, v.count, fmt(v.maxL, 2), Array.from(v.sections).join(' / ')]);
+  for (const [g, v] of Object.entries(by)) rows.push([g, v.count, fmtLen(v.maxL), Array.from(v.sections).join(' / ')]);
   return rows;
 }
 
@@ -144,7 +145,7 @@ function criteriaRows(t) {
     const verdict = c.undecidable || c.pass == null ? '不可判定' : (c.pass ? '通过' : '未通过');
     rows.push([
       c.id, c.name || '—', c.formula || '—',
-      c.ratio == null ? '—' : fmt(c.ratio, 4),
+      fmtRatio(c.ratio),
       c.threshold || '—', verdict,
     ]);
   }
@@ -221,18 +222,18 @@ function buildCalcBookDocx(t, opts) {
   const dv = facts.designVariables;
   const designRows = [
     ['项目', '取值', '来源'],
-    ['塔身高度 H', `${fmt(facts.height, 2)} mm`, '结构模型反算（max z − min z）'],
-    ['底面边长 B', `${fmt(facts.base, 2)} mm`, '结构模型反算（底层 x 向宽度）'],
-    ['顶面边长 T', `${fmt(facts.top, 2)} mm`, '结构模型反算（顶层 x 向宽度）'],
-    ['挂点中心距', `${fmt(facts.hangSpan, 2)} mm`, '结构模型 load_nodes'],
-    ['横担悬挑（顶面边缘）', facts.hangSpan != null && facts.top != null ? `${fmt((facts.hangSpan - facts.top) / 2, 2)} mm` : '—', '(挂点中心距 − 顶宽) / 2'],
+    ['塔身高度 H', `${fmtLen(facts.height)} mm`, '结构模型反算（max z − min z）'],
+    ['底面边长 B', `${fmtLen(facts.base)} mm`, '结构模型反算（底层 x 向宽度）'],
+    ['顶面边长 T', `${fmtLen(facts.top)} mm`, '结构模型反算（顶层 x 向宽度）'],
+    ['挂点中心距', `${fmtLen(facts.hangSpan)} mm`, '结构模型 load_nodes'],
+    ['横担悬挑（顶面边缘）', facts.hangSpan != null && facts.top != null ? `${fmtLen((facts.hangSpan - facts.top) / 2)} mm` : '—', '(挂点中心距 − 顶宽) / 2'],
     ['塔身层数', facts.levels, 'towerGen 结构 meta'],
     ['杆件截面', facts.sections.join(' / ') || '—', '结构模型逐杆截面'],
     ['柱脚螺钉数', dv.screw_count != null ? dv.screw_count : '—', '请求参数 / 赛题声明'],
-    ['弹性模量 E', `${fmt(mat.E_GPa, 3)} GPa`, mat.value_kind || '参考值'],
-    ['密度 ρ', `${fmt(mat.density_g_cm3, 3)} g/cm³`, mat.value_kind || '参考值'],
-    ['顺纹抗拉 ft', `${fmt(mat.tensile_MPa, 2)} MPa`, mat.value_kind || '参考值'],
-    ['顺纹抗压 fc', `${fmt(mat.compressive_MPa, 2)} MPa`, mat.value_kind || '参考值'],
+    ['弹性模量 E', `${fmtMat(mat.E_GPa)} GPa`, mat.value_kind || '参考值'],
+    ['密度 ρ', `${fmtMat(mat.density_g_cm3)} g/cm³`, mat.value_kind || '参考值'],
+    ['顺纹抗拉 ft', `${fmtMat(mat.tensile_MPa)} MPa`, mat.value_kind || '参考值'],
+    ['顺纹抗压 fc', `${fmtMat(mat.compressive_MPa)} MPa`, mat.value_kind || '参考值'],
   ];
   body.push(table(designRows));
 
@@ -270,7 +271,7 @@ function buildCalcBookDocx(t, opts) {
   const fixedDesc = (facts.fixedIds.length ? facts.fixedIds : facts.nodes.filter((n) => n.fixed).map((n) => String(n.id))).join('、') || '—';
   const loadDesc = facts.loadIds.map((id) => {
     const n = facts.byId[id];
-    return n ? `${id} (${fmt(n.x, 1)}, ${fmt(n.y, 1)}, ${fmt(n.z, 1)})` : id;
+    return n ? `${id} (${fmtLen(n.x)}, ${fmtLen(n.y)}, ${fmtLen(n.z)})` : id;
   }).join('；') || '—';
   body.push(p(`柱脚固定节点：${fixedDesc}`, { size: 18 }));
   body.push(p(`加载点（右、左顺序）：${loadDesc}`, { size: 18 }));
@@ -280,23 +281,23 @@ function buildCalcBookDocx(t, opts) {
   const resp = t.responses || {};
   body.push(table([
     ['指标', '数值', '单位'],
-    ['最大位移', fmt(resp.deflection_mm, 6), 'mm'],
-    ['杆件最大应力', fmt(resp.member_stress_MPa, 6), 'MPa'],
-    ['顶部侧移', fmt(resp.top_sway_mm, 6), 'mm'],
-    ['柱脚最小竖向反力', fmt(resp.min_foot_FZ_N, 6), 'N'],
-    ['柱脚上拔力', fmt(resp.uplift_N, 6), 'N'],
+    ['最大位移', fmtDisp(resp.deflection_mm), 'mm'],
+    ['杆件最大应力', fmtStress(resp.member_stress_MPa), 'MPa'],
+    ['顶部侧移', fmtDisp(resp.top_sway_mm), 'mm'],
+    ['柱脚最小竖向反力', fmtForce(resp.min_foot_FZ_N), 'N'],
+    ['柱脚上拔力', fmtForce(resp.uplift_N), 'N'],
   ]));
   const topMembers = (t.members || []).slice().sort((a, b) => Math.abs(Number(b.stress_MPa) || 0) - Math.abs(Number(a.stress_MPa) || 0)).slice(0, 12);
   if (topMembers.length) {
     body.push(p('杆件内力（按 |σ| 排序前 12 根）', { size: 19, bold: true }));
     const rows = [['杆件', '组', '长度 mm', '轴力 N', '剪力 N', '弯矩 N·mm', '应力 MPa']];
-    for (const m of topMembers) rows.push([m.id, m.group, fmt(m.L_mm, 2), fmt(m.N_N, 4), fmt(m.V_N, 4), fmt(m.M_Nmm, 2), fmt(m.stress_MPa, 6)]);
+    for (const m of topMembers) rows.push([m.id, m.group, fmtLen(m.L_mm), fmtForce(m.N_N), fmtForce(m.V_N), fmtMass(m.M_Nmm), fmtStress(m.stress_MPa)]);
     body.push(table(rows));
   }
   if (facts.nodes.length) {
     body.push(p('节点位移（全部节点）', { size: 19, bold: true }));
     const rows = [['节点', 'x', 'y', 'z', 'ux', 'uy', 'uz', '|u|']];
-    for (const n of facts.nodes) rows.push([n.id, fmt(n.x, 2), fmt(n.y, 2), fmt(n.z, 2), fmt(n.ux, 6), fmt(n.uy, 6), fmt(n.uz, 6), fmt(n.mag, 6)]);
+    for (const n of facts.nodes) rows.push([n.id, fmtLen(n.x), fmtLen(n.y), fmtLen(n.z), fmtDisp(n.ux), fmtDisp(n.uy), fmtDisp(n.uz), fmtDisp(n.mag)]);
     body.push(table(rows));
   }
 

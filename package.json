@@ -1,8 +1,9 @@
 {
   "name": "tower-ai-design-service",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "输电塔 AI 辅助设计与仿真：Node 计算内核 + React 工作台 + 旧版静态前端，同一进程同时提供页面与 /api/*",
+  "license": "MIT",
+  "description": "输电塔 AI 辅助设计与仿真：Node 计算内核 + 唯一 React 工作台（web-v05），同一进程同时提供页面与 /api/*",
   "main": "server/index.js",
   "scripts": {
     "start": "node start.js",
@@ -10,9 +11,7 @@
     "build:web": "npm --prefix web-v05 run build",
     "dev": "node server/index.js",
     "verify": "node server/verify/run-all.js",
-    "sync:supabase": "node tools/sync-supabase-module.js",
-    "sync:agent": "node tools/sync-agent-module.js",
-    "check:entry-v4": "node tools/check-entry-v4.cjs"
+    "sync:cloud": "node tools/sync-cloud-fallback.cjs"
   },
   "engines": {
     "node": ">=18.0.0"

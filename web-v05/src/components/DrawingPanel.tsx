@@ -52,19 +52,19 @@ export default function DrawingPanel({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-sm">
-      <div className="flex max-h-[88vh] w-full max-w-[1000px] flex-col overflow-hidden rounded-2xl bg-white shadow-lift">
+    <div className="ui-anim-fade fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 backdrop-blur-[2px]">
+      <div className="ui-anim-dialog flex max-h-[88vh] w-full max-w-[1000px] flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-lift">
         <div className="flex items-center gap-3 border-b border-hairline px-5 py-3.5">
           <div>
-            <div className="text-[15px] font-semibold tracking-tight">图纸像素测量</div>
-            <div className="mt-0.5 text-[11.5px] text-faint">
+            <div className="text-[16px] font-semibold tracking-tight">图纸像素测量</div>
+            <div className="mt-0.5 text-[12.5px] text-faint">
               第 {measure.page} 页 · 黄色塔身 {measure.score} 像素 · 锚定
               {measure.anchor === 'extracted'
                 ? ` 塔高 ${measure.anchorHeightMm}mm${measure.anchorBaseMm ? ` / 底宽 ${measure.anchorBaseMm}mm` : ''}`
                 : '未锚定（仅比例）'}
             </div>
           </div>
-          <button onClick={onClose} className="ml-auto rounded-lg px-3 py-1.5 text-[12.5px] text-sub transition hover:bg-canvas">
+          <button onClick={onClose} className="ui-btn-secondary ml-auto h-9">
             关闭
           </button>
         </div>
@@ -135,15 +135,15 @@ export default function DrawingPanel({
         </div>
 
         <div className="flex items-center gap-2 border-t border-hairline px-5 py-3">
-          <span className="text-[11.5px] text-faint">采用后按图纸实测值重建结构并实算。</span>
+          <span className="text-[12px] text-faint">采用后按图纸实测值重建结构并实算。</span>
           <div className="ml-auto flex gap-2">
-            <button onClick={onClose} className="rounded-lg border border-line px-3.5 py-1.5 text-[12.5px] text-sub transition hover:border-ink/30 hover:text-ink">
+            <button onClick={onClose} className="ui-btn-secondary h-9">
               关闭
             </button>
             <button
               onClick={onAdopt}
               disabled={!suggestion}
-              className="rounded-lg bg-action px-4 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-actionHover disabled:opacity-50"
+              className="ui-btn-primary-sm h-9"
             >
               采用图纸实测
             </button>

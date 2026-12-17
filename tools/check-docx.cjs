@@ -6,12 +6,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const zlib = require('node:zlib');
 const { planTower } = require('../server/design/towerGen.js');
 const loadcases = require('../server/core/loadcases.js');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8899';
-const ROOT = path.join(__dirname, '..');
 let pass = 0;
 let fail = 0;
 function check(name, cond, detail) {
@@ -65,11 +65,11 @@ const HEADINGS = ['〇、任务要求', '一、设计参数', '二、荷载组�
 
   /* 数值与 trace 一致 */
   const t = await fetch(BASE + '/api/kernel/calc-book?case=level1_4kg_sym&mesh=generated&format=json').then((r) => r.json());
-  const disp = String(Number(Number(t.responses.deflection_mm).toFixed(6)));
-  check('位移数值与 trace 一致（' + disp + '）', xml.includes(disp), disp);
+  const disp = Number(t.responses.deflection_mm).toFixed(3);
+  check('位移数值与 trace 一致（' + disp + '，3 位小数）', xml.includes(disp), disp);
   check('结构计数与 trace 一致', xml.includes(`节点 ${t.model.nodes.length} · 杆件 ${t.model.bars.length}`), `节点 ${t.model.nodes.length} · 杆件 ${t.model.bars.length}`);
 
-  const outDir = path.join(ROOT, '.tmp/check-docx');
+  const outDir = path.join(os.tmpdir(), 'tower-check-docx');
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'calc-book-get.docx'), buf);
 

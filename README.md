@@ -2,9 +2,36 @@
 
 **本文是该项目唯一的功能文档。** 只描述产品当前具备什么能力、吃什么输入、产出什么结果、边界在哪里。不描述界面、样式、布局、配色，也不叙述开发过程与历史方案。
 
-- 当前功能基线：提交 `a49c6f4`（内核、抽取、卡片、报告、V&V、云端函数均在此基线上可用）
-- 旧版营销/设计/规划类文档已全部移入 `_archive/2026-12-12-文档归档/`，不再作为依据
+- 当前功能基线：提交 `a49c6f4` + 2026-12-18 第七阶段收口（判据口径透明、数值精度统一、仓库整备）
+- 旧版营销/设计/规划类文档与 `single-source/` 已全部外移至 `../transmission-tower-out/`，不再作为依据
 - `AGENTS.md` 不属于产品文档，它是工程维护规则（目录归属、五条战线、部署单元、禁改红线）
+
+---
+
+## 零、快速开始（三条命令）
+
+> 前置：Node.js ≥ 18。**零依赖路径**不需要 `npm install`（仓库自带 `web-v05/dist` 构建产物）。
+
+```powershell
+# ① 启动（零依赖：只用 Node，打开 http://127.0.0.1:8899）
+node start.js
+
+# ② 零依赖回归（内核 / 几何 / 卡片 / 一键 / 计算书等）
+node tools/check-kernel.js
+
+# ③ 修改前端后重建（需要 npm 依赖；产物 web-v05/dist 入库）
+npm --prefix web-v05 install
+npm --prefix web-v05 run build
+```
+
+**有密钥 / 无密钥各能走到哪**（密钥只写本地 `.env`，模板见 `.env.example`；真值严禁入库）：
+
+| 场景 | 能走通 | 不可用（界面明确标注，不静默降级） |
+|---|---|---|
+| 无 `.env` | 本地内核全链路：内置案例实算、参数/画布/判据、计算书导出（Word/HTML/CSV）、证据包、`/console` 本地卡、`/vv-report`、`/reader`、`/generator`、OCR 兜底 | 云端 Edge Functions（`tower-extract` / `tower-understand` / 云端 `tower-solve` / `llm-gateway`） |
+| 有 `.env` | 上述全部 + 云端抽取 / 反还原 / 云端求解 / LLM 归纳（公开 key 可直调；敏感 key 仅服务端注入） | — |
+
+**构建产物策略**：`web-v05/dist` 已入库（离线可运行）；`web-v05/src` 是唯一源码，改后按 ③ 重建并更新 `dist`。`node_modules/`、`.env`、`vv-report/`、`tower_versions/`、`server/data/audit/` 不入库。
 
 ---
 
@@ -21,11 +48,12 @@
 | 3. 求解与验算 | 提交实算 | 位移、内力、应力 + 六条判据逐条裁定 |
 | 4. 交付 | 导出 | 计算书（Word/HTML/CSV）、图件、GLB、可复跑证据包 |
 
-三种使用方式共用同一内核，不允许出现"某条路径算不了"：
+四种使用路径共用同一内核，不允许出现"某条路径算不了"：
 
-- **演示**：内置竞赛案例，全部参数预置，一键跑通全链路。
-- **复核**：用户已有计算书成品，系统只做解读与六判据判定。
-- **重新设计**：用户只有约束条件，系统反推参数、生成结构、给出结论。
+- **内置案例（演示）**：内置竞赛案例，全部参数预置，一键跑通全链路。
+- **上传计算书 / 赛题原件（复核）**：用户已有计算书成品，系统做解读、反还原与六判据判定。
+- **上传约束文档**：抽出约束 / 参数 / 判据阈值，落到工作台参数与判据。
+- **从零设计（重新设计）**：用户只有约束条件，系统反推参数、生成结构、给出结论。
 
 ---
 
@@ -33,19 +61,21 @@
 
 | 编号 | 能力 | 状态 | 对外入口 |
 |---|---|---|---|
-| F1 | 文档读取（PDF / DOCX / 图片，文字层→OCR→视觉模型三级降级） | 可用 | `/api/intake/read-document` |
+| F1 | 文档读取（PDF / DOCX / 图片，文字层→OCR→视觉模型三级降级，逐级写明方法） | 可用 | `/api/intake/read-document` |
 | F2 | 任务约束抽取（35–47 字段，带原文证据与分档） | 可用 | `/api/intake/extract`、`/api/parse/extract-vision` |
-| F3 | 参数卡片装配（按赛题矩阵出卡 + 推荐值标档） | 可用 | `/api/cards/build` |
-| F4 | 一键成型（卡片→设计参数→三维结构→实算→六判据） | 可用 | `/api/cards/oneclick` |
+| F2a | 约束文档独立链路（上传约束文档 → 逐条约束 + 参数 + 判据阈值 → 落到工作台参数与求解判据；分步失败提示） | 可用 | `/api/constraints/extract` |
+| F3 | 参数卡片装配（按装配矩阵出卡 + 推荐值标档；赛题键从矩阵动态发现） | 可用 | `/api/cards/build` |
+| F4 | 一键成型（卡片→设计参数→三维结构→实算→判据） | 可用 | `/api/cards/oneclick` |
+| F4a | 案例注册表 + 结构类型配置（扫描 `server/data/cases/*` 发现案例；结构类型决定几何/约束 schema/判据集合/单位；新增类型只加配置） | 可用（tower 已接，bridge/building 为配置骨架） | `/api/meta`、`/api/structure-types`、`/api/builtin-cases` |
 | F5 | 确定性建塔几何（层数、收分、横担、挂点由参数推导） | 可用 | `/api/template/tower`、`/api/design/auto` |
-| F6 | 图纸像素测量（正投影识别 + 分轴锚定，误差 ≤1.2%） | 可用 | 测量库 `single-source/drawing.js`；图件输出 `/api/figure/svg` |
+| F6 | 图纸像素测量（正投影识别 + 分轴锚定，误差 ≤1.2%） | 可用 | 测量库 `web-v05/src/services/drawing.ts`；图件输出 `/api/figure/svg` |
 | F7 | DXF 与结构文档解析为节点杆件 | 可用 | `/api/parse/cad`、`/api/parse/design-book`、`/api/parse/map-to-model` |
 | F8 | 直接刚度法求解（6 DOF/节点，单工况与全工况） | 可用 | `/api/solve`、`/api/solve/all` |
 | F9 | 六判据验算（C-1…C-6，含"不可判定"判定） | 可用 | 随求解返回、`/api/domain/judge` |
 | F10 | 截面选档与批量扫档 | 可用 | `/api/design/sweep`、`/api/parse/pick-section` |
 | F11 | 结构合理性复核（几何、拓扑、边界、荷载） | 可用 | `/api/design/review` |
 | F12 | 计算书导出（Word 八段 + 图件证据 / HTML / CSV） | 可用 | `/api/kernel/calc-book.docx`、`/api/report/docx` |
-| F13 | 可复跑证据包（原始件 + 参数 + 结果 + 重算脚本 + 校验和） | 可用 | `/api/evidence/package.zip`、`/api/evidence/frozen` |
+| F13 | 可复跑证据包（当前案例数据 + 参考材料/判据 + 内核 + 零依赖 `rerun.js` + 校验和，解压 `node rerun.js` 离线核对） | 可用 | `/api/evidence/package.zip?case=` |
 | F14 | V&V 自验 8 套件（封闭解、交叉核对、屈曲、几何非线性、不确定性、组合、标定、第三方） | 可用（第三方可选） | `npm run verify`、`/api/verify/composite` |
 | F15 | 云端兜底内核与 LLM 网关（10 个 Edge Function） | 可用（需密钥） | `/api/supabase/*` |
 | F16 | Agent 层（范式归纳、计算书分析、主张裁定、修复闭环） | 可用（需模型密钥） | `/api/agent/*` |
@@ -274,7 +304,9 @@ shared/gltf-export.js             → supabase/functions/tower-commit/
 | GET | `/api/schema` | 模型契约（字段、判据、工况、截面、材料） |
 | GET | `/api/product` | 产品元信息 |
 | GET | `/api/baseline` | 基准结果 |
-| GET | `/api/builtin-cases` | 内置案例清单 |
+| GET | `/api/meta` | 数据驱动元信息（案例注册表、结构类型、单位、判据清单、截面） |
+| GET | `/api/structure-types` | 结构类型配置清单（supported / config_only + 缺失项） |
+| GET | `/api/builtin-cases` | 案例注册表清单（扫描 `server/data/cases/*`） |
 | GET | `/api/case/derived` | 案例反推参数 |
 | GET | `/api/instances` | 任务实例列表 |
 | GET | `/api/py/engines` | 外部求解器可用性 |
@@ -285,7 +317,8 @@ shared/gltf-export.js             → supabase/functions/tower-commit/
 |---|---|---|
 | POST | `/api/intake/read-document` | 统一读取入口（PDF/DOCX/图片） |
 | POST | `/api/intake/extract` | 约束抽取 |
-| POST | `/api/intake/ocr` | 单页 OCR |
+| POST | `/api/intake/ocr` | 单页 OCR（未提供扫描件时如实回能力状态） |
+| POST | `/api/constraints/extract` | 约束文档 → 约束/参数/判据阈值（分步返回 read/classify/extract） |
 | POST | `/api/parse/extract-vision` | 视觉模型抽取 |
 | POST | `/api/parse/design-book` | 计算书表格解析 |
 | POST | `/api/parse/cad` | CAD/DXF 解析 |
@@ -363,7 +396,7 @@ shared/gltf-export.js             → supabase/functions/tower-commit/
 | `geometry_rules.json` | 几何规则与容差 |
 | `loadcases.json` | 工况定义（含重力加速度） |
 | `materials.json` / `sections.json` | 材料与截面库 |
-| `stability_curves.json` | 稳定曲线库（钢结构 a/b/c/d 就绪，木/竹待录入） |
+| `stability_curves.json` | 稳定曲线库（钢结构 a/b/c/d 就绪；木结构 GB 50005 λc 法就绪；竹材沿用 GB 50005 λc 法并标明保守系数与出处，可被实测曲线覆盖） |
 | `units.json` / `provenance.json` | 单位规范与来源 |
 | `contest_corpus.json` / `l3-defaults.json` | 赛题语料 / 三级默认值（仅示例，不作判据） |
 
@@ -376,14 +409,14 @@ shared/gltf-export.js             → supabase/functions/tower-commit/
 ## 十四、运行与回归
 
 ```powershell
-# 启动（SPA + API 同端口 8910）
-$env:NO_BROWSER='1'; node start.js --web
+# 启动（唯一 UI：web-v05 SPA + /api/* 同端口，默认 8899；--web 为 8910 旧别名）
+$env:NO_BROWSER='1'; node start.js
 
-# 只起后端（8899）
+# 只起后端（任意端口）
 $env:PORT='8899'; node server/index.js
 
-# 构建前端产物
-cd web-v05; node scripts/build.mjs
+# 构建前端产物（首次需先 npm --prefix web-v05 install）
+npm --prefix web-v05 run build
 
 # V&V 全量
 npm run verify
@@ -395,13 +428,13 @@ node tools/check-from-fields.cjs        # 参数→几何
 node tools/check-cards.cjs              # 卡片装配（57 项）
 node tools/check-oneclick.cjs           # 一键成型（33 项）
 node tools/check-docx.cjs               # 计算书（38 项）
-node tools/check-drawing.cjs            # 图纸测量（26 项）
+node tools/check-document-reader.cjs    # 文档读取与分类（9 项）
 node tools/check-cloud-fallback.cjs     # 双端逐字一致
 node tools/_solve_core_smoke.mjs        # 内核数值基线
 node tools/_solve_cloud_e2e.mjs         # 云端逐位比对
 ```
 
-数值基线（任何内核改动后必须复现）：位移 `1.21271 mm`、C-3 比值 `26.2354`、挂点跨距 `500 mm`。
+数值基线（任何内核改动后必须复现，显示统一 3 位小数）：位移 `1.213 mm`、C-3 比值 `26.235`、挂点跨距 `500 mm`。
 
 ---
 
@@ -410,7 +443,7 @@ node tools/_solve_cloud_e2e.mjs         # 云端逐位比对
 1. **阈值不内置**：判据阈值必须由任务约束或材料表给出，缺声明一律"不可判定"，不拿示例数字替代。
 2. **视觉读取上限**：单次最多 4 页送视觉模型，超限页不静默丢弃，返回体标注。
 3. **手改模型**：手改节点杆件走通用结构通道实算（`preset=generic`），与参数通道结果分别标注，不混为一谈。
-4. **稳定曲线覆盖**：钢结构 a/b/c/d 已就绪；木结构、竹材曲线未录入，遇该材料回落欧拉上界并标 `upper_bound`。
+4. **稳定曲线覆盖**：钢结构 a/b/c/d 已就绪；木结构与竹材沿用 GB 50005 λc 法（竹材无统一国标曲线，属建模假定），口径公式、保守系数（γ_R / μ）与出处在内置案例的 C-3「口径与分级合格性」中明示；有实测曲线时可由材料表覆盖。
 5. **第三方求解器**：PyNite 对照为可选层，环境缺失标 SKIP，不冒充通过。
 6. **云端依赖**：云端通道需网络与密钥；不可达时返回明确错误码，本地通道不受影响。
 7. **不可复算的结论不出门**：无实算证据的主张不进入计算书，如实留空。
@@ -419,6 +452,6 @@ node tools/_solve_cloud_e2e.mjs         # 云端逐位比对
 
 ## 十六、版本口径
 
-- 功能基线提交：`a49c6f4`
-- 主树：`server/`（内核与业务）+ `web-v05/`（客户端外壳）+ `single-source/`（旧版静态前端，仅作对照）+ `shared/`（双端真源）+ `supabase/`（10 个 Edge Function）+ `tools/`（校验与回归）
-- 归档：`_archive/2026-12-12-文档归档/`（旧版设计、规划、发布、启动文档）+ `_archive/2026-12-10-集中前副本/`（历史代码副本）
+- 功能基线提交：`a49c6f4`（2026-12-18 第七阶段收口：C-3 口径与分级合格性透明化、全站显示 3 位小数、入口四卡等高不断行、仓库整备）
+- 主树（2026-12-16 清场后）：`server/`（内核与业务）+ `web-v05/`（唯一 UI，`dist` 随仓库提供）+ `shared/`（双端真源，含 supabase-adapter）+ `supabase/`（11 个 Edge Function）+ `tools/`（校验与回归）+ 根 `README.md / CODE-WIKI.md / DECISION-LOG.md / AGENTS.md / LICENSE`；旧版 `single-source/` 与归档区已外移至 `../transmission-tower-out/`（仅对照/回退，不部署、不当依据）
+- 归档：`../transmission-tower-out/_repo_cleanup_2026-12-18/`（旧版单页同步脚本、一次性改造脚本与扫描报告）

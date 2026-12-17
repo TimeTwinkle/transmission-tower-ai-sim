@@ -2,6 +2,7 @@
  * 只做排版，不做任何计算；页面上的每个数都来自 trace。
  */
 'use strict';
+const { fmtDisp, fmtStress, fmtRatio, fmtLen, fmtForce, fmtMass, fmtPlain } = require('./fmt.js');
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (x, n = 4) => (x == null || x === '' ? '—' : (typeof x === 'number' ? Number(x.toFixed(n)) : x));
@@ -19,10 +20,10 @@ function renderCalcBook(t) {
   const focusId = (b && b.id) || t.meta.focus_bar || '—';
   const chk = t.trace_check;
 
-  const nodeRows = nodes.map((n) => `<tr class="${n.fixed ? 'fixed' : ''}"><td>${esc(n.id)}</td><td>${fmt(n.x, 3)}</td><td>${fmt(n.y, 3)}</td><td>${fmt(n.z, 3)}</td><td>${n.dofs[0]}–${n.dofs[n.dofs.length - 1]}</td><td>${fmt(n.ux, 6)}</td><td>${fmt(n.uy, 6)}</td><td>${fmt(n.uz, 6)}</td><td>${fmt(n.mag, 6)}</td></tr>`).join('');
-  const barRows = bars.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${esc(x.n1)}</td><td>${esc(x.n2)}</td><td>${fmt(x.L_mm, 4)}</td><td>${esc(x.section_id)}</td></tr>`).join('');
-  const memRows = memSorted.map((m) => `<tr class="${m.id === focusId ? 'hi' : ''}"><td>${esc(m.id)}</td><td>${esc(m.group)}</td><td>${fmt(m.L_mm, 4)}</td><td>${fmt(m.N_N, 6)}</td><td>${fmt(m.V_N, 4)}</td><td>${fmt(m.M_Nmm, 2)}</td><td>${fmt(m.stress_MPa, 6)}</td></tr>`).join('');
-  const c3Rows = c3rows.map((x) => `<tr class="${x.id === focusId ? 'hi' : ''}"><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${fmt(x.L_mm, 3)}</td><td>${fmt(x.A_mm2, 3)}</td><td>${fmt(x.I_min_mm4, 6)}</td><td>${fmt(x.r_mm, 6)}</td><td>${fmt(x.lambda, 3)}</td><td>${fmt(x.sigma_cr_MPa, 6)}</td><td>${fmt(x.N_N, 4)}</td><td>${fmt(x.sigma_MPa, 6)}</td><td><b>${fmt(x.ratio, 4)}</b></td></tr>`).join('');
+  const nodeRows = nodes.map((n) => `<tr class="${n.fixed ? 'fixed' : ''}"><td>${esc(n.id)}</td><td>${fmtLen(n.x)}</td><td>${fmtLen(n.y)}</td><td>${fmtLen(n.z)}</td><td>${n.dofs[0]}–${n.dofs[n.dofs.length - 1]}</td><td>${fmtDisp(n.ux)}</td><td>${fmtDisp(n.uy)}</td><td>${fmtDisp(n.uz)}</td><td>${fmtDisp(n.mag)}</td></tr>`).join('');
+  const barRows = bars.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${esc(x.n1)}</td><td>${esc(x.n2)}</td><td>${fmtLen(x.L_mm)}</td><td>${esc(x.section_id)}</td></tr>`).join('');
+  const memRows = memSorted.map((m) => `<tr class="${m.id === focusId ? 'hi' : ''}"><td>${esc(m.id)}</td><td>${esc(m.group)}</td><td>${fmtLen(m.L_mm)}</td><td>${fmtForce(m.N_N)}</td><td>${fmtForce(m.V_N)}</td><td>${fmtMass(m.M_Nmm)}</td><td>${fmtStress(m.stress_MPa)}</td></tr>`).join('');
+  const c3Rows = c3rows.map((x) => `<tr class="${x.id === focusId ? 'hi' : ''}"><td>${esc(x.id)}</td><td>${esc(x.group)}</td><td>${fmtLen(x.L_mm)}</td><td>${fmtPlain(x.A_mm2, 2)}</td><td>${fmtPlain(x.I_min_mm4, 2)}</td><td>${fmtPlain(x.r_mm, 2)}</td><td>${fmtRatio(x.lambda)}</td><td>${fmtStress(x.sigma_cr_MPa)}</td><td>${fmtForce(x.N_N)}</td><td>${fmtStress(x.sigma_MPa)}</td><td><b>${fmtRatio(x.ratio)}</b></td></tr>`).join('');
   const reactRows = t.reactions.map((r) => `<tr><td>${esc(r.node)}</td><td>${fmt(r.FX, 4)}</td><td>${fmt(r.FY, 4)}</td><td>${fmt(r.FZ, 4)}</td><td>${r.MX == null ? '—' : fmt(r.MX, 4)}</td><td>${r.MY == null ? '—' : fmt(r.MY, 4)}</td><td>${r.MZ == null ? '—' : fmt(r.MZ, 4)}</td></tr>`).join('');
   const loadRows = lc.entries.map((e) => `<tr><td>${esc(e.side)}</td><td>${esc(e.node)}</td><td>(${fmt(e.node_coord_mm[0], 2)}, ${fmt(e.node_coord_mm[1], 2)}, ${fmt(e.node_coord_mm[2], 2)})</td><td>${e.kg}</td><td>${e.formula}</td><td>${fmt(e.force_N, 4)}</td><td>${e.dof}</td></tr>`).join('');
   const provRows = t.provenance.map((p) => `<tr><td>${esc(p.step)}</td><td><code>${esc(p.fn)}</code></td><td>${esc(p.file)} · ${esc(p.lines)}</td><td>${esc(p.role)}</td></tr>`).join('');
@@ -123,7 +124,7 @@ ${detailsMatrix(`完整总刚 K（${t.model.ndof}×${t.model.ndof}）`, t.assemb
 ${detailsMatrix(`Kff（${t.constraints.free_dofs_count}×${t.constraints.free_dofs_count}）`, t.constraints.Kff)}
 
 <h2>7 位移解</h2>
-<div class="formula">解 Kff·u = F 得 u（${t.model.ndof} 个分量）；最大 |u| = ${t.system.max_abs_u_mm} mm（节点 ${esc(t.system.max_node.id)}，${t.kind === 'frame' ? 'uz' : '合位移'}）
+<div class="formula">解 Kff·u = F 得 u（${t.model.ndof} 个分量）；最大 |u| = ${fmtDisp(t.system.max_abs_u_mm)} mm（节点 ${esc(t.system.max_node.id)}，${t.kind === 'frame' ? 'uz' : '合位移'}）
 u = [${t.system.u.map((x) => fmt(x, 6)).join(', ')}]</div>
 
 <h2>8 柱脚反力</h2>
@@ -132,12 +133,12 @@ u = [${t.system.u.map((x) => fmt(x, 6)).join(', ')}]</div>
 
 <h2>9 杆件内力与应力</h2>
 <table><thead><tr><th>单元</th><th>组</th><th>L (mm)</th><th>N (N)</th><th>V (N)</th><th>M (N·mm)</th><th>σ (MPa)</th></tr></thead><tbody>${memRows}</tbody></table>
-<div class="note">按 max(|N|,|V|) 降序；${esc(focusId)} 高亮。刚架横担靠剪力/弯矩传力，只看 N 会漏掉；最大应力杆件 ${esc(maxMem.id)} = ${fmt(maxMem.stress_MPa, 4)} MPa。</div>
+<div class="note">按 max(|N|,|V|) 降序；${esc(focusId)} 高亮。刚架横担靠剪力/弯矩传力，只看 N 会漏掉；最大应力杆件 ${esc(maxMem.id)} = ${fmtStress(maxMem.stress_MPa)} MPa。</div>
 
 <h2>10 C-3 压杆稳定：从 ${esc(focusId)} 到 R</h2>
 <div class="formula">r = √(I_min/A)，λ = μL/r，σ_cr = π²E/λ²，σ = |N|/A，R = σ/σ_cr；μ = ${t.c3.mu}，E = ${t.c3.E_MPa} MPa</div>
 ${b ? `<h3>${esc(focusId)} 逐步算式</h3><ol class="steps">${b.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-<div class="note">本工况 C-3 控制杆为 <b>${esc(t.c3.max.id)}</b>，R = ${fmt(t.c3.max.ratio, 4)}；${t.c3.max.id === focusId ? '核验杆即控制杆。' : '核验杆用于主线演示，控制杆另列。'}</div>` : ''}
+<div class="note">本工况 C-3 控制杆为 <b>${esc(t.c3.max.id)}</b>，R = ${fmtRatio(t.c3.max.ratio)}；${t.c3.max.id === focusId ? '核验杆即控制杆。' : '核验杆用于主线演示，控制杆另列。'}</div>` : ''}
 <table><thead><tr><th>单元</th><th>组</th><th>L</th><th>A</th><th>I_min</th><th>r</th><th>λ</th><th>σ_cr</th><th>N</th><th>σ</th><th>R</th></tr></thead><tbody>${c3Rows}</tbody></table>
 <div class="sub">C-3 只校核压杆：受拉杆不会 Euler 屈曲，is_tension=true 的杆 R 记 0，不参与控制杆选取。λ 仍按几何长度给出，便于对照。</div>
 
@@ -148,7 +149,7 @@ ${(t.criteria_all || []).map((c) => {
   const st = und ? '不可判定' : (c.pass ? 'PASS' : 'FAIL');
   const cls = (!und && c.pass === false) ? 'hi' : '';
   const miss = und && c.missing_inputs && c.missing_inputs.length ? '（缺：' + esc(c.missing_inputs.join('；')) + '）' : '';
-  return `<tr class="${cls}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmt(c.ratio, 4)}</td><td>${st}${miss}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`;
+  return `<tr class="${cls}"><td>${esc(c.id)} ${esc(c.name)}</td><td>${fmtRatio(c.ratio)}</td><td>${st}${miss}</td><td style="font-family:Consolas;font-size:10px">${esc(c.formula)}</td><td style="font-family:Consolas;font-size:10px">${esc(JSON.stringify(c.inputs_trace))}</td></tr>`;
 }).join('')}
 </tbody></table>
 
@@ -162,10 +163,10 @@ ${mat.rows.map((r) => `<tr class="${r.pass ? '' : 'hi'}"><td>${esc(r.section)}</
 
 <h2>11 与官方内核的一致性校验</h2>
 <table><thead><tr><th>量</th><th>追踪器</th><th>Engine.solve</th><th>差值</th><th>容差</th></tr></thead><tbody>
-<tr><td>挂点挠度 (mm)</td><td>${fmt(t.system.max_abs_u_mm, 6)}</td><td>${fmt(chk.engine_solve.deflection_mm, 6)}</td><td>${chk.diffs.deflection}</td><td>${chk.tolerance.deflection}</td></tr>
-<tr><td>最大应力 (MPa)</td><td>${fmt(maxMem.stress_MPa, 6)}</td><td>${fmt(chk.engine_solve.member_stress_MPa, 6)}</td><td>${chk.diffs.stress}</td><td>${chk.tolerance.stress}</td></tr>
-<tr><td>C-3 控制 R</td><td>${fmt(t.c3.max.ratio, 6)}</td><td>${fmt(chk.engine_solve.c3_ratio, 6)}</td><td>${chk.diffs.c3_ratio}</td><td>${chk.tolerance.c3_ratio}</td></tr>
-<tr><td>${esc(focusId)} 轴力 (N)</td><td>${fmt(b ? b.N_N : '', 6)}</td><td>${fmt(chk.engine_solve.focus_N != null ? chk.engine_solve.focus_N : chk.engine_solve.b055_N, 6)}</td><td>${chk.diffs.focus_N != null ? chk.diffs.focus_N : chk.diffs.b055_N}</td><td>${chk.tolerance.focus_N || chk.tolerance.b055_N}</td></tr>
+<tr><td>挂点挠度 (mm)</td><td>${fmtDisp(t.system.max_abs_u_mm)}</td><td>${fmtDisp(chk.engine_solve.deflection_mm)}</td><td>${chk.diffs.deflection}</td><td>${chk.tolerance.deflection}</td></tr>
+<tr><td>最大应力 (MPa)</td><td>${fmtStress(maxMem.stress_MPa)}</td><td>${fmtStress(chk.engine_solve.member_stress_MPa)}</td><td>${chk.diffs.stress}</td><td>${chk.tolerance.stress}</td></tr>
+<tr><td>C-3 控制 R</td><td>${fmtRatio(t.c3.max.ratio)}</td><td>${fmtRatio(chk.engine_solve.c3_ratio)}</td><td>${chk.diffs.c3_ratio}</td><td>${chk.tolerance.c3_ratio}</td></tr>
+<tr><td>${esc(focusId)} 轴力 (N)</td><td>${fmtForce(b ? b.N_N : '')}</td><td>${fmtForce(chk.engine_solve.focus_N != null ? chk.engine_solve.focus_N : chk.engine_solve.b055_N)}</td><td>${chk.diffs.focus_N != null ? chk.diffs.focus_N : chk.diffs.b055_N}</td><td>${chk.tolerance.focus_N || chk.tolerance.b055_N}</td></tr>
 </tbody></table>
 <div>${chk.pass ? '<span class="badge ok">PASS</span> 追踪器与官方内核同源同值' : '<span class="badge bad">FAIL</span> 拒绝出报告'} · ${esc(chk.note)}</div>
 

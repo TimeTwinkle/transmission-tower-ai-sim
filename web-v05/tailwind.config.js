@@ -17,9 +17,11 @@ export default {
         actionSoft: '#e8f2fd',
         ok: '#1a7f37',
         warn: '#b3261e',
+        caution: '#9a6700',
+        undecided: '#6e6e73',
+        surface2: '#fbfbfd',
         deep: '#0b1220',
         deepBar: '#131c2b',
-        deepLine: '#243044',
         deepLine: '#243044',
       },
       fontFamily: {

@@ -11,7 +11,8 @@ type Plan = {
   note?: string;
 };
 
-const DEFAULTS = { topology: 'v3', layers: 3, bay: 1, height: 600, base: 200, top: 50, arm: 225, section: '2x2', screw: 8 };
+/* 拓扑/分舱是生成器自身选项；几何与截面数值从唯一内置案例数据源 GET /api/builtin-cases 读取 */
+const DEFAULTS = { topology: 'v3', layers: 0, bay: 1, height: 0, base: 0, top: 0, arm: 0, section: '', screw: 0 };
 
 const GROUP_COLOR: Record<string, string> = {
   column: '#8fa0b6', ring: '#b8c4d4', brace: '#66788f', brace_x: '#66788f',
@@ -59,10 +60,38 @@ export default function GeneratorPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [iter, setIter] = useState<any>(null);
+  const [ready, setReady] = useState(false);
 
   const set = (k: keyof typeof DEFAULTS, v: string) => setQ((p) => ({ ...p, [k]: k === 'topology' || k === 'section' ? v : Number(v) }));
 
   useEffect(() => {
+    let live = true;
+    fetch('/api/builtin-cases', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!live) return;
+        const c = j && j.cases && j.cases[0];
+        if (!c) throw new Error('内置案例数据源为空');
+        const dv = c.design_values || {};
+        const g = c.geom || {};
+        setQ((p) => ({
+          ...p,
+          layers: Number(dv.levels) || p.layers,
+          height: Number(g.tower_height_mm) || p.height,
+          base: Number(g.base_width_mm) || p.base,
+          top: Number(g.top_width_mm) || p.top,
+          arm: Number(dv.arm_overhang_mm) || p.arm,
+          section: String(dv.section_id || p.section),
+          screw: Number(dv.screw_count) || p.screw,
+        }));
+        setReady(true);
+      })
+      .catch((e) => { if (live) setError(String(e.message || e)); });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return undefined;
     const ctl = new AbortController();
     const timer = setTimeout(() => {
       setBusy(true); setError('');
@@ -74,7 +103,7 @@ export default function GeneratorPage() {
         .finally(() => setBusy(false));
     }, 250);
     return () => { clearTimeout(timer); ctl.abort(); };
-  }, [q]);
+  }, [q, ready]);
 
   useEffect(() => {
     fetch('/api/generator/iteration', { cache: 'no-store' }).then((r) => r.json()).then(setIter).catch(() => {});

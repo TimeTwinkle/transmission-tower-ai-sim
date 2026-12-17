@@ -11,7 +11,7 @@
  *
  * 可用环境变量覆盖：
  *   PORT            默认 8899
- *   PUBLIC_DIR      默认 single-source
+ *   PUBLIC_DIR      默认 web-v05/dist（唯一 UI）
  *   NO_BROWSER=1    只启动服务，不自动打开浏览器
  * ==================================================================== */
 const { spawn } = require('node:child_process');
@@ -19,20 +19,17 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = __dirname;
-/* --web：托管 1.0 React 构建包（web-v05/dist，单页应用 + SPA 回退），默认 8910；
- * 不带参数：沿用 single-source 多页静态（默认 8899）。 */
+/* 唯一 UI = web-v05 React 构建包（单页应用 + SPA 回退）：
+ * 2026-12-16 起 single-source/ 外移至 ../transmission-tower-out/（归档参照，不再托管）。
+ * 不带参数默认 8899；--web 为旧别名（等价，默认 8910）。 */
 const WEB = process.argv.includes('--web');
 const PORT = Number(process.env.PORT || (WEB ? 8910 : 8899));
 const HOST = process.env.HOST || '127.0.0.1';
 const BASE = `http://${HOST}:${PORT}`;
 
 process.env.PORT = String(PORT);
-if (WEB) {
-  process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'web-v05/dist';
-  process.env.SPA_FALLBACK = process.env.SPA_FALLBACK || '1';
-} else {
-  process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'single-source';
-}
+process.env.PUBLIC_DIR = process.env.PUBLIC_DIR || 'web-v05/dist';
+process.env.SPA_FALLBACK = process.env.SPA_FALLBACK || '1';
 
 function openBrowser(url) {
   if (process.platform === 'win32') {
@@ -94,7 +91,7 @@ async function main() {
   /* 已有本服务在跑：不重复启动，直接复用并打开界面 */
   if (await probeExisting(800)) {
     console.log(`[一键启动] 检测到 ${BASE} 已有本服务在运行，直接复用，不重复启动。`);
-    console.log('[一键启动] 流程：① 要求解读（当前页） → ② 三维设计台 → ③ 生成器解剖 → ④ 原件逐页');
+    console.log('[一键启动] 唯一入口：工作台（三路径卡：上传计算书 / 内置案例 / 从零设计）');
     if (process.env.NO_BROWSER !== '1') {
       openBrowser(BASE + '/');
       console.log('[一键启动] 已打开浏览器（流程第一步）。');
@@ -126,7 +123,7 @@ async function main() {
 
   waitReady(() => {
     console.log(`[一键启动] 服务就绪 → ${BASE}`);
-    console.log('[一键启动] 流程：① 要求解读（当前页） → ② 三维设计台 → ③ 生成器解剖 → ④ 原件逐页');
+    console.log('[一键启动] 唯一入口：工作台（三路径卡：上传计算书 / 内置案例 / 从零设计）');
     if (process.env.NO_BROWSER !== '1') {
       openBrowser(BASE + '/');
       console.log('[一键启动] 已打开浏览器（流程第一步）。关闭本窗口即停止服务。');
